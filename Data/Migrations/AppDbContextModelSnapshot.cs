@@ -66,8 +66,10 @@ namespace AgenteDocumentacao.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PushEventId", "CommitSha")
+                    b.HasIndex("CommitSha")
                         .IsUnique();
+
+                    b.HasIndex("PushEventId");
 
                     b.HasIndex("Status", "CreatedAt");
 

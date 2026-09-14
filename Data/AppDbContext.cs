@@ -43,8 +43,9 @@ public class AppDbContext : DbContext
                 .HasForeignKey(x => x.PushEventId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // mesmo webhook reenviado nao duplica commit
-            e.HasIndex(x => new { x.PushEventId, x.CommitSha }).IsUnique();
+            // um commit entra na fila uma vez so, venha de qual push vier
+            // (com mais de um repositorio isso vira (RepositoryId, CommitSha))
+            e.HasIndex(x => x.CommitSha).IsUnique();
 
             // usado pelo BackgroundService pra pegar o proximo da fila
             e.HasIndex(x => new { x.Status, x.CreatedAt });
