@@ -6,14 +6,14 @@ using Microsoft.EntityFrameworkCore;
 namespace AgenteDocumentacao.Services;
 
 /// <summary>
-/// Tira commits Pending da fila e processa um por vez, em segundo plano.
+/// Varre a fila de commits Pending, controla o status e manda cada um pro CommitAnalyzer.
 /// </summary>
-public class CommitProcessorService : BackgroundService
+public class CommitQueueWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly ILogger<CommitProcessorService> _logger;
+    private readonly ILogger<CommitQueueWorker> _logger;
 
-    public CommitProcessorService(IServiceScopeFactory scopeFactory, ILogger<CommitProcessorService> logger)
+    public CommitQueueWorker(IServiceScopeFactory scopeFactory, ILogger<CommitQueueWorker> logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
@@ -55,7 +55,7 @@ public class CommitProcessorService : BackgroundService
     {
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var processor = scope.ServiceProvider.GetRequiredService<ICommitProcessor>();
+        var analyzer = scope.ServiceProvider.GetRequiredService<ICommitAnalyzer>();
 
         var commit = await db.Commits
             .Where(x => x.Status == CommitStatus.Pending)
@@ -71,7 +71,7 @@ public class CommitProcessorService : BackgroundService
 
         try
         {
-            await processor.ProcessarAsync(commit, stoppingToken);
+            await analyzer.AnalisarAsync(commit, stoppingToken);
 
             commit.Status = CommitStatus.Analyzed;
             commit.ErrorMessage = null;

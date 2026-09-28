@@ -3,26 +3,27 @@ using AgenteDocumentacao.Integrations.GitHub;
 
 namespace AgenteDocumentacao.Services;
 
-public interface ICommitProcessor
+public interface ICommitAnalyzer
 {
-    Task ProcessarAsync(Commit commit, CancellationToken cancellationToken);
+    Task AnalisarAsync(Commit commit, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Orquestra a analise de um commit: busca o diff, tria, analisa impacto e propoe documentacao.
+/// Analisa um commit: busca o diff no GitHub, enriquece com IA e grava o resultado.
+/// Nao mexe em status nem sabe que existe fila — isso e do CommitQueueWorker.
 /// </summary>
-public sealed class CommitProcessor : ICommitProcessor
+public sealed class CommitAnalyzer : ICommitAnalyzer
 {
     private readonly IGitHubClient _github;
-    private readonly ILogger<CommitProcessor> _logger;
+    private readonly ILogger<CommitAnalyzer> _logger;
 
-    public CommitProcessor(IGitHubClient github, ILogger<CommitProcessor> logger)
+    public CommitAnalyzer(IGitHubClient github, ILogger<CommitAnalyzer> logger)
     {
         _github = github;
         _logger = logger;
     }
 
-    public async Task ProcessarAsync(Commit commit, CancellationToken cancellationToken)
+    public async Task AnalisarAsync(Commit commit, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Processando commit {Sha}: {Message}",
             commit.CommitSha[..7], commit.Message);

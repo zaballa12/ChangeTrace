@@ -15,9 +15,9 @@ builder.Services.AddScoped<ISettingsService, SettingsService>();
 
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>();
 
-builder.Services.AddScoped<ICommitProcessor, CommitProcessor>();
+builder.Services.AddScoped<ICommitAnalyzer, CommitAnalyzer>();
 
-builder.Services.AddHostedService<CommitProcessorService>();
+builder.Services.AddHostedService<CommitQueueWorker>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
