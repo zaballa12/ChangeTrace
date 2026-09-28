@@ -9,6 +9,7 @@ public class AppDbContext : DbContext
     {
     }
 
+    public DbSet<Settings> Settings => Set<Settings>();
     public DbSet<PushEvent> PushEvents => Set<PushEvent>();
     public DbSet<Commit> Commits => Set<Commit>();
     public DbSet<CommitFile> CommitFiles => Set<CommitFile>();
@@ -20,6 +21,29 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Settings>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.GitHubOwner).HasMaxLength(200);
+            e.Property(x => x.GitHubRepo).HasMaxLength(200);
+            e.Property(x => x.GitHubBranch).HasMaxLength(200);
+            e.Property(x => x.GitHubToken).HasMaxLength(500);
+            e.Property(x => x.GitHubWebhookSecret).HasMaxLength(500);
+            e.Property(x => x.AnalysisProvider).HasMaxLength(50);
+            e.Property(x => x.AnalysisModel).HasMaxLength(100);
+
+            // linha unica, criada junto com a tabela
+            e.HasData(new Settings
+            {
+                Id = 1,
+                GitHubOwner = "zaballa12",
+                GitHubRepo = "FileOrganizer",
+                GitHubBranch = "main",
+                QueuePollingSeconds = 10,
+                UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            });
+        });
+
         modelBuilder.Entity<PushEvent>(e =>
         {
             e.HasKey(x => x.Id);

@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AgenteDocumentacao.Integrations.GitHub.Dtos;
+using AgenteDocumentacao.Services;
 
 namespace AgenteDocumentacao.Integrations.GitHub;
 
@@ -12,31 +13,36 @@ public interface IGitHubClient
 public sealed class GitHubClient : IGitHubClient
 {
     private readonly HttpClient _http;
-    private readonly string _owner;
-    private readonly string _repo;
+    private readonly ISettingsService _settings;
 
-    public GitHubClient(HttpClient http, IConfiguration configuration)
+    public GitHubClient(HttpClient http, ISettingsService settings)
     {
         _http = http;
-        _owner = configuration["GitHub:Owner"] ?? string.Empty;
-        _repo = configuration["GitHub:Repo"] ?? string.Empty;
+        _settings = settings;
 
+        // Configura o HttpClient para usar a API do GitHub
         _http.BaseAddress = new Uri("https://api.github.com/");
-        // a API do GitHub recusa requisicao sem User-Agent
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("AgenteDocumentacao");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("ChangeTrace");
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-
-        var token = configuration["GitHub:Token"];
-        if (!string.IsNullOrEmpty(token))
-        {
-            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        }
     }
 
     /// <summary>Traz o commit com os arquivos alterados e o patch de cada um.</summary>
     public async Task<CommitResponse?> GetCommitAsync(string sha, CancellationToken cancellationToken)
     {
-        return await _http.GetFromJsonAsync<CommitResponse>(
-            $"repos/{_owner}/{_repo}/commits/{sha}", cancellationToken);
+        var settings = await _settings.GetAsync(cancellationToken);
+
+        // o token vem do banco, entao vai por requisicao e nao no DefaultRequestHeaders
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get, $"repos/{settings.GitHubOwner}/{settings.GitHubRepo}/commits/{sha}");
+
+        if (!string.IsNullOrEmpty(settings.GitHubToken))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.GitHubToken);
+        }
+
+        using var response = await _http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<CommitResponse>(cancellationToken);
     }
 }

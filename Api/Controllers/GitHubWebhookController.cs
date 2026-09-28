@@ -2,6 +2,7 @@ using AgenteDocumentacao.Api.Filters;
 using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Domain.Entities;
 using AgenteDocumentacao.Integrations.GitHub.Dtos;
+using AgenteDocumentacao.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,16 +13,16 @@ namespace AgenteDocumentacao.Api.Controllers;
 public class GitHubWebhookController : ControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly IConfiguration _configuration;
+    private readonly ISettingsService _settings;
     private readonly ILogger<GitHubWebhookController> _logger;
 
     public GitHubWebhookController(
         AppDbContext db,
-        IConfiguration configuration,
+        ISettingsService settings,
         ILogger<GitHubWebhookController> logger)
     {
         _db = db;
-        _configuration = configuration;
+        _settings = settings;
         _logger = logger;
     }
 
@@ -34,7 +35,7 @@ public class GitHubWebhookController : ControllerBase
             return NoContent();
 
         // so interessa push na branch configurada; o Ref vem como "refs/heads/main"
-        var branch = _configuration["GitHub:Branch"];
+        var branch = (await _settings.GetAsync(cancellationToken)).GitHubBranch;
         if (payload.Ref != $"refs/heads/{branch}")
         {
             _logger.LogInformation("Push em {Ref} ignorado (monitorando apenas {Branch})", payload.Ref, branch);

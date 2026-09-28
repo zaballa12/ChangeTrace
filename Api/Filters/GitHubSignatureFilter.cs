@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using AgenteDocumentacao.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -13,20 +14,22 @@ public sealed class GitHubSignatureFilter : IAsyncAuthorizationFilter
 {
     private const string SignatureHeader = "X-Hub-Signature-256";
 
-    private readonly string? _secret;
+    private readonly ISettingsService _settings;
     private readonly ILogger<GitHubSignatureFilter> _logger;
 
-    public GitHubSignatureFilter(IConfiguration configuration, ILogger<GitHubSignatureFilter> logger)
+    public GitHubSignatureFilter(ISettingsService settings, ILogger<GitHubSignatureFilter> logger)
     {
-        _secret = configuration["GitHub:WebhookSecret"];
+        _settings = settings;
         _logger = logger;
     }
 
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
-        if (string.IsNullOrEmpty(_secret))
+        var settings = await _settings.GetAsync(context.HttpContext.RequestAborted);
+
+        if (string.IsNullOrEmpty(settings.GitHubWebhookSecret))
         {
-            _logger.LogError("GitHub:WebhookSecret nao configurado");
+            _logger.LogError("GitHubWebhookSecret nao configurado em Settings");
             context.Result = new StatusCodeResult(StatusCodes.Status500InternalServerError);
             return;
         }
@@ -47,7 +50,7 @@ public sealed class GitHubSignatureFilter : IAsyncAuthorizationFilter
         await request.Body.CopyToAsync(buffer);
         request.Body.Position = 0;
 
-        var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(_secret), buffer.ToArray());
+        var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(settings.GitHubWebhookSecret), buffer.ToArray());
         var expectedSignature = "sha256=" + Convert.ToHexString(hash).ToLowerInvariant();
 
         // Comparacao em tempo fixo pra evitar ataques de timing

@@ -10,8 +10,6 @@ namespace AgenteDocumentacao.Services;
 /// </summary>
 public class CommitProcessorService : BackgroundService
 {
-    private static readonly TimeSpan IntervaloDaFila = TimeSpan.FromSeconds(60);
-
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<CommitProcessorService> _logger;
 
@@ -39,8 +37,17 @@ public class CommitProcessorService : BackgroundService
                 _logger.LogError(ex, "Falha no laco do processador de commits");
             }
 
-            await Task.Delay(IntervaloDaFila, stoppingToken);
+            await Task.Delay(await ObterIntervaloAsync(stoppingToken), stoppingToken);
         }
+    }
+
+    private async Task<TimeSpan> ObterIntervaloAsync(CancellationToken stoppingToken)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var settings = await scope.ServiceProvider.GetRequiredService<ISettingsService>()
+            .GetAsync(stoppingToken);
+
+        return TimeSpan.FromSeconds(settings.QueuePollingSeconds);
     }
 
     /// <returns>true se processou algum commit, false se a fila estava vazia.</returns>
