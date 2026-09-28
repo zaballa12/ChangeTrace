@@ -74,6 +74,9 @@ namespace AgenteDocumentacao.Data.Migrations
                     b.Property<int>("PushEventId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("RepositoryId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -84,12 +87,12 @@ namespace AgenteDocumentacao.Data.Migrations
 
                     b.HasIndex("AuthorName");
 
-                    b.HasIndex("CommitSha")
-                        .IsUnique();
-
                     b.HasIndex("CommitTimestamp");
 
                     b.HasIndex("PushEventId");
+
+                    b.HasIndex("RepositoryId", "CommitSha")
+                        .IsUnique();
 
                     b.HasIndex("Status", "CreatedAt");
 
@@ -300,18 +303,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)");
 
-                    b.Property<string>("RepositoryFullName")
-                        .IsRequired()
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
-
-                    b.Property<long>("RepositoryId")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("RepositoryName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                    b.Property<int>("RepositoryId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("SenderLogin")
                         .HasMaxLength(200)
@@ -321,12 +314,60 @@ namespace AgenteDocumentacao.Data.Migrations
 
                     b.HasIndex("ReceivedAt");
 
-                    b.HasIndex("RepositoryFullName");
+                    b.HasIndex("RepositoryId");
 
                     b.ToTable("PushEvents");
                 });
 
-            modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.Settings", b =>
+            modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.Repository", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<long>("GitHubRepositoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Owner")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GitHubRepositoryId")
+                        .IsUnique();
+
+                    b.ToTable("Repositories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            FullName = "zaballa12/FileOrganizer",
+                            GitHubRepositoryId = 1054569213L,
+                            Name = "FileOrganizer",
+                            Owner = "zaballa12"
+                        });
+                });
+
+            modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.RepositorySettings", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -342,17 +383,7 @@ namespace AgenteDocumentacao.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("GitHubBranch")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("GitHubOwner")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("GitHubRepo")
+                    b.Property<string>("Branch")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -365,7 +396,10 @@ namespace AgenteDocumentacao.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<int>("QueuePollingSeconds")
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("RepositoryId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -373,16 +407,18 @@ namespace AgenteDocumentacao.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Settings");
+                    b.HasIndex("RepositoryId")
+                        .IsUnique();
+
+                    b.ToTable("RepositorySettings");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
-                            GitHubBranch = "main",
-                            GitHubOwner = "zaballa12",
-                            GitHubRepo = "FileOrganizer",
-                            QueuePollingSeconds = 10,
+                            Branch = "main",
+                            IsActive = true,
+                            RepositoryId = 1,
                             UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
@@ -392,10 +428,18 @@ namespace AgenteDocumentacao.Data.Migrations
                     b.HasOne("AgenteDocumentacao.Domain.Entities.PushEvent", "PushEvent")
                         .WithMany("Commits")
                         .HasForeignKey("PushEventId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("AgenteDocumentacao.Domain.Entities.Repository", "Repository")
+                        .WithMany("Commits")
+                        .HasForeignKey("RepositoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("PushEvent");
+
+                    b.Navigation("Repository");
                 });
 
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.CommitAnalysis", b =>
@@ -442,6 +486,28 @@ namespace AgenteDocumentacao.Data.Migrations
                     b.Navigation("CommitAnalysis");
                 });
 
+            modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.PushEvent", b =>
+                {
+                    b.HasOne("AgenteDocumentacao.Domain.Entities.Repository", "Repository")
+                        .WithMany("PushEvents")
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Repository");
+                });
+
+            modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.RepositorySettings", b =>
+                {
+                    b.HasOne("AgenteDocumentacao.Domain.Entities.Repository", "Repository")
+                        .WithOne("Settings")
+                        .HasForeignKey("AgenteDocumentacao.Domain.Entities.RepositorySettings", "RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Repository");
+                });
+
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.Commit", b =>
                 {
                     b.Navigation("Analysis");
@@ -459,6 +525,15 @@ namespace AgenteDocumentacao.Data.Migrations
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.PushEvent", b =>
                 {
                     b.Navigation("Commits");
+                });
+
+            modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.Repository", b =>
+                {
+                    b.Navigation("Commits");
+
+                    b.Navigation("PushEvents");
+
+                    b.Navigation("Settings");
                 });
 #pragma warning restore 612, 618
         }

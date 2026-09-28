@@ -10,12 +10,17 @@ namespace AgenteDocumentacao.Services;
 /// </summary>
 public class CommitQueueWorker : BackgroundService
 {
+    private readonly TimeSpan _pollingInterval;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<CommitQueueWorker> _logger;
 
-    public CommitQueueWorker(IServiceScopeFactory scopeFactory, ILogger<CommitQueueWorker> logger)
+    public CommitQueueWorker(
+        IServiceScopeFactory scopeFactory,
+        IConfiguration configuration,
+        ILogger<CommitQueueWorker> logger)
     {
         _scopeFactory = scopeFactory;
+        _pollingInterval = TimeSpan.FromSeconds(configuration.GetValue("Worker:PollingSeconds", 10));
         _logger = logger;
     }
 
@@ -37,17 +42,8 @@ public class CommitQueueWorker : BackgroundService
                 _logger.LogError(ex, "Falha no laco do processador de commits");
             }
 
-            await Task.Delay(await GetPollingIntervalAsync(stoppingToken), stoppingToken);
+            await Task.Delay(_pollingInterval, stoppingToken);
         }
-    }
-
-    private async Task<TimeSpan> GetPollingIntervalAsync(CancellationToken stoppingToken)
-    {
-        using var scope = _scopeFactory.CreateScope();
-        var settings = await scope.ServiceProvider.GetRequiredService<ISettingsService>()
-            .GetAsync(stoppingToken);
-
-        return TimeSpan.FromSeconds(settings.QueuePollingSeconds);
     }
 
     /// <returns>true se processou algum commit, false se a fila estava vazia.</returns>
@@ -58,6 +54,7 @@ public class CommitQueueWorker : BackgroundService
         var analyzer = scope.ServiceProvider.GetRequiredService<ICommitAnalyzer>();
 
         var commit = await db.Commits
+            .Include(x => x.Repository!).ThenInclude(x => x.Settings)
             .Where(x => x.Status == CommitStatus.Pending)
             .OrderBy(x => x.CreatedAt)
             .FirstOrDefaultAsync(stoppingToken);

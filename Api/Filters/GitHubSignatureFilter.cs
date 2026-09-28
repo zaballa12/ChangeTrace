@@ -1,42 +1,37 @@
 using System.Security.Cryptography;
 using System.Text;
-using AgenteDocumentacao.Services;
+using System.Text.Json;
+using AgenteDocumentacao.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.EntityFrameworkCore;
 
 namespace AgenteDocumentacao.Api.Filters;
 
 /// <summary>
 /// Valida o header X-Hub-Signature-256 do GitHub.
 /// Roda antes do model binding, entao le o body cru e rebobina pro controller conseguir ler depois.
+/// O secret e por repositorio, entao o id do repositorio e extraido do proprio body.
 /// </summary>
 public sealed class GitHubSignatureFilter : IAsyncAuthorizationFilter
 {
     private const string SignatureHeader = "X-Hub-Signature-256";
 
-    private readonly ISettingsService _settings;
+    private readonly AppDbContext _db;
     private readonly ILogger<GitHubSignatureFilter> _logger;
 
-    public GitHubSignatureFilter(ISettingsService settings, ILogger<GitHubSignatureFilter> logger)
+    public GitHubSignatureFilter(AppDbContext db, ILogger<GitHubSignatureFilter> logger)
     {
-        _settings = settings;
+        _db = db;
         _logger = logger;
     }
 
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
-        var settings = await _settings.GetAsync(context.HttpContext.RequestAborted);
-
-        if (string.IsNullOrEmpty(settings.GitHubWebhookSecret))
-        {
-            _logger.LogError("GitHubWebhookSecret nao configurado em Settings");
-            context.Result = new StatusCodeResult(StatusCodes.Status500InternalServerError);
-            return;
-        }
-
         var request = context.HttpContext.Request;
-        var receivedSignature = request.Headers[SignatureHeader].ToString();
+        var cancellationToken = context.HttpContext.RequestAborted;
 
+        var receivedSignature = request.Headers[SignatureHeader].ToString();
         if (string.IsNullOrEmpty(receivedSignature))
         {
             _logger.LogWarning("Requisicao sem o header {Header}", SignatureHeader);
@@ -49,8 +44,29 @@ public sealed class GitHubSignatureFilter : IAsyncAuthorizationFilter
         using var buffer = new MemoryStream();
         await request.Body.CopyToAsync(buffer);
         request.Body.Position = 0;
+        var body = buffer.ToArray();
 
-        var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(settings.GitHubWebhookSecret), buffer.ToArray());
+        var gitHubRepositoryId = ReadRepositoryId(body);
+        if (gitHubRepositoryId is null)
+        {
+            _logger.LogWarning("Payload sem repository.id");
+            context.Result = new BadRequestResult();
+            return;
+        }
+
+        var secret = await _db.RepositorySettings
+            .Where(x => x.Repository!.GitHubRepositoryId == gitHubRepositoryId)
+            .Select(x => x.GitHubWebhookSecret)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (string.IsNullOrEmpty(secret))
+        {
+            _logger.LogWarning("Sem secret para o repositorio {GitHubRepositoryId}", gitHubRepositoryId);
+            context.Result = new UnauthorizedResult();
+            return;
+        }
+
+        var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), body);
         var expectedSignature = "sha256=" + Convert.ToHexString(hash).ToLowerInvariant();
 
         // Comparacao em tempo fixo pra evitar ataques de timing
@@ -63,5 +79,24 @@ public sealed class GitHubSignatureFilter : IAsyncAuthorizationFilter
             _logger.LogWarning("Assinatura invalida no webhook do GitHub");
             context.Result = new UnauthorizedResult();
         }
+    }
+
+    private static long? ReadRepositoryId(byte[] body)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            if (json.RootElement.TryGetProperty("repository", out var repository) &&
+                repository.TryGetProperty("id", out var id))
+            {
+                return id.GetInt64();
+            }
+        }
+        catch (JsonException)
+        {
+            // payload invalido cai no retorno nulo
+        }
+
+        return null;
     }
 }

@@ -1,24 +1,22 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using AgenteDocumentacao.Domain.Entities;
 using AgenteDocumentacao.Integrations.GitHub.Dtos;
-using AgenteDocumentacao.Services;
 
 namespace AgenteDocumentacao.Integrations.GitHub;
 
 public interface IGitHubClient
 {
-    Task<CommitResponse?> GetCommitAsync(string sha, CancellationToken cancellationToken);
+    Task<CommitResponse?> GetCommitAsync(Repository repository, string sha, CancellationToken cancellationToken);
 }
 
 public sealed class GitHubClient : IGitHubClient
 {
     private readonly HttpClient _http;
-    private readonly ISettingsService _settings;
 
-    public GitHubClient(HttpClient http, ISettingsService settings)
+    public GitHubClient(HttpClient http)
     {
         _http = http;
-        _settings = settings;
 
         // Configura o HttpClient para usar a API do GitHub
         _http.BaseAddress = new Uri("https://api.github.com/");
@@ -27,16 +25,16 @@ public sealed class GitHubClient : IGitHubClient
     }
 
     /// <summary>Traz o commit com os arquivos alterados e o patch de cada um.</summary>
-    public async Task<CommitResponse?> GetCommitAsync(string sha, CancellationToken cancellationToken)
+    public async Task<CommitResponse?> GetCommitAsync(
+        Repository repository, string sha, CancellationToken cancellationToken)
     {
-        var settings = await _settings.GetAsync(cancellationToken);
-
         using var request = new HttpRequestMessage(
-            HttpMethod.Get, $"repos/{settings.GitHubOwner}/{settings.GitHubRepo}/commits/{sha}");
+            HttpMethod.Get, $"repos/{repository.Owner}/{repository.Name}/commits/{sha}");
 
-        if (!string.IsNullOrEmpty(settings.GitHubToken))
+        var token = repository.Settings?.GitHubToken;
+        if (!string.IsNullOrEmpty(token))
         {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.GitHubToken);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
         using var response = await _http.SendAsync(request, cancellationToken);

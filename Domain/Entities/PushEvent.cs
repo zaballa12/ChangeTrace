@@ -4,9 +4,8 @@ public class PushEvent
 {
     public int Id { get; set; }
 
-    public long RepositoryId { get; set; }
-    public string RepositoryName { get; set; } = string.Empty;
-    public string RepositoryFullName { get; set; } = string.Empty;
+    public int RepositoryId { get; set; }
+    public Repository? Repository { get; set; }
 
     public string Ref { get; set; } = string.Empty;
     public string? BeforeSha { get; set; }

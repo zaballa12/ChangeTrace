@@ -28,7 +28,14 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         _logger.LogInformation("Processando commit {Sha}: {Message}",
             commit.CommitSha[..7], commit.Message);
 
-        var commitDetail = await _github.GetCommitAsync(commit.CommitSha, cancellationToken);
+        if (commit.Repository is null)
+        {
+            throw new InvalidOperationException(
+                $"Commit {commit.CommitSha} sem Repository carregado.");
+        }
+
+        var commitDetail = await _github.GetCommitAsync(
+            commit.Repository, commit.CommitSha, cancellationToken);
 
         if (commitDetail is null)
         {

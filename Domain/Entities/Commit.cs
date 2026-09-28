@@ -10,6 +10,9 @@ public class Commit
 {
     public int Id { get; set; }
 
+    public int RepositoryId { get; set; }
+    public Repository? Repository { get; set; }
+
     public int PushEventId { get; set; }
     public PushEvent? PushEvent { get; set; }
 

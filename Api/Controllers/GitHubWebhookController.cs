@@ -2,7 +2,6 @@ using AgenteDocumentacao.Api.Filters;
 using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Domain.Entities;
 using AgenteDocumentacao.Integrations.GitHub.Dtos;
-using AgenteDocumentacao.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,16 +12,13 @@ namespace AgenteDocumentacao.Api.Controllers;
 public class GitHubWebhookController : ControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly ISettingsService _settings;
     private readonly ILogger<GitHubWebhookController> _logger;
 
     public GitHubWebhookController(
         AppDbContext db,
-        ISettingsService settings,
         ILogger<GitHubWebhookController> logger)
     {
         _db = db;
-        _settings = settings;
         _logger = logger;
     }
 
@@ -34,19 +30,30 @@ public class GitHubWebhookController : ControllerBase
         if (eventName != "push")
             return NoContent();
 
-        // so interessa push na branch configurada; o Ref vem como "refs/heads/main"
-        var branch = (await _settings.GetAsync(cancellationToken)).GitHubBranch;
-        if (payload.Ref != $"refs/heads/{branch}")
+        // o payload diz de qual repositorio do GitHub veio; so processamos os cadastrados e ativos
+        var gitHubRepositoryId = payload.Repository?.Id ?? 0;
+        var repository = await _db.Repositories
+            .Include(x => x.Settings)
+            .FirstOrDefaultAsync(x => x.GitHubRepositoryId == gitHubRepositoryId, cancellationToken);
+
+        if (repository?.Settings is null || !repository.Settings.IsActive)
         {
-            _logger.LogInformation("Push em {Ref} ignorado (monitorando apenas {Branch})", payload.Ref, branch);
+            _logger.LogInformation("Push de {Repo} ignorado (repositorio nao cadastrado ou inativo)",
+                payload.Repository?.FullName);
+            return NoContent();
+        }
+
+        // cada repositorio monitora a sua branch; o Ref vem como "refs/heads/main"
+        if (payload.Ref != $"refs/heads/{repository.Settings.Branch}")
+        {
+            _logger.LogInformation("Push em {Ref} ignorado (monitorando apenas {Branch})",
+                payload.Ref, repository.Settings.Branch);
             return NoContent();
         }
 
         var pushEvent = new PushEvent
         {
-            RepositoryId = payload.Repository?.Id ?? 0,
-            RepositoryName = payload.Repository?.Name ?? string.Empty,
-            RepositoryFullName = payload.Repository?.FullName ?? string.Empty,
+            RepositoryId = repository.Id,
             Ref = payload.Ref,
             BeforeSha = payload.Before,
             AfterSha = payload.After,
@@ -62,7 +69,7 @@ public class GitHubWebhookController : ControllerBase
         // commits que ja entraram na fila antes (reentrega do webhook, force push, branch nova)
         var receivedShas = payload.Commits.Select(x => x.Id).ToList();
         var existingShas = await _db.Commits
-            .Where(x => receivedShas.Contains(x.CommitSha))
+            .Where(x => x.RepositoryId == repository.Id && receivedShas.Contains(x.CommitSha))
             .Select(x => x.CommitSha)
             .ToListAsync(cancellationToken);
 
@@ -73,6 +80,7 @@ public class GitHubWebhookController : ControllerBase
 
             pushEvent.Commits.Add(new Commit
             {
+                RepositoryId = repository.Id,
                 CommitSha = commit.Id,
                 Message = commit.Message,
                 AuthorName = commit.Author?.Name,
@@ -87,7 +95,7 @@ public class GitHubWebhookController : ControllerBase
         await _db.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Push em {Repo} {Ref}: {Total} commit(s) na fila",
-            pushEvent.RepositoryFullName, pushEvent.Ref, pushEvent.Commits.Count);
+            repository.FullName, pushEvent.Ref, pushEvent.Commits.Count);
 
         return Accepted(new { pushEventId = pushEvent.Id, commits = pushEvent.Commits.Count });
     }

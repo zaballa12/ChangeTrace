@@ -9,7 +9,8 @@ public class AppDbContext : DbContext
     {
     }
 
-    public DbSet<Settings> Settings => Set<Settings>();
+    public DbSet<Repository> Repositories => Set<Repository>();
+    public DbSet<RepositorySettings> RepositorySettings => Set<RepositorySettings>();
     public DbSet<PushEvent> PushEvents => Set<PushEvent>();
     public DbSet<Commit> Commits => Set<Commit>();
     public DbSet<CommitFile> CommitFiles => Set<CommitFile>();
@@ -21,25 +22,50 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Settings>(e =>
+        modelBuilder.Entity<Repository>(e =>
         {
             e.HasKey(x => x.Id);
-            e.Property(x => x.GitHubOwner).HasMaxLength(200);
-            e.Property(x => x.GitHubRepo).HasMaxLength(200);
-            e.Property(x => x.GitHubBranch).HasMaxLength(200);
+            e.Property(x => x.Owner).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.FullName).HasMaxLength(400).IsRequired();
+
+            // o webhook acha o repositorio por esse id
+            e.HasIndex(x => x.GitHubRepositoryId).IsUnique();
+
+            e.HasData(new Repository
+            {
+                Id = 1,
+                GitHubRepositoryId = 1054569213,
+                Owner = "zaballa12",
+                Name = "FileOrganizer",
+                FullName = "zaballa12/FileOrganizer",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            });
+        });
+
+        modelBuilder.Entity<RepositorySettings>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Branch).HasMaxLength(200).IsRequired();
             e.Property(x => x.GitHubToken).HasMaxLength(500);
             e.Property(x => x.GitHubWebhookSecret).HasMaxLength(500);
             e.Property(x => x.AnalysisProvider).HasMaxLength(50);
             e.Property(x => x.AnalysisModel).HasMaxLength(100);
 
-            // linha unica, criada junto com a tabela
-            e.HasData(new Settings
+            // uma configuracao por repositorio
+            e.HasOne(x => x.Repository)
+                .WithOne(r => r.Settings)
+                .HasForeignKey<RepositorySettings>(x => x.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasIndex(x => x.RepositoryId).IsUnique();
+
+            e.HasData(new RepositorySettings
             {
                 Id = 1,
-                GitHubOwner = "zaballa12",
-                GitHubRepo = "FileOrganizer",
-                GitHubBranch = "main",
-                QueuePollingSeconds = 10,
+                RepositoryId = 1,
+                Branch = "main",
+                IsActive = true,
                 UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             });
         });
@@ -47,16 +73,18 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PushEvent>(e =>
         {
             e.HasKey(x => x.Id);
-            e.Property(x => x.RepositoryName).HasMaxLength(200);
-            e.Property(x => x.RepositoryFullName).HasMaxLength(400);
             e.Property(x => x.Ref).HasMaxLength(400);
             e.Property(x => x.BeforeSha).HasMaxLength(40);
             e.Property(x => x.AfterSha).HasMaxLength(40);
             e.Property(x => x.PusherName).HasMaxLength(200);
             e.Property(x => x.SenderLogin).HasMaxLength(200);
 
+            e.HasOne(x => x.Repository)
+                .WithMany(r => r.PushEvents)
+                .HasForeignKey(x => x.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             e.HasIndex(x => x.ReceivedAt);
-            e.HasIndex(x => x.RepositoryFullName);
         });
 
         modelBuilder.Entity<Commit>(e =>
@@ -66,14 +94,18 @@ public class AppDbContext : DbContext
             e.Property(x => x.AuthorName).HasMaxLength(200);
             e.Property(x => x.AuthorEmail).HasMaxLength(320);
 
+            e.HasOne(x => x.Repository)
+                .WithMany(r => r.Commits)
+                .HasForeignKey(x => x.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             e.HasOne(x => x.PushEvent)
                 .WithMany(p => p.Commits)
                 .HasForeignKey(x => x.PushEventId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.NoAction);
 
-            // um commit entra uma vez so, venha de qual push vier
-            // (com mais de um repositorio isso vira (RepositoryId, CommitSha))
-            e.HasIndex(x => x.CommitSha).IsUnique();
+            // um commit entra uma vez so por repositorio, venha de qual push vier
+            e.HasIndex(x => new { x.RepositoryId, x.CommitSha }).IsUnique();
 
             // usado pelo BackgroundService pra pegar o proximo da fila
             e.HasIndex(x => new { x.Status, x.CreatedAt });
