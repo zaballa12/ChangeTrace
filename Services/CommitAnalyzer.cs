@@ -5,7 +5,7 @@ namespace AgenteDocumentacao.Services;
 
 public interface ICommitAnalyzer
 {
-    Task AnalisarAsync(Commit commit, CancellationToken cancellationToken);
+    Task AnalyzeAsync(Commit commit, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -23,24 +23,24 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         _logger = logger;
     }
 
-    public async Task AnalisarAsync(Commit commit, CancellationToken cancellationToken)
+    public async Task AnalyzeAsync(Commit commit, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Processando commit {Sha}: {Message}",
             commit.CommitSha[..7], commit.Message);
 
-        var detalhe = await _github.GetCommitAsync(commit.CommitSha, cancellationToken);
+        var commitDetail = await _github.GetCommitAsync(commit.CommitSha, cancellationToken);
 
-        if (detalhe is null)
+        if (commitDetail is null)
         {
             _logger.LogWarning("Commit {Sha} nao encontrado no GitHub", commit.CommitSha[..7]);
             return;
         }
 
         // TODO fase 4: triar os arquivos antes de seguir com a analise
-        foreach (var arquivo in detalhe.Files)
+        foreach (var file in commitDetail.Files)
         {
-            _logger.LogInformation("  {Status} {Arquivo} (+{Add} -{Del})",
-                arquivo.Status, arquivo.Filename, arquivo.Additions, arquivo.Deletions);
+            _logger.LogInformation("  {Status} {File} (+{Add} -{Del})",
+                file.Status, file.Filename, file.Additions, file.Deletions);
         }
     }
 }

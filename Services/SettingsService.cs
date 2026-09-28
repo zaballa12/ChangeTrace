@@ -18,9 +18,11 @@ public sealed class SettingsService : ISettingsService
         _db = db;
     }
 
-    /// <summary>A tabela tem sempre uma linha so, criada pela migration.</summary>
     public async Task<Settings> GetAsync(CancellationToken cancellationToken)
     {
-        return await _db.Settings.AsNoTracking().FirstAsync(cancellationToken);
+        // Recupera as configurações do banco de dados
+        return await _db.Settings
+            .AsNoTracking() // Não rastrear alterações para melhorar o desempenho
+            .FirstAsync(cancellationToken); // Retorna a primeira configuração encontrada (assumindo que há apenas uma)
     }
 }

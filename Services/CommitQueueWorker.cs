@@ -28,7 +28,7 @@ public class CommitQueueWorker : BackgroundService
             try
             {
                 // enquanto tiver commit na fila, processa sem esperar o intervalo
-                while (await ProcessarProximoAsync(stoppingToken))
+                while (await ProcessNextAsync(stoppingToken))
                 {
                 }
             }
@@ -37,11 +37,11 @@ public class CommitQueueWorker : BackgroundService
                 _logger.LogError(ex, "Falha no laco do processador de commits");
             }
 
-            await Task.Delay(await ObterIntervaloAsync(stoppingToken), stoppingToken);
+            await Task.Delay(await GetPollingIntervalAsync(stoppingToken), stoppingToken);
         }
     }
 
-    private async Task<TimeSpan> ObterIntervaloAsync(CancellationToken stoppingToken)
+    private async Task<TimeSpan> GetPollingIntervalAsync(CancellationToken stoppingToken)
     {
         using var scope = _scopeFactory.CreateScope();
         var settings = await scope.ServiceProvider.GetRequiredService<ISettingsService>()
@@ -51,7 +51,7 @@ public class CommitQueueWorker : BackgroundService
     }
 
     /// <returns>true se processou algum commit, false se a fila estava vazia.</returns>
-    private async Task<bool> ProcessarProximoAsync(CancellationToken stoppingToken)
+    private async Task<bool> ProcessNextAsync(CancellationToken stoppingToken)
     {
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -71,7 +71,7 @@ public class CommitQueueWorker : BackgroundService
 
         try
         {
-            await analyzer.AnalisarAsync(commit, stoppingToken);
+            await analyzer.AnalyzeAsync(commit, stoppingToken);
 
             commit.Status = CommitStatus.Analyzed;
             commit.ErrorMessage = null;

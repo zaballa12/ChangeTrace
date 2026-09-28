@@ -31,7 +31,6 @@ public sealed class GitHubClient : IGitHubClient
     {
         var settings = await _settings.GetAsync(cancellationToken);
 
-        // o token vem do banco, entao vai por requisicao e nao no DefaultRequestHeaders
         using var request = new HttpRequestMessage(
             HttpMethod.Get, $"repos/{settings.GitHubOwner}/{settings.GitHubRepo}/commits/{sha}");
 
