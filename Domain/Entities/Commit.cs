@@ -2,7 +2,11 @@ using AgenteDocumentacao.Domain.Enums;
 
 namespace AgenteDocumentacao.Domain.Entities;
 
-public class CommitQueue
+/// <summary>
+/// Um commit do repositorio. Alem de controlar o processamento pelo Status,
+/// e o registro historico permanente da mudanca.
+/// </summary>
+public class Commit
 {
     public int Id { get; set; }
 
@@ -18,6 +22,11 @@ public class CommitQueue
     public DateTime CommitTimestamp { get; set; }
     public string? CommitUrl { get; set; }
 
+    // totais do commit, vindos do GitHub
+    public int Additions { get; set; }
+    public int Deletions { get; set; }
+    public int ChangedFilesCount { get; set; }
+
     public CommitStatus Status { get; set; } = CommitStatus.Pending;
 
     public DateTime CreatedAt { get; set; }
@@ -25,4 +34,8 @@ public class CommitQueue
     public DateTime? ProcessedAt { get; set; }
 
     public string? ErrorMessage { get; set; }
+
+    public ICollection<CommitFile> Files { get; set; } = new List<CommitFile>();
+    public CommitAnalysis? Analysis { get; set; }
+    public ICollection<CommitAnnotation> Annotations { get; set; } = new List<CommitAnnotation>();
 }

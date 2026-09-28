@@ -23,5 +23,5 @@ public class PushEvent
 
     public DateTime ReceivedAt { get; set; }
 
-    public ICollection<CommitQueue> Commits { get; set; } = new List<CommitQueue>();
+    public ICollection<Commit> Commits { get; set; } = new List<Commit>();
 }

@@ -60,7 +60,7 @@ public class GitHubWebhookController : ControllerBase
 
         // commits que ja entraram na fila antes (reentrega do webhook, force push, branch nova)
         var shasRecebidos = payload.Commits.Select(x => x.Id).ToList();
-        var shasJaNaFila = await _db.CommitQueue
+        var shasJaNaFila = await _db.Commits
             .Where(x => shasRecebidos.Contains(x.CommitSha))
             .Select(x => x.CommitSha)
             .ToListAsync(cancellationToken);
@@ -70,7 +70,7 @@ public class GitHubWebhookController : ControllerBase
             if (shasJaNaFila.Contains(commit.Id))
                 continue;
 
-            pushEvent.Commits.Add(new CommitQueue
+            pushEvent.Commits.Add(new Commit
             {
                 CommitSha = commit.Id,
                 Message = commit.Message,

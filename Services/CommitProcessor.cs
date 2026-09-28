@@ -1,10 +1,11 @@
 using AgenteDocumentacao.Domain.Entities;
+using AgenteDocumentacao.Integrations.GitHub;
 
 namespace AgenteDocumentacao.Services;
 
 public interface ICommitProcessor
 {
-    Task ProcessarAsync(CommitQueue commit, CancellationToken cancellationToken);
+    Task ProcessarAsync(Commit commit, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -12,19 +13,33 @@ public interface ICommitProcessor
 /// </summary>
 public sealed class CommitProcessor : ICommitProcessor
 {
+    private readonly IGitHubClient _github;
     private readonly ILogger<CommitProcessor> _logger;
 
-    public CommitProcessor(ILogger<CommitProcessor> logger)
+    public CommitProcessor(IGitHubClient github, ILogger<CommitProcessor> logger)
     {
+        _github = github;
         _logger = logger;
     }
 
-    public Task ProcessarAsync(CommitQueue commit, CancellationToken cancellationToken)
+    public async Task ProcessarAsync(Commit commit, CancellationToken cancellationToken)
     {
-        // TODO fase 3+: buscar o diff, triar, analisar impacto e propor a documentacao
         _logger.LogInformation("Processando commit {Sha}: {Message}",
             commit.CommitSha[..7], commit.Message);
 
-        return Task.CompletedTask;
+        var detalhe = await _github.GetCommitAsync(commit.CommitSha, cancellationToken);
+
+        if (detalhe is null)
+        {
+            _logger.LogWarning("Commit {Sha} nao encontrado no GitHub", commit.CommitSha[..7]);
+            return;
+        }
+
+        // TODO fase 4: triar os arquivos antes de seguir com a analise
+        foreach (var arquivo in detalhe.Files)
+        {
+            _logger.LogInformation("  {Status} {Arquivo} (+{Add} -{Del})",
+                arquivo.Status, arquivo.Filename, arquivo.Additions, arquivo.Deletions);
+        }
     }
 }

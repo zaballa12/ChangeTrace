@@ -10,7 +10,11 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<PushEvent> PushEvents => Set<PushEvent>();
-    public DbSet<CommitQueue> CommitQueue => Set<CommitQueue>();
+    public DbSet<Commit> Commits => Set<Commit>();
+    public DbSet<CommitFile> CommitFiles => Set<CommitFile>();
+    public DbSet<CommitAnalysis> CommitAnalyses => Set<CommitAnalysis>();
+    public DbSet<CommitModule> CommitModules => Set<CommitModule>();
+    public DbSet<CommitAnnotation> CommitAnnotations => Set<CommitAnnotation>();
 
     //Add aqui DbSets de novas entidades que forem criadas
 
@@ -31,7 +35,7 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.RepositoryFullName);
         });
 
-        modelBuilder.Entity<CommitQueue>(e =>
+        modelBuilder.Entity<Commit>(e =>
         {
             e.HasKey(x => x.Id);
             e.Property(x => x.CommitSha).HasMaxLength(40).IsRequired();
@@ -43,12 +47,82 @@ public class AppDbContext : DbContext
                 .HasForeignKey(x => x.PushEventId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // um commit entra na fila uma vez so, venha de qual push vier
+            // um commit entra uma vez so, venha de qual push vier
             // (com mais de um repositorio isso vira (RepositoryId, CommitSha))
             e.HasIndex(x => x.CommitSha).IsUnique();
 
             // usado pelo BackgroundService pra pegar o proximo da fila
             e.HasIndex(x => new { x.Status, x.CreatedAt });
+
+            // dashboards filtram por periodo e por autor
+            e.HasIndex(x => x.CommitTimestamp);
+            e.HasIndex(x => x.AuthorName);
+        });
+
+        modelBuilder.Entity<CommitFile>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.FileName).HasMaxLength(1000).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.Property(x => x.PreviousFileName).HasMaxLength(1000);
+
+            e.HasOne(x => x.Commit)
+                .WithMany(c => c.Files)
+                .HasForeignKey(x => x.CommitId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // "arquivos mais alterados" agrupa por nome
+            e.HasIndex(x => x.FileName);
+        });
+
+        modelBuilder.Entity<CommitAnalysis>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Summary).HasMaxLength(2000).IsRequired();
+            e.Property(x => x.FunctionalImpact).HasMaxLength(2000);
+            e.Property(x => x.TechnicalImpact).HasMaxLength(2000);
+            e.Property(x => x.Provider).HasMaxLength(50).IsRequired();
+            e.Property(x => x.Model).HasMaxLength(100);
+            e.Property(x => x.Confidence).HasPrecision(3, 2);
+
+            // uma analise por commit
+            e.HasOne(x => x.Commit)
+                .WithOne(c => c.Analysis)
+                .HasForeignKey<CommitAnalysis>(x => x.CommitId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasIndex(x => x.CommitId).IsUnique();
+
+            // dashboards filtram por criticidade e por tipo
+            e.HasIndex(x => x.Criticality);
+            e.HasIndex(x => x.ChangeType);
+            e.HasIndex(x => x.IsBreakingChange);
+        });
+
+        modelBuilder.Entity<CommitModule>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ModuleName).HasMaxLength(200).IsRequired();
+
+            e.HasOne(x => x.CommitAnalysis)
+                .WithMany(a => a.Modules)
+                .HasForeignKey(x => x.CommitAnalysisId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // "modulos mais alterados" agrupa por nome
+            e.HasIndex(x => x.ModuleName);
+        });
+
+        modelBuilder.Entity<CommitAnnotation>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Content).HasMaxLength(4000).IsRequired();
+            e.Property(x => x.Author).HasMaxLength(200);
+
+            e.HasOne(x => x.Commit)
+                .WithMany(c => c.Annotations)
+                .HasForeignKey(x => x.CommitId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

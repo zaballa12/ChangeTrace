@@ -50,7 +50,7 @@ public class CommitProcessorService : BackgroundService
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var processor = scope.ServiceProvider.GetRequiredService<ICommitProcessor>();
 
-        var commit = await db.CommitQueue
+        var commit = await db.Commits
             .Where(x => x.Status == CommitStatus.Pending)
             .OrderBy(x => x.CreatedAt)
             .FirstOrDefaultAsync(stoppingToken);
