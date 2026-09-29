@@ -23,7 +23,11 @@ public class RepositorySettings
     /// <summary>Secret do webhook cadastrado nesse repositorio no GitHub.</summary>
     public string? GitHubWebhookSecret { get; set; }
 
-    public string? AnalysisProvider { get; set; }
+    /// <summary>Pasta do clone local do repositorio. Usada so por providers CLI.</summary>
+    public string? LocalRepositoryPath { get; set; }
+
+    /// <summary>Provider de analise usado por este repositorio. Sempre preenchido.</summary>
+    public string AnalysisProvider { get; set; } = "claude-cli";
     public string? AnalysisModel { get; set; }
 
     public DateTime UpdatedAt { get; set; }

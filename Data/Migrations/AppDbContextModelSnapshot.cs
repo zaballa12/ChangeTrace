@@ -380,6 +380,7 @@ namespace AgenteDocumentacao.Data.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("AnalysisProvider")
+                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
@@ -399,6 +400,10 @@ namespace AgenteDocumentacao.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("LocalRepositoryPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<int>("RepositoryId")
                         .HasColumnType("integer");
 
@@ -416,6 +421,7 @@ namespace AgenteDocumentacao.Data.Migrations
                         new
                         {
                             Id = 1,
+                            AnalysisProvider = "claude-cli",
                             Branch = "main",
                             IsActive = true,
                             RepositoryId = 1,

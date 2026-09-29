@@ -49,7 +49,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.Branch).HasMaxLength(200).IsRequired();
             e.Property(x => x.GitHubToken).HasMaxLength(500);
             e.Property(x => x.GitHubWebhookSecret).HasMaxLength(500);
-            e.Property(x => x.AnalysisProvider).HasMaxLength(50);
+            e.Property(x => x.LocalRepositoryPath).HasMaxLength(500);
+            e.Property(x => x.AnalysisProvider).HasMaxLength(50).IsRequired();
             e.Property(x => x.AnalysisModel).HasMaxLength(100);
 
             // uma configuracao por repositorio
@@ -66,6 +67,7 @@ public class AppDbContext : DbContext
                 RepositoryId = 1,
                 Branch = "main",
                 IsActive = true,
+                AnalysisProvider = "claude-cli",
                 UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             });
         });
