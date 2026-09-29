@@ -31,12 +31,14 @@ public sealed class GitHubClient : IGitHubClient
         using var request = new HttpRequestMessage(
             HttpMethod.Get, $"repos/{repository.Owner}/{repository.Name}/commits/{sha}");
 
+        // adiciona o token de autenticação no header da requisição
         var token = repository.Settings?.GitHubToken;
         if (!string.IsNullOrEmpty(token))
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
+        // envia a requisição e lê a resposta
         using var response = await _http.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
 
