@@ -375,11 +375,11 @@ namespace AgenteDocumentacao.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AnalysisModel")
+                    b.Property<string>("AiModel")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("AnalysisProvider")
+                    b.Property<string>("AiProvider")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
@@ -421,7 +421,7 @@ namespace AgenteDocumentacao.Data.Migrations
                         new
                         {
                             Id = 1,
-                            AnalysisProvider = "claude-cli",
+                            AiProvider = "claude-cli",
                             Branch = "main",
                             IsActive = true,
                             RepositoryId = 1,

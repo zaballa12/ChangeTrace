@@ -2,7 +2,7 @@ namespace AgenteDocumentacao.Integrations.AI;
 
 public interface IAIProviderFactory
 {
-    /// <summary>Devolve o provider pelo nome gravado em RepositorySettings.AnalysisProvider.</summary>
+    /// <summary>Devolve o provider pelo nome gravado em RepositorySettings.AiProvider.</summary>
     IAIProvider Get(string providerName);
 }
 

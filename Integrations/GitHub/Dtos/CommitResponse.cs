@@ -13,8 +13,24 @@ public sealed class CommitResponse
     [JsonPropertyName("html_url")]
     public string? HtmlUrl { get; set; }
 
+    [JsonPropertyName("stats")]
+    public CommitStatsDto? Stats { get; set; }
+
     [JsonPropertyName("files")]
     public List<CommitFileDto> Files { get; set; } = new();
+}
+
+/// <summary>Totais do commit, somando todos os arquivos.</summary>
+public sealed class CommitStatsDto
+{
+    [JsonPropertyName("additions")]
+    public int Additions { get; set; }
+
+    [JsonPropertyName("deletions")]
+    public int Deletions { get; set; }
+
+    [JsonPropertyName("total")]
+    public int Total { get; set; }
 }
 
 public sealed class CommitFileDto
@@ -31,6 +47,9 @@ public sealed class CommitFileDto
 
     [JsonPropertyName("deletions")]
     public int Deletions { get; set; }
+
+    [JsonPropertyName("changes")]
+    public int Changes { get; set; }
 
     /// <summary>O diff em si. Vem nulo em arquivo binario ou muito grande.</summary>
     [JsonPropertyName("patch")]

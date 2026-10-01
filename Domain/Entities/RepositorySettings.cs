@@ -27,8 +27,8 @@ public class RepositorySettings
     public string? LocalRepositoryPath { get; set; }
 
     /// <summary>Provider de analise usado por este repositorio. Sempre preenchido.</summary>
-    public string AnalysisProvider { get; set; } = "claude-cli";
-    public string? AnalysisModel { get; set; }
+    public string AiProvider { get; set; } = "claude-cli";
+    public string? AiModel { get; set; }
 
     public DateTime UpdatedAt { get; set; }
 }

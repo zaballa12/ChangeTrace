@@ -5,7 +5,7 @@ namespace AgenteDocumentacao.Integrations.AI;
 /// </summary>
 public interface IAIProvider
 {
-    /// <summary>Nome usado em RepositorySettings.AnalysisProvider pra escolher este provider.</summary>
+    /// <summary>Nome usado em RepositorySettings.AiProvider pra escolher este provider.</summary>
     string Name { get; }
 
     Task<AIResult> AnalyzeAsync(AIContext context, CancellationToken cancellationToken);

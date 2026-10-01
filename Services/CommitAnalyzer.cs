@@ -1,7 +1,9 @@
+using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Domain.Entities;
 using AgenteDocumentacao.Integrations.AI;
 using AgenteDocumentacao.Integrations.GitHub;
 using AgenteDocumentacao.Integrations.GitHub.Dtos;
+using Microsoft.EntityFrameworkCore;
 
 namespace AgenteDocumentacao.Services;
 
@@ -16,15 +18,18 @@ public interface ICommitAnalyzer
 /// </summary>
 public sealed class CommitAnalyzer : ICommitAnalyzer
 {
+    private readonly AppDbContext _db;
     private readonly IGitHubClient _github;
     private readonly IAIProviderFactory _aiProviderFactory;
     private readonly ILogger<CommitAnalyzer> _logger;
 
     public CommitAnalyzer(
+        AppDbContext db,
         IGitHubClient github,
         IAIProviderFactory aiProviderFactory,
         ILogger<CommitAnalyzer> logger)
     {
+        _db = db;
         _github = github;
         _aiProviderFactory = aiProviderFactory;
         _logger = logger;
@@ -50,13 +55,9 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
             return;
         }
 
-        // TODO fase 4: triar os arquivos antes de seguir com a analise
-        foreach (var file in commitDetail.Files)
-        {
-            _logger.LogInformation("  {Status} {File} (+{Add} -{Del})",
-                file.Status, file.Filename, file.Additions, file.Deletions);
-        }
+        await SaveCommitDataAsync(commit, commitDetail, cancellationToken);
 
+        // TODO fase 4: triar os arquivos antes de seguir com a analise
         var context = BuildContext(commit, commitDetail);
 
         if (commit.Repository.Settings is null)
@@ -65,16 +66,84 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
                 $"Repositorio {commit.Repository.FullName} sem RepositorySettings.");
         }
 
-        var ai = _aiProviderFactory.Get(commit.Repository.Settings.AnalysisProvider);
+        var settings = commit.Repository.Settings;
+
+        var ai = _aiProviderFactory.Get(settings.AiProvider);
         var result = await ai.AnalyzeAsync(context, cancellationToken);
 
-        // TODO: persistir o resultado em CommitAnalysis
+        await SaveAnalysisAsync(commit, result, settings, cancellationToken);
+
         _logger.LogInformation(
             "Analise de {Sha}: {ChangeType} / {Criticality} / breaking={Breaking} / confianca={Confidence} / modulos={Modules}",
             commit.CommitSha[..7], result.ChangeType, result.Criticality,
             result.IsBreakingChange, result.Confidence, string.Join(", ", result.Modules));
 
         _logger.LogInformation("Resumo: {Summary}", result.Summary);
+    }
+
+    /// <summary>
+    /// Dados objetivos vindos do GitHub: totais no Commit e uma linha por arquivo alterado.
+    /// </summary>
+    private async Task SaveCommitDataAsync(
+        Commit commit, CommitResponse commitDetail, CancellationToken cancellationToken)
+    {
+        commit.Additions = commitDetail.Stats?.Additions ?? 0;
+        commit.Deletions = commitDetail.Stats?.Deletions ?? 0;
+        commit.ChangedFilesCount = commitDetail.Files.Count;
+
+        // reprocessar o commit regrava os arquivos em vez de duplicar
+        await _db.CommitFiles
+            .Where(x => x.CommitId == commit.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        _db.CommitFiles.AddRange(commitDetail.Files.Select(x => new CommitFile
+        {
+            CommitId = commit.Id,
+            FileName = x.Filename,
+            Status = x.Status,
+            Additions = x.Additions,
+            Deletions = x.Deletions,
+            Changes = x.Changes,
+            PreviousFileName = x.PreviousFilename
+        }));
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Commit {Sha}: {Files} arquivo(s), +{Add} -{Del}",
+            commit.CommitSha[..7], commit.ChangedFilesCount, commit.Additions, commit.Deletions);
+    }
+
+    private async Task SaveAnalysisAsync(
+        Commit commit, AIResult result, RepositorySettings settings, CancellationToken cancellationToken)
+    {
+        // reprocessar um commit substitui a analise anterior; o cascade leva os modulos junto
+        var previous = await _db.CommitAnalyses
+            .FirstOrDefaultAsync(x => x.CommitId == commit.Id, cancellationToken);
+
+        if (previous is not null)
+        {
+            _db.CommitAnalyses.Remove(previous);
+        }
+
+        _db.CommitAnalyses.Add(new CommitAnalysis
+        {
+            CommitId = commit.Id,
+            Summary = result.Summary,
+            ChangeType = result.ChangeType,
+            Criticality = result.Criticality,
+            FunctionalImpact = result.FunctionalImpact,
+            TechnicalImpact = result.TechnicalImpact,
+            IsBreakingChange = result.IsBreakingChange,
+            Confidence = result.Confidence,
+            Provider = settings.AiProvider,
+            Model = settings.AiModel,
+            AnalyzedAt = DateTime.UtcNow,
+            Modules = result.Modules
+                .Select(x => new CommitModule { ModuleName = x })
+                .ToList()
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     private static AIContext BuildContext(Commit commit, CommitResponse commitDetail)
