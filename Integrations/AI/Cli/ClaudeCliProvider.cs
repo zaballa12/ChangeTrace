@@ -16,8 +16,8 @@ public sealed class ClaudeCliProvider : IAIProvider
 
     public string Name => ProviderName;
 
-    // sem Edit/Write na lista, o CLI nao consegue alterar arquivo nenhum
-    private const string AllowedTools = "Read,Grep,Glob";
+    // Task permite delegar ao subagent; sem Edit/Write o CLI nao altera arquivo nenhum
+    private const string AllowedTools = "Task,Read,Grep,Glob";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -28,7 +28,7 @@ public sealed class ClaudeCliProvider : IAIProvider
     // npm instala claude.cmd no Windows; nos demais o executavel e claude
     private static readonly string Executable = OperatingSystem.IsWindows() ? "claude.cmd" : "claude";
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(10);
 
     private readonly ILogger<ClaudeCliProvider> _logger;
 
@@ -51,8 +51,10 @@ public sealed class ClaudeCliProvider : IAIProvider
                 $"LocalRepositoryPath nao encontrado: {context.RepositoryLocalPath}");
         }
 
-        var output = await RunCliAsync(
-            ClaudeAnalysisPrompt.Build(context), context.RepositoryLocalPath, cancellationToken);
+        await ClaudeAgentInstaller.EnsureInstalledAsync(cancellationToken);
+
+        var prompt = ClaudeAnalysisPrompt.Build(context);   
+        var output = await RunCliAsync(prompt, context.RepositoryLocalPath, cancellationToken);
 
         return Parse(output);
     }
@@ -104,7 +106,15 @@ public sealed class ClaudeCliProvider : IAIProvider
         }
         catch (OperationCanceledException)
         {
-            Kill(process);
+            try
+            {
+                if (!process.HasExited)
+                    process.Kill(entireProcessTree: true);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Falha ao encerrar o processo do Claude CLI");
+            }
 
             if (cancellationToken.IsCancellationRequested)
                 throw;
@@ -163,19 +173,6 @@ public sealed class ClaudeCliProvider : IAIProvider
         {
             throw new InvalidOperationException(
                 $"Analise do Claude nao veio no formato esperado: {Truncate(resultText)}", ex);
-        }
-    }
-
-    private void Kill(Process process)
-    {
-        try
-        {
-            if (!process.HasExited)
-                process.Kill(entireProcessTree: true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Falha ao encerrar o processo do Claude CLI");
         }
     }
 

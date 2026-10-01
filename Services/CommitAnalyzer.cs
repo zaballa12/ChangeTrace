@@ -65,8 +65,8 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
                 $"Repositorio {commit.Repository.FullName} sem RepositorySettings.");
         }
 
-        var provider = _aiProviderFactory.Get(commit.Repository.Settings.AnalysisProvider);
-        var result = await provider.AnalyzeAsync(context, cancellationToken);
+        var ai = _aiProviderFactory.Get(commit.Repository.Settings.AnalysisProvider);
+        var result = await ai.AnalyzeAsync(context, cancellationToken);
 
         // TODO: persistir o resultado em CommitAnalysis
         _logger.LogInformation(
