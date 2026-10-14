@@ -1,9 +1,10 @@
-using AgenteDocumentacao.Data;
+﻿using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Integrations.AI;
 using AgenteDocumentacao.Integrations.AI.Cli;
 using AgenteDocumentacao.Integrations.GitHub;
 using AgenteDocumentacao.Services;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +39,9 @@ using (var scope = app.Services.CreateScope())
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    // documentacao da API em /scalar
+    app.MapScalarApiReference(options => options.WithTitle("ChangeTrace API"));
 }
 
 app.UseHttpsRedirection();

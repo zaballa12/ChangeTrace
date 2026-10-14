@@ -6,7 +6,9 @@
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
       "dotnetRunMessages": true,
-      "applicationUrl": "http://localhost:5273"
+      "applicationUrl": "http://localhost:5273",
+      "launchBrowser": true,
+      "launchUrl": "scalar"
     },
     "https": {
       "commandName": "Project",
@@ -14,14 +16,17 @@
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
       "dotnetRunMessages": true,
-      "applicationUrl": "https://localhost:7012;http://localhost:5273"
+      "applicationUrl": "https://localhost:7012;http://localhost:5273",
+      "launchBrowser": true,
+      "launchUrl": "scalar"
     },
     "IIS Express": {
       "commandName": "IISExpress",
       "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
-      }
+      },
+      "launchUrl": "scalar"
     }
   },
   "$schema": "https://json.schemastore.org/launchsettings.json",
