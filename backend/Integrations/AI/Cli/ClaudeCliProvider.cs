@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AgenteDocumentacao.Domain.Enums;
@@ -12,9 +12,7 @@ namespace AgenteDocumentacao.Integrations.AI.Cli;
 /// </summary>
 public sealed class ClaudeCliProvider : IAIProvider
 {
-    public const string ProviderName = "claude-cli";
-
-    public string Name => ProviderName;
+    public AiProvider Provider => AiProvider.ClaudeCli;
 
     // Task permite delegar ao subagent; sem Edit/Write o CLI nao altera arquivo nenhum
     private const string AllowedTools = "Task,Read,Grep,Glob";

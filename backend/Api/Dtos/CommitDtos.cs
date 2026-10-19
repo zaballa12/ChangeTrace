@@ -57,7 +57,7 @@ public sealed record CommitAnalysisResponse(
     string? TechnicalImpact,
     bool IsBreakingChange,
     decimal Confidence,
-    string Provider,
+    AiProvider Provider,
     string? Model,
     DateTime AnalyzedAt,
     IReadOnlyList<string> Modules);

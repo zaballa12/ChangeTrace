@@ -1,3 +1,5 @@
+﻿using AgenteDocumentacao.Domain.Enums;
+
 namespace AgenteDocumentacao.Integrations.AI;
 
 /// <summary>
@@ -5,8 +7,8 @@ namespace AgenteDocumentacao.Integrations.AI;
 /// </summary>
 public interface IAIProvider
 {
-    /// <summary>Nome usado em RepositorySettings.AiProvider pra escolher este provider.</summary>
-    string Name { get; }
+    /// <summary>Valor gravado em RepositorySettings.AiProvider que escolhe este provider.</summary>
+    AiProvider Provider { get; }
 
     Task<AIResult> AnalyzeAsync(AIContext context, CancellationToken cancellationToken);
 }

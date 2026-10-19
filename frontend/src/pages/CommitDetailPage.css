@@ -1,0 +1,71 @@
+.voltar {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #475569;
+  text-decoration: none;
+}
+
+.voltar:hover {
+  text-decoration: underline;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 6px 16px;
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.dados dt {
+  color: #64748b;
+}
+
+.dados dd {
+  margin: 0;
+}
+
+.bloco {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.bloco h3 {
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+
+.vazio {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.anotacoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.anotacoes li {
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.anotacoes p {
+  margin: 0 0 4px;
+}
+
+.anotacoes small {
+  color: #94a3b8;
+}
+
+pre.erro {
+  white-space: pre-wrap;
+  font-size: 13px;
+  background-color: #fef2f2;
+  padding: 10px;
+  border-radius: 4px;
+}

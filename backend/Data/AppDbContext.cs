@@ -1,4 +1,5 @@
-using AgenteDocumentacao.Domain.Entities;
+﻿using AgenteDocumentacao.Domain.Entities;
+using AgenteDocumentacao.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace AgenteDocumentacao.Data;
@@ -50,7 +51,6 @@ public class AppDbContext : DbContext
             e.Property(x => x.GitHubToken).HasMaxLength(500);
             e.Property(x => x.GitHubWebhookSecret).HasMaxLength(500);
             e.Property(x => x.LocalRepositoryPath).HasMaxLength(500);
-            e.Property(x => x.AiProvider).HasMaxLength(50).IsRequired();
             e.Property(x => x.AiModel).HasMaxLength(100);
 
             // uma configuracao por repositorio
@@ -67,7 +67,7 @@ public class AppDbContext : DbContext
                 RepositoryId = 1,
                 Branch = "main",
                 IsActive = true,
-                AiProvider = "claude-cli",
+                AiProvider = AiProvider.ClaudeCli,
                 UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             });
         });
@@ -139,7 +139,6 @@ public class AppDbContext : DbContext
             e.Property(x => x.Summary).HasMaxLength(2000).IsRequired();
             e.Property(x => x.FunctionalImpact).HasMaxLength(2000);
             e.Property(x => x.TechnicalImpact).HasMaxLength(2000);
-            e.Property(x => x.Provider).HasMaxLength(50).IsRequired();
             e.Property(x => x.Model).HasMaxLength(100);
             e.Property(x => x.Confidence).HasPrecision(3, 2);
 

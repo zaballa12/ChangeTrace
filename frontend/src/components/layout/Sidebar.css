@@ -13,12 +13,20 @@
 }
 
 .sidebar-item {
+  display: block;
   padding: 10px 24px;
   font-size: 14px;
   color: #334155;
-  cursor: pointer;
+  text-decoration: none;
 }
 
 .sidebar-item:hover {
   background-color: #e2e8f0;
+}
+
+.sidebar-item-active {
+  background-color: #e2e8f0;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 #1e293b;
 }

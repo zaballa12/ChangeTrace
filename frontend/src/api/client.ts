@@ -1,0 +1,52 @@
+/**
+ * Chamada à API. O caminho é relativo (/api/...), então o proxy do Vite
+ * repassa para o backend em desenvolvimento.
+ */
+export async function apiGet<T>(
+  path: string,
+  params?: Record<string, string | number | undefined>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const query = new URLSearchParams()
+
+  for (const [chave, valor] of Object.entries(params ?? {})) {
+    // parâmetro não preenchido simplesmente não vai na URL
+    if (valor !== undefined && valor !== '') {
+      query.set(chave, String(valor))
+    }
+  }
+
+  const url = query.size > 0 ? `${path}?${query}` : path
+  const response = await fetch(url, { signal })
+
+  if (!response.ok) {
+    throw new Error(`Falha ao chamar ${url}: ${response.status}`)
+  }
+
+  return (await response.json()) as T
+}
+
+/** POST, PUT ou DELETE. Retorna undefined quando a resposta é 204. */
+export async function apiSend<T>(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+  if (!response.ok) {
+    // a API devolve ProblemDetails em erro de validação; mostramos o que der
+    const texto = await response.text()
+    throw new Error(texto || `${method} ${path} falhou: ${response.status}`)
+  }
+
+  if (response.status === 204) {
+    return undefined as T
+  }
+
+  return (await response.json()) as T
+}

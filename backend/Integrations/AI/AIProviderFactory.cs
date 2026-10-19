@@ -1,26 +1,28 @@
+﻿using AgenteDocumentacao.Domain.Enums;
+
 namespace AgenteDocumentacao.Integrations.AI;
 
 public interface IAIProviderFactory
 {
-    /// <summary>Devolve o provider pelo nome gravado em RepositorySettings.AiProvider.</summary>
-    IAIProvider Get(string providerName);
+    /// <summary>Devolve o provider configurado em RepositorySettings.AiProvider.</summary>
+    IAIProvider Get(AiProvider provider);
 }
 
 public sealed class AIProviderFactory : IAIProviderFactory
 {
-    private readonly IReadOnlyDictionary<string, IAIProvider> _providers;
+    private readonly IReadOnlyDictionary<AiProvider, IAIProvider> _providers;
 
     public AIProviderFactory(IEnumerable<IAIProvider> providers)
     {
-        _providers = providers.ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
+        _providers = providers.ToDictionary(x => x.Provider);
     }
 
-    public IAIProvider Get(string providerName)
+    public IAIProvider Get(AiProvider provider)
     {
-        if (_providers.TryGetValue(providerName, out var provider))
-            return provider;
+        if (_providers.TryGetValue(provider, out var implementacao))
+            return implementacao;
 
         throw new InvalidOperationException(
-            $"Provider de analise '{providerName}' nao encontrado. Disponiveis: {string.Join(", ", _providers.Keys)}.");
+            $"Provider de analise '{provider}' nao implementado. Disponiveis: {string.Join(", ", _providers.Keys)}.");
     }
 }

@@ -1,4 +1,4 @@
-using AgenteDocumentacao.Domain.Enums;
+﻿using AgenteDocumentacao.Domain.Enums;
 
 namespace AgenteDocumentacao.Domain.Entities;
 
@@ -25,8 +25,8 @@ public class CommitAnalysis
     /// <summary>Confianca da analise, de 0 a 1.</summary>
     public decimal Confidence { get; set; }
 
-    /// <summary>Quem analisou: gemini-api, claude-code-cli, etc.</summary>
-    public string Provider { get; set; } = string.Empty;
+    /// <summary>Quem analisou.</summary>
+    public AiProvider Provider { get; set; }
     public string? Model { get; set; }
 
     public DateTime AnalyzedAt { get; set; }

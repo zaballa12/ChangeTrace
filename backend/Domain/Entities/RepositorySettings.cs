@@ -1,3 +1,5 @@
+﻿using AgenteDocumentacao.Domain.Enums;
+
 namespace AgenteDocumentacao.Domain.Entities;
 
 /// <summary>
@@ -27,7 +29,7 @@ public class RepositorySettings
     public string? LocalRepositoryPath { get; set; }
 
     /// <summary>Provider de analise usado por este repositorio. Sempre preenchido.</summary>
-    public string AiProvider { get; set; } = "claude-cli";
+    public AiProvider AiProvider { get; set; } = AiProvider.ClaudeCli;
     public string? AiModel { get; set; }
 
     public DateTime UpdatedAt { get; set; }

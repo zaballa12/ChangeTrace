@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using AgenteDocumentacao.Domain.Enums;
 
 namespace AgenteDocumentacao.Api.Dtos;
 
@@ -20,7 +21,7 @@ public sealed record RepositorySettingsResponse(
     bool HasGitHubToken,
     bool HasGitHubWebhookSecret,
     string? LocalRepositoryPath,
-    string AiProvider,
+    AiProvider AiProvider,
     string? AiModel,
     DateTime UpdatedAt);
 
@@ -32,7 +33,7 @@ public sealed record CreateRepositoryRequest(
     [MaxLength(500)] string? GitHubToken,
     [MaxLength(500)] string? GitHubWebhookSecret,
     [MaxLength(500)] string? LocalRepositoryPath,
-    [MaxLength(50)] string? AiProvider,
+    AiProvider? AiProvider,
     [MaxLength(100)] string? AiModel);
 
 public sealed record UpdateRepositoryRequest(
@@ -49,5 +50,5 @@ public sealed record UpdateRepositorySettingsRequest(
     [MaxLength(500)] string? GitHubToken,
     [MaxLength(500)] string? GitHubWebhookSecret,
     [MaxLength(500)] string? LocalRepositoryPath,
-    [Required, MaxLength(50)] string AiProvider,
+    [Required] AiProvider AiProvider,
     [MaxLength(100)] string? AiModel);

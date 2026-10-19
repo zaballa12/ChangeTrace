@@ -1,6 +1,7 @@
 ﻿using AgenteDocumentacao.Api.Dtos;
 using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Domain.Entities;
+using AgenteDocumentacao.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -70,7 +71,7 @@ public class RepositoriesController : ControllerBase
                 GitHubToken = request.GitHubToken,
                 GitHubWebhookSecret = request.GitHubWebhookSecret,
                 LocalRepositoryPath = request.LocalRepositoryPath,
-                AiProvider = string.IsNullOrWhiteSpace(request.AiProvider) ? "claude-cli" : request.AiProvider,
+                AiProvider = request.AiProvider ?? AiProvider.ClaudeCli,
                 AiModel = request.AiModel,
                 UpdatedAt = DateTime.UtcNow
             }
