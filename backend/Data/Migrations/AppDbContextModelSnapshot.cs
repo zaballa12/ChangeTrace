@@ -134,10 +134,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("Provider")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                    b.Property<int>("Provider")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Summary")
                         .IsRequired()
@@ -379,10 +377,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("AiProvider")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                    b.Property<int>("AiProvider")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Branch")
                         .IsRequired()
@@ -421,7 +417,7 @@ namespace AgenteDocumentacao.Data.Migrations
                         new
                         {
                             Id = 1,
-                            AiProvider = "claude-cli",
+                            AiProvider = 0,
                             Branch = "main",
                             IsActive = true,
                             RepositoryId = 1,

@@ -1,23 +1,21 @@
 import { Outlet } from 'react-router'
 import { Header } from './Header'
 import { Sidebar } from './Sidebar'
-import './AppLayout.css'
 
 /**
  * Estrutura fixa da aplicacao: cabecalho em cima, menu a esquerda
  * e o conteudo da tela atual no centro.
  *
  * O Outlet e onde o roteador encaixa a pagina da rota atual.
- * Trocar de tela troca so o Outlet; header e menu nao sao remontados.
  */
 export function AppLayout() {
   return (
-    <div className="layout">
+    <div className="flex h-screen flex-col bg-background text-foreground">
       <Header />
 
-      <div className="layout-body">
+      <div className="flex min-h-0 flex-1">
         <Sidebar />
-        <main className="layout-content">
+        <main className="flex-1 overflow-y-auto p-6">
           <Outlet />
         </main>
       </div>

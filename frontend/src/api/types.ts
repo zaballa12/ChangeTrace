@@ -13,6 +13,8 @@ export type ChangeType =
 
 export type Criticality = 'Low' | 'Medium' | 'High' | 'Critical'
 
+export type AiProvider = 'ClaudeCli'
+
 export type PagedResult<T> = {
   items: T[]
   page: number
@@ -59,7 +61,7 @@ export type CommitAnalysis = {
   technicalImpact: string | null
   isBreakingChange: boolean
   confidence: number
-  provider: string
+  provider: AiProvider
   model: string | null
   analyzedAt: string
   modules: string[]
@@ -101,7 +103,7 @@ export type RepositorySettings = {
   hasGitHubToken: boolean
   hasGitHubWebhookSecret: boolean
   localRepositoryPath: string | null
-  aiProvider: string
+  aiProvider: AiProvider
   aiModel: string | null
   updatedAt: string
 }
@@ -124,7 +126,7 @@ export type CreateRepositoryRequest = {
   gitHubToken?: string
   gitHubWebhookSecret?: string
   localRepositoryPath?: string
-  aiProvider?: string
+  aiProvider?: AiProvider
   aiModel?: string
 }
 
@@ -135,6 +137,6 @@ export type UpdateRepositorySettingsRequest = {
   gitHubToken?: string
   gitHubWebhookSecret?: string
   localRepositoryPath?: string
-  aiProvider: string
+  aiProvider: AiProvider
   aiModel?: string
 }

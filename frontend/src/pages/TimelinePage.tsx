@@ -1,8 +1,8 @@
 export function TimelinePage() {
   return (
-    <>
-      <h2>Timeline</h2>
-      <p>Conteudo da tela entra aqui.</p>
-    </>
+    <div className="space-y-2">
+      <h2 className="text-xl font-semibold tracking-tight">Timeline</h2>
+      <p className="text-sm text-muted-foreground">Em construcao.</p>
+    </div>
   )
 }
