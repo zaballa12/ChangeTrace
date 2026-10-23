@@ -28,7 +28,10 @@ builder.Services.AddScoped<ICommitAnalyzer, CommitAnalyzer>();
 builder.Services.AddHostedService<CommitQueueWorker>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+        // tabelas e colunas em snake_case (commit_analyses, commit_sha): no Postgres
+        // dispensa aspas nas consultas, porque ele so preserva maiusculas entre aspas
+        .UseSnakeCaseNamingConvention());
 
 var app = builder.Build();
 

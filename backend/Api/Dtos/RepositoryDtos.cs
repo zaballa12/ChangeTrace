@@ -10,6 +10,8 @@ public sealed record RepositoryResponse(
     string Name,
     string FullName,
     DateTime CreatedAt,
+    /// <summary>Caminho do icone, ou nulo quando nao ha imagem enviada.</summary>
+    string? IconUrl,
     RepositorySettingsResponse? Settings);
 
 /// <summary>
@@ -52,3 +54,11 @@ public sealed record UpdateRepositorySettingsRequest(
     [MaxLength(500)] string? LocalRepositoryPath,
     [Required] AiProvider AiProvider,
     [MaxLength(100)] string? AiModel);
+
+/// <summary>
+/// Segredos do repositorio em texto. Endpoint proprio: so sai do servidor
+/// quando a tela de edicao pede, nunca na listagem.
+/// </summary>
+public sealed record RepositorySecretsResponse(
+    string? GitHubToken,
+    string? GitHubWebhookSecret);

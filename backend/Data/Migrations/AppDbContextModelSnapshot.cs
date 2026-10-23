@@ -26,332 +26,433 @@ namespace AgenteDocumentacao.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int>("Additions")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("additions");
 
                     b.Property<string>("AuthorEmail")
                         .HasMaxLength(320)
-                        .HasColumnType("character varying(320)");
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("author_email");
 
                     b.Property<string>("AuthorName")
                         .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("author_name");
 
                     b.Property<int>("ChangedFilesCount")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("changed_files_count");
 
                     b.Property<string>("CommitSha")
                         .IsRequired()
                         .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("commit_sha");
 
                     b.Property<DateTime>("CommitTimestamp")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("commit_timestamp");
 
                     b.Property<string>("CommitUrl")
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("commit_url");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
                     b.Property<int>("Deletions")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("deletions");
 
                     b.Property<string>("ErrorMessage")
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("error_message");
 
                     b.Property<string>("Message")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("message");
 
                     b.Property<DateTime?>("ProcessedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
 
                     b.Property<int>("PushEventId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("push_event_id");
 
                     b.Property<int>("RepositoryId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("repository_id");
 
                     b.Property<DateTime?>("StartedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
 
                     b.Property<int>("Status")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_commits");
 
-                    b.HasIndex("AuthorName");
+                    b.HasIndex("AuthorName")
+                        .HasDatabaseName("ix_commits_author_name");
 
-                    b.HasIndex("CommitTimestamp");
+                    b.HasIndex("CommitTimestamp")
+                        .HasDatabaseName("ix_commits_commit_timestamp");
 
-                    b.HasIndex("PushEventId");
+                    b.HasIndex("PushEventId")
+                        .HasDatabaseName("ix_commits_push_event_id");
 
                     b.HasIndex("RepositoryId", "CommitSha")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_commits_repository_id_commit_sha");
 
-                    b.HasIndex("Status", "CreatedAt");
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_commits_status_created_at");
 
-                    b.ToTable("Commits");
+                    b.ToTable("commits", (string)null);
                 });
 
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.CommitAnalysis", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("AnalyzedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("analyzed_at");
 
                     b.Property<int>("ChangeType")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("change_type");
 
                     b.Property<int>("CommitId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("commit_id");
 
                     b.Property<decimal>("Confidence")
                         .HasPrecision(3, 2)
-                        .HasColumnType("numeric(3,2)");
+                        .HasColumnType("numeric(3,2)")
+                        .HasColumnName("confidence");
 
                     b.Property<int>("Criticality")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("criticality");
 
                     b.Property<string>("FunctionalImpact")
                         .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("functional_impact");
 
                     b.Property<bool>("IsBreakingChange")
-                        .HasColumnType("boolean");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_breaking_change");
 
                     b.Property<string>("Model")
                         .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model");
 
                     b.Property<int>("Provider")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("provider");
 
                     b.Property<string>("Summary")
                         .IsRequired()
                         .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("summary");
 
                     b.Property<string>("TechnicalImpact")
                         .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("technical_impact");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_commit_analyses");
 
-                    b.HasIndex("ChangeType");
+                    b.HasIndex("ChangeType")
+                        .HasDatabaseName("ix_commit_analyses_change_type");
 
                     b.HasIndex("CommitId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_commit_analyses_commit_id");
 
-                    b.HasIndex("Criticality");
+                    b.HasIndex("Criticality")
+                        .HasDatabaseName("ix_commit_analyses_criticality");
 
-                    b.HasIndex("IsBreakingChange");
+                    b.HasIndex("IsBreakingChange")
+                        .HasDatabaseName("ix_commit_analyses_is_breaking_change");
 
-                    b.ToTable("CommitAnalyses");
+                    b.ToTable("commit_analyses", (string)null);
                 });
 
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.CommitAnnotation", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Author")
                         .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("author");
 
                     b.Property<int>("CommitId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("commit_id");
 
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("content");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
                     b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_commit_annotations");
 
-                    b.HasIndex("CommitId");
+                    b.HasIndex("CommitId")
+                        .HasDatabaseName("ix_commit_annotations_commit_id");
 
-                    b.ToTable("CommitAnnotations");
+                    b.ToTable("commit_annotations", (string)null);
                 });
 
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.CommitFile", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int>("Additions")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("additions");
 
                     b.Property<int>("Changes")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("changes");
 
                     b.Property<int>("CommitId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("commit_id");
 
                     b.Property<int>("Deletions")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("deletions");
 
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("file_name");
 
                     b.Property<string>("PreviousFileName")
                         .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("previous_file_name");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_commit_files");
 
-                    b.HasIndex("CommitId");
+                    b.HasIndex("CommitId")
+                        .HasDatabaseName("ix_commit_files_commit_id");
 
-                    b.HasIndex("FileName");
+                    b.HasIndex("FileName")
+                        .HasDatabaseName("ix_commit_files_file_name");
 
-                    b.ToTable("CommitFiles");
+                    b.ToTable("commit_files", (string)null);
                 });
 
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.CommitModule", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int>("CommitAnalysisId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("commit_analysis_id");
 
                     b.Property<string>("ModuleName")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("module_name");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_commit_modules");
 
-                    b.HasIndex("CommitAnalysisId");
+                    b.HasIndex("CommitAnalysisId")
+                        .HasDatabaseName("ix_commit_modules_commit_analysis_id");
 
-                    b.HasIndex("ModuleName");
+                    b.HasIndex("ModuleName")
+                        .HasDatabaseName("ix_commit_modules_module_name");
 
-                    b.ToTable("CommitModules");
+                    b.ToTable("commit_modules", (string)null);
                 });
 
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.PushEvent", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("AfterSha")
                         .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("after_sha");
 
                     b.Property<string>("BeforeSha")
                         .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("before_sha");
 
                     b.Property<string>("CompareUrl")
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("compare_url");
 
                     b.Property<bool>("IsCreated")
-                        .HasColumnType("boolean");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_created");
 
                     b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
 
                     b.Property<bool>("IsForced")
-                        .HasColumnType("boolean");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_forced");
 
                     b.Property<string>("PusherName")
                         .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("pusher_name");
 
                     b.Property<DateTime>("ReceivedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
 
                     b.Property<string>("Ref")
                         .IsRequired()
                         .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("ref");
 
                     b.Property<int>("RepositoryId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("repository_id");
 
                     b.Property<string>("SenderLogin")
                         .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("sender_login");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_push_events");
 
-                    b.HasIndex("ReceivedAt");
+                    b.HasIndex("ReceivedAt")
+                        .HasDatabaseName("ix_push_events_received_at");
 
-                    b.HasIndex("RepositoryId");
+                    b.HasIndex("RepositoryId")
+                        .HasDatabaseName("ix_push_events_repository_id");
 
-                    b.ToTable("PushEvents");
+                    b.ToTable("push_events", (string)null);
                 });
 
             modelBuilder.Entity("AgenteDocumentacao.Domain.Entities.Repository", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("full_name");
 
                     b.Property<long>("GitHubRepositoryId")
-                        .HasColumnType("bigint");
+                        .HasColumnType("bigint")
+                        .HasColumnName("github_repository_id");
+
+                    b.Property<byte[]>("IconContent")
+                        .HasColumnType("bytea")
+                        .HasColumnName("icon_content");
+
+                    b.Property<string>("IconContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("icon_content_type");
+
+                    b.Property<DateTime?>("IconUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("icon_updated_at");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
 
                     b.Property<string>("Owner")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("owner");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_repositories");
 
                     b.HasIndex("GitHubRepositoryId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_repositories_github_repository_id");
 
-                    b.ToTable("Repositories");
+                    b.ToTable("repositories", (string)null);
 
                     b.HasData(
                         new
@@ -369,49 +470,61 @@ namespace AgenteDocumentacao.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("AiModel")
                         .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ai_model");
 
                     b.Property<int>("AiProvider")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("ai_provider");
 
                     b.Property<string>("Branch")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("branch");
 
                     b.Property<string>("GitHubToken")
                         .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("github_token");
 
                     b.Property<string>("GitHubWebhookSecret")
                         .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("github_webhook_secret");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
 
                     b.Property<string>("LocalRepositoryPath")
                         .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("local_repository_path");
 
                     b.Property<int>("RepositoryId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("repository_id");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_repository_settings");
 
                     b.HasIndex("RepositoryId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_repository_settings_repository_id");
 
-                    b.ToTable("RepositorySettings");
+                    b.ToTable("repository_settings", (string)null);
 
                     b.HasData(
                         new
@@ -431,13 +544,15 @@ namespace AgenteDocumentacao.Data.Migrations
                         .WithMany("Commits")
                         .HasForeignKey("PushEventId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_commits_push_events_push_event_id");
 
                     b.HasOne("AgenteDocumentacao.Domain.Entities.Repository", "Repository")
                         .WithMany("Commits")
                         .HasForeignKey("RepositoryId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_commits_repositories_repository_id");
 
                     b.Navigation("PushEvent");
 
@@ -450,7 +565,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .WithOne("Analysis")
                         .HasForeignKey("AgenteDocumentacao.Domain.Entities.CommitAnalysis", "CommitId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_commit_analyses_commits_commit_id");
 
                     b.Navigation("Commit");
                 });
@@ -461,7 +577,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .WithMany("Annotations")
                         .HasForeignKey("CommitId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_commit_annotations_commits_commit_id");
 
                     b.Navigation("Commit");
                 });
@@ -472,7 +589,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .WithMany("Files")
                         .HasForeignKey("CommitId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_commit_files_commits_commit_id");
 
                     b.Navigation("Commit");
                 });
@@ -483,7 +601,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .WithMany("Modules")
                         .HasForeignKey("CommitAnalysisId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_commit_modules_commit_analyses_commit_analysis_id");
 
                     b.Navigation("CommitAnalysis");
                 });
@@ -494,7 +613,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .WithMany("PushEvents")
                         .HasForeignKey("RepositoryId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_push_events_repositories_repository_id");
 
                     b.Navigation("Repository");
                 });
@@ -505,7 +625,8 @@ namespace AgenteDocumentacao.Data.Migrations
                         .WithOne("Settings")
                         .HasForeignKey("AgenteDocumentacao.Domain.Entities.RepositorySettings", "RepositoryId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_repository_settings_repositories_repository_id");
 
                     b.Navigation("Repository");
                 });

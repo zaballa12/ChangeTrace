@@ -29,8 +29,11 @@ public class AppDbContext : DbContext
             e.Property(x => x.Owner).HasMaxLength(200).IsRequired();
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
             e.Property(x => x.FullName).HasMaxLength(400).IsRequired();
+            e.Property(x => x.IconContentType).HasMaxLength(100);
 
             // o webhook acha o repositorio por esse id
+            // a convencao quebraria "GitHub" em git_hub
+            e.Property(x => x.GitHubRepositoryId).HasColumnName("github_repository_id");
             e.HasIndex(x => x.GitHubRepositoryId).IsUnique();
 
             e.HasData(new Repository
@@ -48,8 +51,8 @@ public class AppDbContext : DbContext
         {
             e.HasKey(x => x.Id);
             e.Property(x => x.Branch).HasMaxLength(200).IsRequired();
-            e.Property(x => x.GitHubToken).HasMaxLength(500);
-            e.Property(x => x.GitHubWebhookSecret).HasMaxLength(500);
+            e.Property(x => x.GitHubToken).HasMaxLength(500).HasColumnName("github_token");
+            e.Property(x => x.GitHubWebhookSecret).HasMaxLength(500).HasColumnName("github_webhook_secret");
             e.Property(x => x.LocalRepositoryPath).HasMaxLength(500);
             e.Property(x => x.AiModel).HasMaxLength(100);
 

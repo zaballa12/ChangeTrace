@@ -163,7 +163,98 @@ public class RepositoriesController : ControllerBase
             repository.Name,
             repository.FullName,
             repository.CreatedAt,
+            // a data no fim evita o navegador servir o icone antigo do cache
+            repository.IconContent == null
+                ? null
+                : $"/api/repositories/{repository.Id}/icon?v={repository.IconUpdatedAt:yyyyMMddHHmmss}",
             repository.Settings == null ? null : ToSettingsResponse(repository.Settings));
+
+    /// <summary>Token e secret em texto, pra tela de edicao mostrar e copiar.</summary>
+    [HttpGet("{id:int}/secrets")]
+    public async Task<ActionResult<RepositorySecretsResponse>> GetSecrets(
+        int id, CancellationToken cancellationToken)
+    {
+        var secrets = await _db.RepositorySettings
+            .AsNoTracking()
+            .Where(x => x.RepositoryId == id)
+            .Select(x => new RepositorySecretsResponse(x.GitHubToken, x.GitHubWebhookSecret))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (secrets is null)
+            return NotFound();
+
+        return secrets;
+    }
+
+    private const long MaxIconBytes = 1024 * 1024;
+
+    private static readonly string[] IconContentTypes = ["image/png", "image/jpeg", "image/webp"];
+
+    /// <summary>Envia o icone do repositorio. Substitui o anterior.</summary>
+    [HttpPost("{id:int}/icon")]
+    public async Task<ActionResult<RepositoryResponse>> UploadIcon(
+        int id, IFormFile file, CancellationToken cancellationToken)
+    {
+        if (file.Length == 0)
+            return BadRequest(new { error = "Arquivo vazio." });
+
+        if (file.Length > MaxIconBytes)
+            return BadRequest(new { error = "O icone deve ter no maximo 1 MB." });
+
+        if (!IconContentTypes.Contains(file.ContentType))
+            return BadRequest(new { error = "Formato aceito: PNG, JPEG ou WebP." });
+
+        var repository = await _db.Repositories
+            .Include(x => x.Settings)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        if (repository is null)
+            return NotFound();
+
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, cancellationToken);
+
+        repository.IconContent = buffer.ToArray();
+        repository.IconContentType = file.ContentType;
+        repository.IconUpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return ToResponse(repository);
+    }
+
+    [HttpGet("{id:int}/icon")]
+    public async Task<IActionResult> GetIcon(int id, CancellationToken cancellationToken)
+    {
+        var icone = await _db.Repositories
+            .AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => new { x.IconContent, x.IconContentType })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (icone?.IconContent is null)
+            return NotFound();
+
+        return File(icone.IconContent, icone.IconContentType ?? "application/octet-stream");
+    }
+
+    [HttpDelete("{id:int}/icon")]
+    public async Task<IActionResult> DeleteIcon(int id, CancellationToken cancellationToken)
+    {
+        var repository = await _db.Repositories
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        if (repository is null)
+            return NotFound();
+
+        repository.IconContent = null;
+        repository.IconContentType = null;
+        repository.IconUpdatedAt = null;
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return NoContent();
+    }
 
     private static RepositorySettingsResponse ToSettingsResponse(RepositorySettings settings) =>
         new(settings.Branch,

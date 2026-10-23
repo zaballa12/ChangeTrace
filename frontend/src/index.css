@@ -120,6 +120,14 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    /* barra de rolagem fina e discreta, na cor da borda */
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    }
+  /* avisa o navegador que a pagina e escura: barras, inputs de arquivo e
+     outros controles nativos passam a ser desenhados no tema escuro */
+  .dark {
+    color-scheme: dark;
     }
   body {
     @apply bg-background text-foreground;

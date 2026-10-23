@@ -13,7 +13,34 @@ export type ChangeType =
 
 export type Criticality = 'Low' | 'Medium' | 'High' | 'Critical'
 
-export type AiProvider = 'ClaudeCli'
+export type AiProvider =
+  | 'ClaudeCli'
+  | 'CodexCli'
+  | 'ClaudeApi'
+  | 'OpenAiApi'
+  | 'GeminiApi'
+
+/**
+ * Rotulo de cada provider, se ja existe implementacao no backend
+ * e se ele precisa do clone local (so os de CLI precisam).
+ */
+export const aiProviders: {
+  value: AiProvider
+  label: string
+  implementado: boolean
+  usaCloneLocal: boolean
+}[] = [
+  { value: 'ClaudeCli', label: 'Claude Code CLI', implementado: true, usaCloneLocal: true },
+  { value: 'CodexCli', label: 'Codex CLI', implementado: false, usaCloneLocal: true },
+  { value: 'ClaudeApi', label: 'Claude API', implementado: false, usaCloneLocal: false },
+  { value: 'OpenAiApi', label: 'OpenAI API', implementado: false, usaCloneLocal: false },
+  { value: 'GeminiApi', label: 'Gemini API', implementado: false, usaCloneLocal: false },
+]
+
+/** O provider roda por CLI e portanto precisa do repositorio clonado na maquina. */
+export function usaCloneLocal(provider: AiProvider) {
+  return aiProviders.find((x) => x.value === provider)?.usaCloneLocal ?? false
+}
 
 export type PagedResult<T> = {
   items: T[]
@@ -115,7 +142,14 @@ export type Repository = {
   name: string
   fullName: string
   createdAt: string
+  /** caminho do icone, ou null quando nao ha imagem enviada */
+  iconUrl: string | null
   settings: RepositorySettings | null
+}
+
+export type RepositorySecrets = {
+  gitHubToken: string | null
+  gitHubWebhookSecret: string | null
 }
 
 export type CreateRepositoryRequest = {

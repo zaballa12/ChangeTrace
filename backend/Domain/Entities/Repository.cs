@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Domain.Entities;
+﻿namespace AgenteDocumentacao.Domain.Entities;
 
 /// <summary>
 /// Repositorio do GitHub acompanhado pelo ChangeTrace.
@@ -17,6 +17,11 @@ public class Repository
     public string FullName { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }
+
+    // icone do repositorio, servido por GET /api/repositories/{id}/icon
+    public byte[]? IconContent { get; set; }
+    public string? IconContentType { get; set; }
+    public DateTime? IconUpdatedAt { get; set; }
 
     /// <summary>Como esse repositorio deve ser processado.</summary>
     public RepositorySettings? Settings { get; set; }

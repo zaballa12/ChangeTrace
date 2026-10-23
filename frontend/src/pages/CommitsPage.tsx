@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { listCommits } from '@/api/commits'
 import type { CommitListItem, Criticality, PagedResult } from '@/api/types'
+import { RowActions } from '@/components/RowActions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -14,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useCurrentRepository } from '@/context/current-repository'
 import { cn } from '@/lib/utils'
 
 /** Cor do badge por nivel de criticidade. */
@@ -25,6 +27,17 @@ const corCriticidade: Record<Criticality, string> = {
 }
 
 export function CommitsPage() {
+  const { current } = useCurrentRepository()
+
+  if (!current) {
+    return <p className="text-sm text-muted-foreground">Nenhum repositorio selecionado.</p>
+  }
+
+  // key: trocar de repositorio remonta a lista, e a paginacao volta pra 1 sozinha
+  return <CommitsList key={current.id} repositoryId={current.id} />
+}
+
+function CommitsList({ repositoryId }: { repositoryId: number }) {
   const navigate = useNavigate()
 
   const [resultado, setResultado] = useState<PagedResult<CommitListItem> | null>(null)
@@ -38,7 +51,7 @@ export function CommitsPage() {
     setCarregando(true)
     setErro(null)
 
-    listCommits({ page: pagina, pageSize: 20 }, controller.signal)
+    listCommits({ repositoryId, page: pagina, pageSize: 20 }, controller.signal)
       .then(setResultado)
       .catch((e: Error) => {
         if (e.name !== 'AbortError') setErro(e.message)
@@ -46,7 +59,7 @@ export function CommitsPage() {
       .finally(() => setCarregando(false))
 
     return () => controller.abort()
-  }, [pagina])
+  }, [repositoryId, pagina])
 
   return (
     <div className="space-y-5">
@@ -73,6 +86,7 @@ export function CommitsPage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-px" />
                   <TableHead className="w-[90px]">SHA</TableHead>
                   <TableHead>Mensagem</TableHead>
                   <TableHead>Autor</TableHead>
@@ -87,7 +101,7 @@ export function CommitsPage() {
               <TableBody>
                 {resultado.items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                       Nenhum commit encontrado.
                     </TableCell>
                   </TableRow>
@@ -99,6 +113,10 @@ export function CommitsPage() {
                     className="cursor-pointer"
                     onClick={() => navigate(`/commits/${commit.id}`)}
                   >
+                    <TableCell>
+                      <RowActions onView={() => navigate(`/commits/${commit.id}`)} />
+                    </TableCell>
+
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {commit.commitSha.slice(0, 7)}
                     </TableCell>

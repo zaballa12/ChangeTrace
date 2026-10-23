@@ -50,3 +50,18 @@ export async function apiSend<T>(
 
   return (await response.json()) as T
 }
+
+/** Upload de arquivo. O navegador monta o Content-Type com o boundary sozinho. */
+export async function apiUpload<T>(path: string, file: File, campo = 'file'): Promise<T> {
+  const formData = new FormData()
+  formData.append(campo, file)
+
+  const response = await fetch(path, { method: 'POST', body: formData })
+
+  if (!response.ok) {
+    const texto = await response.text()
+    throw new Error(texto || `Upload para ${path} falhou: ${response.status}`)
+  }
+
+  return (await response.json()) as T
+}

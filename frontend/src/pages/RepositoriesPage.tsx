@@ -1,17 +1,34 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   createRepository,
   deleteRepository,
-  listRepositories,
+  deleteRepositoryIcon,
+  getRepositorySecrets,
   updateRepositorySettings,
+  uploadRepositoryIcon,
 } from '@/api/repositories'
-import type { Repository } from '@/api/types'
+import { aiProviders, usaCloneLocal } from '@/api/types'
+import type { AiProvider, Repository } from '@/api/types'
+import { Trash2, Upload } from 'lucide-react'
+import { toast } from 'sonner'
+import { RepositoryIcon } from '@/components/RepositoryIcon'
+import { FieldHint } from '@/components/FieldHint'
+import { RowActions } from '@/components/RowActions'
+import { SecretInput } from '@/components/SecretInput'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCurrentRepository } from '@/context/current-repository'
 import {
   Table,
   TableBody,
@@ -21,30 +38,39 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
+const hints = {
+  gitHubRepositoryId:
+    'Numero que o GitHub usa para identificar o repositorio. E por ele que o ChangeTrace reconhece de onde veio cada webhook. Aparece em api.github.com/repos/dono/nome, no campo "id".',
+  branch:
+    'So os pushes nessa branch entram na analise. Pushes em outras branches chegam e sao ignorados.',
+  active: 'Repositorio inativo tem os pushes ignorados: nada entra na fila de analise.',
+  gitHubToken:
+    'Personal Access Token usado para ler os commits pela API do GitHub. Obrigatorio em repositorio privado; no publico, sem token o limite e de 60 consultas por hora. Crie em GitHub > Settings > Developer settings > Personal access tokens, so com permissao de leitura.',
+  gitHubWebhookSecret:
+    'Senha combinada entre o GitHub e o ChangeTrace. O GitHub assina cada envio com ela e o ChangeTrace confere a assinatura, recusando o que nao bater. Use o mesmo valor cadastrado no webhook, em Settings > Webhooks do repositorio no GitHub.',
+  aiProvider:
+    'Qual IA analisa os commits. Os de CLI rodam nesta maquina e exploram o codigo clonado; os de API recebem so o diff, pela internet.',
+  localRepositoryPath:
+    'Pasta onde o repositorio esta clonado nesta maquina. O provider de CLI roda dentro dela para ler o codigo e entender o contexto da mudanca.',
+  icon: 'Imagem que identifica o repositorio no cabecalho e nas listagens.',
+}
+
 export function RepositoriesPage() {
-  const [repositorios, setRepositorios] = useState<Repository[]>([])
-  const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState<string | null>(null)
+  // a lista vem do contexto: criar ou editar aqui atualiza o cabecalho junto
+  const {
+    repositories: repositorios,
+    loading: carregando,
+    error: erroLista,
+    reload: carregar,
+  } = useCurrentRepository()
+  const [erroAcao, setErro] = useState<string | null>(null)
+  const erro = erroAcao ?? erroLista
 
   const [criando, setCriando] = useState(false)
-  const [editando, setEditando] = useState<Repository | null>(null)
+  const [editandoId, setEditandoId] = useState<number | null>(null)
 
-  async function carregar() {
-    setCarregando(true)
-    setErro(null)
-
-    try {
-      setRepositorios(await listRepositories())
-    } catch (e) {
-      setErro((e as Error).message)
-    } finally {
-      setCarregando(false)
-    }
-  }
-
-  useEffect(() => {
-    void carregar()
-  }, [])
+  // derivado da lista: depois de um reload ja vem com o icone atualizado
+  const editando = repositorios.find((x) => x.id === editandoId) ?? null
 
   async function excluir(repositorio: Repository) {
     if (!confirm(`Excluir ${repositorio.fullName}? Os commits e analises vao junto.`)) return
@@ -82,6 +108,7 @@ export function RepositoriesPage() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
+              <TableHead className="w-px" />
               <TableHead>Repositorio</TableHead>
               <TableHead>Branch</TableHead>
               <TableHead>Situacao</TableHead>
@@ -89,14 +116,13 @@ export function RepositoriesPage() {
               <TableHead>Secret</TableHead>
               <TableHead>Clone local</TableHead>
               <TableHead>Provider</TableHead>
-              <TableHead className="w-[180px]" />
             </TableRow>
           </TableHeader>
 
           <TableBody>
             {repositorios.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                   Nenhum repositorio cadastrado.
                 </TableCell>
               </TableRow>
@@ -104,7 +130,19 @@ export function RepositoriesPage() {
 
             {repositorios.map((repositorio) => (
               <TableRow key={repositorio.id}>
-                <TableCell className="font-medium">{repositorio.fullName}</TableCell>
+                <TableCell>
+                  <RowActions
+                    onEdit={() => setEditandoId(repositorio.id)}
+                    onDelete={() => void excluir(repositorio)}
+                  />
+                </TableCell>
+
+                <TableCell>
+                  <div className="flex items-center gap-2.5">
+                    <RepositoryIcon repository={repositorio} />
+                    <span className="font-medium">{repositorio.fullName}</span>
+                  </div>
+                </TableCell>
 
                 <TableCell className="font-mono text-xs text-muted-foreground">
                   {repositorio.settings?.branch ?? '-'}
@@ -136,20 +174,6 @@ export function RepositoriesPage() {
                 <TableCell className="text-muted-foreground">
                   {repositorio.settings?.aiProvider ?? '-'}
                 </TableCell>
-
-                <TableCell className="text-right">
-                  <Button variant="outline" size="sm" onClick={() => setEditando(repositorio)}>
-                    Configurar
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="ml-2 text-destructive hover:text-destructive"
-                    onClick={() => void excluir(repositorio)}
-                  >
-                    Excluir
-                  </Button>
-                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -162,20 +186,168 @@ export function RepositoriesPage() {
           onSalvo={() => {
             setCriando(false)
             void carregar()
+            toast.success('Repositorio criado.')
           }}
         />
       )}
 
       {editando && (
         <FormConfiguracoes
+          // key troca quando o repositorio muda: o formulario recomeca do zero
+          key={editando.id}
           repositorio={editando}
-          onCancelar={() => setEditando(null)}
+          onCancelar={() => setEditandoId(null)}
+          // salvar mantem o formulario aberto: so recarrega a lista e avisa
           onSalvo={() => {
-            setEditando(null)
             void carregar()
+            toast.success('Configuracoes salvas.')
           }}
+          // so recarrega: o formulario continua aberto e ja recebe o icone novo
+          onIconeAlterado={() => void carregar()}
         />
       )}
+    </div>
+  )
+}
+
+type CampoIconeProps = {
+  repositorio: Repository
+  onAlterado: () => void
+}
+
+/** Upload e remocao do icone. So aparece depois que o repositorio existe. */
+function CampoIcone({ repositorio, onAlterado }: CampoIconeProps) {
+  // referencia ao input escondido, pra abrir a escolha de arquivo por um botao nosso
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  async function enviar(evento: React.ChangeEvent<HTMLInputElement>) {
+    const file = evento.target.files?.[0]
+    if (!file) return
+
+    setEnviando(true)
+    setErro(null)
+
+    try {
+      await uploadRepositoryIcon(repositorio.id, file)
+      onAlterado()
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setEnviando(false)
+      // limpa o input: sem isso, escolher o mesmo arquivo de novo nao dispara nada
+      evento.target.value = ''
+    }
+  }
+
+  async function remover() {
+    try {
+      await deleteRepositoryIcon(repositorio.id)
+      onAlterado()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
+  return (
+    <div className="space-y-1.5 sm:col-span-2">
+      <Label>
+        Icone <FieldHint>{hints.icon}</FieldHint>
+      </Label>
+
+      <div className="flex items-center gap-4">
+        {/* clicar no proprio icone tambem abre a escolha de arquivo */}
+        <button
+          type="button"
+          title="Trocar imagem"
+          disabled={enviando}
+          onClick={() => inputRef.current?.click()}
+          className="group relative rounded-md"
+        >
+          <RepositoryIcon repository={repositorio} size="size-14" />
+          <span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+            <Upload className="size-4 text-white" />
+          </span>
+        </button>
+
+        <div className="space-y-1.5">
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={enviando}
+              onClick={() => inputRef.current?.click()}
+            >
+              <Upload />
+              {enviando ? 'Enviando...' : repositorio.iconUrl ? 'Trocar imagem' : 'Enviar imagem'}
+            </Button>
+
+            {repositorio.iconUrl && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={() => void remover()}
+              >
+                <Trash2 />
+                Remover
+              </Button>
+            )}
+          </div>
+
+          <p className="text-xs text-muted-foreground">PNG, JPEG ou WebP, ate 1 MB.</p>
+        </div>
+
+        {/* o input nativo fica escondido; os botoes acima abrem ele */}
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={(e) => void enviar(e)}
+        />
+      </div>
+      {erro && <p className="text-sm text-destructive">{erro}</p>}
+    </div>
+  )
+}
+
+type SeletorProviderProps = {
+  id: string
+  value: AiProvider
+  onChange: (value: AiProvider) => void
+}
+
+/** Lista os providers do enum; os sem implementacao ficam marcados. */
+function SeletorProvider({ id, value, onChange }: SeletorProviderProps) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>
+        Provider de analise <FieldHint>{hints.aiProvider}</FieldHint>
+      </Label>
+
+      <Select value={value} onValueChange={(v) => onChange(v as AiProvider)}>
+        <SelectTrigger id={id} className="w-full">
+          {/* sem isso o Base UI mostra o valor cru ("GeminiApi") em vez do rotulo */}
+          <SelectValue>
+            {(valor: AiProvider) => aiProviders.find((x) => x.value === valor)?.label ?? valor}
+          </SelectValue>
+        </SelectTrigger>
+
+        <SelectContent>
+          {aiProviders.map((provider) => (
+            <SelectItem key={provider.value} value={provider.value}>
+              {provider.label}
+              {!provider.implementado && (
+                <span className="text-muted-foreground"> (em breve)</span>
+              )}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   )
 }
@@ -193,6 +365,7 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
   const [gitHubToken, setGitHubToken] = useState('')
   const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState('')
   const [localRepositoryPath, setLocalRepositoryPath] = useState('')
+  const [aiProvider, setAiProvider] = useState<AiProvider>('ClaudeCli')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
 
@@ -212,6 +385,7 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
         gitHubToken: gitHubToken || undefined,
         gitHubWebhookSecret: gitHubWebhookSecret || undefined,
         localRepositoryPath: localRepositoryPath || undefined,
+        aiProvider,
       })
       onSalvo()
     } catch (e) {
@@ -231,7 +405,9 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
         <form className="space-y-4" onSubmit={(e) => void salvar(e)}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="githubId">GitHub repository id</Label>
+              <Label htmlFor="githubId">
+                GitHub repository id <FieldHint>{hints.gitHubRepositoryId}</FieldHint>
+              </Label>
               <Input
                 id="githubId"
                 required
@@ -239,13 +415,12 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
                 value={gitHubRepositoryId}
                 onChange={(e) => setGitHubRepositoryId(e.target.value)}
               />
-              <p className="text-xs text-muted-foreground">
-                Em api.github.com/repos/owner/nome, campo "id".
-              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="branch">Branch monitorada</Label>
+              <Label htmlFor="branch">
+                Branch monitorada <FieldHint>{hints.branch}</FieldHint>
+              </Label>
               <Input id="branch" value={branch} onChange={(e) => setBranch(e.target.value)} />
             </div>
 
@@ -270,37 +445,38 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="token">Token do GitHub</Label>
-              <Input
-                id="token"
-                type="password"
-                value={gitHubToken}
-                onChange={(e) => setGitHubToken(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">Opcional em repositorio publico.</p>
+              <Label htmlFor="token">
+                Token do GitHub <FieldHint>{hints.gitHubToken}</FieldHint>
+              </Label>
+              <SecretInput id="token" value={gitHubToken} onChange={setGitHubToken} />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="secret">Secret do webhook</Label>
-              <Input
+              <Label htmlFor="secret">
+                Secret do webhook <FieldHint>{hints.gitHubWebhookSecret}</FieldHint>
+              </Label>
+              <SecretInput
                 id="secret"
-                type="password"
                 value={gitHubWebhookSecret}
-                onChange={(e) => setGitHubWebhookSecret(e.target.value)}
+                onChange={setGitHubWebhookSecret}
               />
             </div>
 
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="path">Caminho do clone local</Label>
-              <Input
-                id="path"
-                value={localRepositoryPath}
-                onChange={(e) => setLocalRepositoryPath(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">
-                Usado pelos providers de analise por CLI.
-              </p>
-            </div>
+            <SeletorProvider id="provider" value={aiProvider} onChange={setAiProvider} />
+
+            {/* so provider de CLI precisa do repositorio clonado na maquina */}
+            {usaCloneLocal(aiProvider) && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="path">
+                  Caminho do clone local <FieldHint>{hints.localRepositoryPath}</FieldHint>
+                </Label>
+                <Input
+                  id="path"
+                  value={localRepositoryPath}
+                  onChange={(e) => setLocalRepositoryPath(e.target.value)}
+                />
+              </div>
+            )}
           </div>
 
           {erro && <p className="text-sm text-destructive">{erro}</p>}
@@ -323,9 +499,15 @@ type FormConfiguracoesProps = {
   repositorio: Repository
   onCancelar: () => void
   onSalvo: () => void
+  onIconeAlterado: () => void
 }
 
-function FormConfiguracoes({ repositorio, onCancelar, onSalvo }: FormConfiguracoesProps) {
+function FormConfiguracoes({
+  repositorio,
+  onCancelar,
+  onSalvo,
+  onIconeAlterado,
+}: FormConfiguracoesProps) {
   const settings = repositorio.settings
 
   const [branch, setBranch] = useState(settings?.branch ?? 'main')
@@ -333,10 +515,32 @@ function FormConfiguracoes({ repositorio, onCancelar, onSalvo }: FormConfiguraco
   const [localRepositoryPath, setLocalRepositoryPath] = useState(
     settings?.localRepositoryPath ?? '',
   )
+  const [aiProvider, setAiProvider] = useState<AiProvider>(settings?.aiProvider ?? 'ClaudeCli')
   const [gitHubToken, setGitHubToken] = useState('')
   const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState('')
+  const [carregandoSegredos, setCarregandoSegredos] = useState(true)
+  // so envia os segredos se eles foram carregados: senao, campo vazio apagaria o que esta salvo
+  const [segredosCarregados, setSegredosCarregados] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+
+  // os segredos nao vem na listagem: busca so quando o formulario abre
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getRepositorySecrets(repositorio.id, controller.signal)
+      .then((secrets) => {
+        setGitHubToken(secrets.gitHubToken ?? '')
+        setGitHubWebhookSecret(secrets.gitHubWebhookSecret ?? '')
+        setSegredosCarregados(true)
+      })
+      .catch((e: Error) => {
+        if (e.name !== 'AbortError') setErro(e.message)
+      })
+      .finally(() => setCarregandoSegredos(false))
+
+    return () => controller.abort()
+  }, [repositorio.id])
 
   async function salvar(evento: React.FormEvent) {
     evento.preventDefault()
@@ -349,10 +553,11 @@ function FormConfiguracoes({ repositorio, onCancelar, onSalvo }: FormConfiguraco
         branch,
         isActive,
         localRepositoryPath,
-        aiProvider: settings?.aiProvider ?? 'ClaudeCli',
-        // campo em branco nao e enviado: a API mantem o segredo atual
-        gitHubToken: gitHubToken || undefined,
-        gitHubWebhookSecret: gitHubWebhookSecret || undefined,
+        aiProvider,
+        // o campo tem o valor real: o que estiver nele e o que fica (vazio limpa).
+        // se a busca falhou, undefined faz a API manter o que ja esta gravado
+        gitHubToken: segredosCarregados ? gitHubToken : undefined,
+        gitHubWebhookSecret: segredosCarregados ? gitHubWebhookSecret : undefined,
       })
       onSalvo()
     } catch (e) {
@@ -371,8 +576,12 @@ function FormConfiguracoes({ repositorio, onCancelar, onSalvo }: FormConfiguraco
       <CardContent>
         <form className="space-y-4" onSubmit={(e) => void salvar(e)}>
           <div className="grid gap-4 sm:grid-cols-2">
+            <CampoIcone repositorio={repositorio} onAlterado={onIconeAlterado} />
+
             <div className="space-y-1.5">
-              <Label htmlFor="branchEdit">Branch monitorada</Label>
+              <Label htmlFor="branchEdit">
+                Branch monitorada <FieldHint>{hints.branch}</FieldHint>
+              </Label>
               <Input
                 id="branchEdit"
                 required
@@ -382,7 +591,9 @@ function FormConfiguracoes({ repositorio, onCancelar, onSalvo }: FormConfiguraco
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ativo">Situacao</Label>
+              <Label htmlFor="ativo">
+                Situacao <FieldHint>{hints.active}</FieldHint>
+              </Label>
               <label className="flex h-9 items-center gap-2 text-sm">
                 <input
                   id="ativo"
@@ -395,36 +606,44 @@ function FormConfiguracoes({ repositorio, onCancelar, onSalvo }: FormConfiguraco
               </label>
             </div>
 
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="pathEdit">Caminho do clone local</Label>
-              <Input
-                id="pathEdit"
-                value={localRepositoryPath}
-                onChange={(e) => setLocalRepositoryPath(e.target.value)}
-              />
-            </div>
+            <SeletorProvider id="providerEdit" value={aiProvider} onChange={setAiProvider} />
+
+            {usaCloneLocal(aiProvider) && (
+              <div className="space-y-1.5">
+                <Label htmlFor="pathEdit">
+                  Caminho do clone local <FieldHint>{hints.localRepositoryPath}</FieldHint>
+                </Label>
+                <Input
+                  id="pathEdit"
+                  value={localRepositoryPath}
+                  onChange={(e) => setLocalRepositoryPath(e.target.value)}
+                />
+              </div>
+            )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="tokenEdit">Token do GitHub</Label>
-              <Input
+              <Label htmlFor="tokenEdit">
+                Token do GitHub <FieldHint>{hints.gitHubToken}</FieldHint>
+              </Label>
+              <SecretInput
                 id="tokenEdit"
-                type="password"
-                placeholder={settings?.hasGitHubToken ? 'Configurado — preencha para trocar' : ''}
                 value={gitHubToken}
-                onChange={(e) => setGitHubToken(e.target.value)}
+                onChange={setGitHubToken}
+                disabled={carregandoSegredos}
+                placeholder={carregandoSegredos ? 'Carregando...' : 'Nao configurado'}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="secretEdit">Secret do webhook</Label>
-              <Input
+              <Label htmlFor="secretEdit">
+                Secret do webhook <FieldHint>{hints.gitHubWebhookSecret}</FieldHint>
+              </Label>
+              <SecretInput
                 id="secretEdit"
-                type="password"
-                placeholder={
-                  settings?.hasGitHubWebhookSecret ? 'Configurado — preencha para trocar' : ''
-                }
                 value={gitHubWebhookSecret}
-                onChange={(e) => setGitHubWebhookSecret(e.target.value)}
+                onChange={setGitHubWebhookSecret}
+                disabled={carregandoSegredos}
+                placeholder={carregandoSegredos ? 'Carregando...' : 'Nao configurado'}
               />
             </div>
           </div>

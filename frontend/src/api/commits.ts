@@ -2,6 +2,7 @@ import { apiGet } from './client'
 import type { CommitDetail, CommitListItem, PagedResult } from './types'
 
 export type ListCommitsParams = {
+  repositoryId?: number
   page?: number
   pageSize?: number
   author?: string

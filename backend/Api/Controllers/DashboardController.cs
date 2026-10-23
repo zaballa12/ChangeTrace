@@ -145,15 +145,26 @@ public class DashboardController : ControllerBase
     }
 
     [HttpGet("by-day")]
+    /// <summary>
+    /// Commits por dia. O dia e calculado no fuso de quem consulta (timeZone, ex: America/Sao_Paulo):
+    /// sem isso, um commit das 22h em Brasilia cairia no dia seguinte, que e o dia em UTC.
+    /// </summary>
     public async Task<ActionResult<IReadOnlyList<CountByDayResponse>>> ByDay(
         [FromQuery] int? repositoryId,
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,
+        [FromQuery] string? timeZone,
         CancellationToken cancellationToken)
     {
-        // agrupa pela data (DateOnly nao e traduzivel dentro do GroupBy)
+        var fuso = string.IsNullOrWhiteSpace(timeZone) ? "UTC" : timeZone;
+
+        // o nome vai direto pro SQL: um fuso invalido derrubaria a consulta com erro 500
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(fuso, out _))
+            return BadRequest(new { error = $"Fuso horario desconhecido: {fuso}" });
+
+        // o Npgsql traduz ConvertTimeBySystemTimeZoneId pra "AT TIME ZONE"; o .Date pega o dia ja no fuso
         var contagens = await Filtrar(repositoryId, from, to)
-            .GroupBy(x => x.CommitTimestamp.Date)
+            .GroupBy(x => TimeZoneInfo.ConvertTimeBySystemTimeZoneId(x.CommitTimestamp, fuso).Date)
             .Select(g => new { Dia = g.Key, Total = g.Count() })
             .OrderBy(x => x.Dia)
             .ToListAsync(cancellationToken);
