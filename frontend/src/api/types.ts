@@ -171,3 +171,27 @@ export type UpdateRepositorySettingsRequest = {
   aiProvider: AiProvider
   aiModel?: string
 }
+
+export type RepositoryModule = {
+  name: string
+  description: string | null
+  paths: string[]
+}
+
+/**
+ * O que a IA sabe do repositório antes de analisar cada commit.
+ * Sem resumo e sem módulos, o próximo commit analisado mapeia o repositório.
+ */
+export type RepositoryContext = {
+  summary: string | null
+  additionalInstructions: string | null
+  modules: RepositoryModule[]
+  updatedAt: string
+}
+
+/** Substitui o contexto inteiro: módulo fora da lista é removido. */
+export type UpdateRepositoryContextRequest = {
+  summary: string | null
+  additionalInstructions: string | null
+  modules: RepositoryModule[]
+}

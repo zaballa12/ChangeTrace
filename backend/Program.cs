@@ -22,12 +22,17 @@ builder.Services.AddOpenApi();
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>();
 builder.Services.AddScoped<IGitWorkspace, GitWorkspace>();
 
+builder.Services.AddScoped<ClaudeCliRunner>();
 builder.Services.AddScoped<IAIProvider, ClaudeCliProvider>();
 builder.Services.AddScoped<IAIProviderFactory, AIProviderFactory>();
 
 builder.Services.AddScoped<ICommitAnalyzer, CommitAnalyzer>();
+builder.Services.AddScoped<ClaudeRepositoryMapper>();
+builder.Services.AddScoped<IRepositoryMapper, RepositoryMapper>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();
+builder.Services.AddSingleton<RepositoryMappingQueue>();
+builder.Services.AddHostedService<RepositoryMappingWorker>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default"))

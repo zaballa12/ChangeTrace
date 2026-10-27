@@ -6,8 +6,11 @@ namespace AgenteDocumentacao.Integrations.Git;
 
 public interface IGitWorkspace
 {
-    /// <summary>Deixa uma copia do codigo exatamente no commit informado e devolve o caminho dela.</summary>
-    Task<string> CheckoutAsync(Repository repository, string commitSha, CancellationToken cancellationToken);
+    /// <summary>
+    /// Deixa uma copia do codigo exatamente na revisao informada e devolve o caminho dela.
+    /// Revisao e o SHA do commit analisado ou a branch monitorada, no mapeamento.
+    /// </summary>
+    Task<string> CheckoutAsync(Repository repository, string revision, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -34,7 +37,7 @@ public sealed class GitWorkspace : IGitWorkspace
         _logger = logger;
     }
 
-    public async Task<string> CheckoutAsync(Repository repository, string commitSha, CancellationToken cancellationToken)
+    public async Task<string> CheckoutAsync(Repository repository, string revision, CancellationToken cancellationToken)
     {
         var token = repository.Settings?.GitHubToken;
 
@@ -74,7 +77,7 @@ public sealed class GitWorkspace : IGitWorkspace
         // no worktree o .git e um arquivo apontando pro clone, nao uma pasta
         if (Path.Exists(Path.Combine(codePath, ".git")))
         {
-            await RunGitAsync(codePath, token, cancellationToken, "checkout", "--detach", "--force", commitSha);
+            await RunGitAsync(codePath, token, cancellationToken, "checkout", "--detach", "--force", revision);
         }
         else
         {
@@ -86,11 +89,11 @@ public sealed class GitWorkspace : IGitWorkspace
             await RunGitAsync(gitPath, null, cancellationToken, "worktree", "prune");
 
             await RunGitAsync(gitPath, token, cancellationToken,
-                "worktree", "add", "--detach", "--force", codePath, commitSha);
+                "worktree", "add", "--detach", "--force", codePath, revision);
         }
 
-        _logger.LogInformation("Codigo de {Repository} em {Sha}: {Path}",
-            repository.FullName, commitSha[..7], codePath);
+        _logger.LogInformation("Codigo de {Repository} em {Revision}: {Path}",
+            repository.FullName, revision, codePath);
 
         return codePath;
     }

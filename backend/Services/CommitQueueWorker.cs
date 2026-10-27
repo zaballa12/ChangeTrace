@@ -53,9 +53,12 @@ public class CommitQueueWorker : BackgroundService
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var analyzer = scope.ServiceProvider.GetRequiredService<ICommitAnalyzer>();
 
+        // commit de repositorio ainda nao mapeado (contexto vazio) espera na fila
         var commit = await db.Commits
             .Include(x => x.Repository!).ThenInclude(x => x.Settings)
-            .Where(x => x.Status == CommitStatus.Pending)
+            .Include(x => x.Repository!).ThenInclude(x => x.Context!).ThenInclude(x => x.Modules)
+            .Where(x => x.Status == CommitStatus.Pending &&
+                        (x.Repository!.Context!.Summary != null || x.Repository.Context.Modules.Any()))
             .OrderBy(x => x.CreatedAt)
             .FirstOrDefaultAsync(stoppingToken);
 

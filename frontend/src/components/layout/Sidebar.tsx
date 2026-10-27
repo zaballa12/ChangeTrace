@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import {
+  BrainCircuit,
   ChevronRight,
   FolderGit2,
   GitCommitHorizontal,
@@ -23,6 +24,7 @@ const mainItems: MenuItem[] = [
 
 const settingsItems: MenuItem[] = [
   { label: 'Repositórios', to: '/configuracoes/repositorios', icon: FolderGit2 },
+  { label: 'Contexto da IA', to: '/configuracoes/contexto-ia', icon: BrainCircuit },
 ]
 
 const itemClasses =

@@ -88,9 +88,6 @@ export function RepositoriesPage() {
       <div className="flex items-start justify-between">
         <div>
           <h2 className="text-xl font-semibold tracking-tight">Repositórios</h2>
-          <p className="text-sm text-muted-foreground">
-            Repositórios acompanhados e como cada um é processado.
-          </p>
         </div>
 
         <Button onClick={() => setCriando(true)}>Novo repositório</Button>

@@ -12,6 +12,8 @@ public class AppDbContext : DbContext
 
     public DbSet<Repository> Repositories => Set<Repository>();
     public DbSet<RepositorySettings> RepositorySettings => Set<RepositorySettings>();
+    public DbSet<RepositoryContext> RepositoryContexts => Set<RepositoryContext>();
+    public DbSet<RepositoryModule> RepositoryModules => Set<RepositoryModule>();
     public DbSet<PushEvent> PushEvents => Set<PushEvent>();
     public DbSet<Commit> Commits => Set<Commit>();
     public DbSet<CommitFile> CommitFiles => Set<CommitFile>();
@@ -72,6 +74,34 @@ public class AppDbContext : DbContext
                 AiProvider = AiProvider.ClaudeCli,
                 UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             });
+        });
+
+        modelBuilder.Entity<RepositoryContext>(e =>
+        {
+            e.HasKey(x => x.Id);
+
+            // um contexto por repositorio
+            e.HasOne(x => x.Repository)
+                .WithOne(r => r.Context)
+                .HasForeignKey<RepositoryContext>(x => x.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasIndex(x => x.RepositoryId).IsUnique();
+        });
+
+        modelBuilder.Entity<RepositoryModule>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(1000);
+
+            e.HasOne(x => x.RepositoryContext)
+                .WithMany(c => c.Modules)
+                .HasForeignKey(x => x.RepositoryContextId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // nome repetido deixaria a classificacao ambigua
+            e.HasIndex(x => new { x.RepositoryContextId, x.Name }).IsUnique();
         });
 
         modelBuilder.Entity<PushEvent>(e =>

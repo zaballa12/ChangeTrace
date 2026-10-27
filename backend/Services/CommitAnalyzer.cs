@@ -160,9 +160,23 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
 
     private static AIContext BuildContext(Commit commit, CommitResponse commitDetail, string? codePath)
     {
+        var repositoryContext = commit.Repository!.Context;
+
         return new AIContext
         {
-            RepositoryFullName = commit.Repository!.FullName,
+            RepositoryId = commit.Repository.Id,
+            RepositoryFullName = commit.Repository.FullName,
+            SystemSummary = repositoryContext?.Summary,
+            AdditionalInstructions = repositoryContext?.AdditionalInstructions,
+            Modules = repositoryContext?.Modules
+                .OrderBy(x => x.Name)
+                .Select(x => new AIContextModule
+                {
+                    Name = x.Name,
+                    Description = x.Description,
+                    Paths = x.Paths
+                })
+                .ToList() ?? [],
             RepositoryLocalPath = codePath,
             CommitSha = commit.CommitSha,
             CommitMessage = commit.Message,

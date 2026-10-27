@@ -4,7 +4,7 @@ namespace AgenteDocumentacao.Integrations.AI.Cli;
 
 /// <summary>
 /// Monta o prompt de cada execucao: so o contexto variavel do commit.
-/// As instrucoes fixas vivem no subagent (ver ClaudeAgentInstaller).
+/// As instrucoes e o contexto do repositorio vivem no subagent (ver CommitAnalyzerAgent).
 /// </summary>
 public static class ClaudeAnalysisPrompt
 {
@@ -13,7 +13,7 @@ public static class ClaudeAnalysisPrompt
         var prompt = new StringBuilder();
 
         prompt.AppendLine(
-            $"Use o subagent {ClaudeAgentInstaller.Name} para analisar o commit abaixo " +
+            $"Use o subagent {CommitAnalyzerAgent.Name(context.RepositoryId)} para analisar o commit abaixo " +
             "e devolva a resposta dele exatamente como veio, sem comentar nem reformatar.");
 
         prompt.AppendLine();

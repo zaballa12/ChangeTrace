@@ -26,6 +26,9 @@ public class Repository
     /// <summary>Como esse repositorio deve ser processado.</summary>
     public RepositorySettings? Settings { get; set; }
 
+    /// <summary>O que a IA sabe do repositorio: resumo, modulos e instrucoes.</summary>
+    public RepositoryContext? Context { get; set; }
+
     public ICollection<PushEvent> PushEvents { get; set; } = new List<PushEvent>();
     public ICollection<Commit> Commits { get; set; } = new List<Commit>();
 }

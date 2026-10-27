@@ -3,6 +3,7 @@ using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Domain.Entities;
 using AgenteDocumentacao.Domain.Enums;
 using AgenteDocumentacao.Integrations.GitHub;
+using AgenteDocumentacao.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,11 +24,13 @@ public class RepositoriesController : ControllerBase
 
     private readonly AppDbContext _db;
     private readonly IGitHubClient _github;
+    private readonly RepositoryMappingQueue _mappingQueue;
 
-    public RepositoriesController(AppDbContext db, IGitHubClient github)
+    public RepositoriesController(AppDbContext db, IGitHubClient github, RepositoryMappingQueue mappingQueue)
     {
         _db = db;
         _github = github;
+        _mappingQueue = mappingQueue;
     }
 
     [HttpGet]
@@ -102,11 +105,15 @@ public class RepositoriesController : ControllerBase
                 AiProvider = aiProvider,
                 AiModel = request.AiModel,
                 UpdatedAt = DateTime.UtcNow
-            }
+            },
+            // vazio ate o mapeamento terminar; enquanto isso os commits esperam
+            Context = new RepositoryContext { UpdatedAt = DateTime.UtcNow }
         };
 
         _db.Repositories.Add(repository);
         await _db.SaveChangesAsync(cancellationToken);
+
+        _mappingQueue.Enqueue(repository.Id);
 
         return CreatedAtAction(
             nameof(GetById), new { id = repository.Id }, ToResponse(repository));

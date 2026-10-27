@@ -6,7 +6,13 @@ namespace AgenteDocumentacao.Integrations.AI;
 /// </summary>
 public sealed class AIContext
 {
+    public int RepositoryId { get; init; }
     public required string RepositoryFullName { get; init; }
+
+    // contexto do repositorio (RepositoryContext): o que a IA ja sabe antes de olhar o commit
+    public string? SystemSummary { get; init; }
+    public IReadOnlyList<AIContextModule> Modules { get; init; } = [];
+    public string? AdditionalInstructions { get; init; }
 
     /// <summary>Copia do codigo no estado do commit analisado. Usado pelos providers CLI.</summary>
     public string? RepositoryLocalPath { get; init; }
@@ -18,6 +24,13 @@ public sealed class AIContext
     public DateTime CommitTimestamp { get; init; }
 
     public IReadOnlyList<AIContextFile> Files { get; init; } = [];
+}
+
+public sealed class AIContextModule
+{
+    public required string Name { get; init; }
+    public string? Description { get; init; }
+    public IReadOnlyList<string> Paths { get; init; } = [];
 }
 
 public sealed class AIContextFile
