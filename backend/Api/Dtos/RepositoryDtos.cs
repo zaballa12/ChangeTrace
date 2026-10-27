@@ -22,26 +22,25 @@ public sealed record RepositorySettingsResponse(
     bool IsActive,
     bool HasGitHubToken,
     bool HasGitHubWebhookSecret,
-    string? LocalRepositoryPath,
     AiProvider AiProvider,
     string? AiModel,
     DateTime UpdatedAt);
 
+/// <summary>
+/// Repository aceita "dono/nome" ou a URL do GitHub. Id e nome oficial vem da API do GitHub;
+/// Branch vazia usa a branch padrao do repositorio.
+/// </summary>
 public sealed record CreateRepositoryRequest(
-    [Required] long GitHubRepositoryId,
-    [Required, MaxLength(200)] string Owner,
-    [Required, MaxLength(200)] string Name,
+    [Required, MaxLength(500)] string Repository,
     [MaxLength(200)] string? Branch,
     [MaxLength(500)] string? GitHubToken,
     [MaxLength(500)] string? GitHubWebhookSecret,
-    [MaxLength(500)] string? LocalRepositoryPath,
     AiProvider? AiProvider,
     [MaxLength(100)] string? AiModel);
 
+/// <summary>Troca o repositorio do GitHub acompanhado. Aceita "dono/nome" ou a URL.</summary>
 public sealed record UpdateRepositoryRequest(
-    [Required] long GitHubRepositoryId,
-    [Required, MaxLength(200)] string Owner,
-    [Required, MaxLength(200)] string Name);
+    [Required, MaxLength(500)] string Repository);
 
 /// <summary>
 /// Campos de segredo nulos mantem o valor atual; string vazia limpa.
@@ -51,7 +50,6 @@ public sealed record UpdateRepositorySettingsRequest(
     bool IsActive,
     [MaxLength(500)] string? GitHubToken,
     [MaxLength(500)] string? GitHubWebhookSecret,
-    [MaxLength(500)] string? LocalRepositoryPath,
     [Required] AiProvider AiProvider,
     [MaxLength(100)] string? AiModel);
 

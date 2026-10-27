@@ -1,6 +1,7 @@
 ﻿using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Integrations.AI;
 using AgenteDocumentacao.Integrations.AI.Cli;
+using AgenteDocumentacao.Integrations.Git;
 using AgenteDocumentacao.Integrations.GitHub;
 using AgenteDocumentacao.Services;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ builder.Services.AddControllers()
 builder.Services.AddOpenApi();
 
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>();
+builder.Services.AddScoped<IGitWorkspace, GitWorkspace>();
 
 builder.Services.AddScoped<IAIProvider, ClaudeCliProvider>();
 builder.Services.AddScoped<IAIProviderFactory, AIProviderFactory>();

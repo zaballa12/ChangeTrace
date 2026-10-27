@@ -7,7 +7,7 @@ import {
   updateRepositorySettings,
   uploadRepositoryIcon,
 } from '@/api/repositories'
-import { aiProviders, usaCloneLocal } from '@/api/types'
+import { aiProviders, exigeToken } from '@/api/types'
 import type { AiProvider, Repository } from '@/api/types'
 import { Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
@@ -39,19 +39,17 @@ import {
 } from '@/components/ui/table'
 
 const hints = {
-  gitHubRepositoryId:
-    'Número que o GitHub usa para identificar o repositório. É por ele que o ChangeTrace reconhece de onde veio cada webhook. Aparece em api.github.com/repos/dono/nome, no campo "id".',
+  repository:
+    'Cole a URL do repositório no GitHub ou escreva no formato dono/nome, como zaballa12/ChangeTrace. O ChangeTrace confere no GitHub se ele existe e se o token tem acesso.',
   branch:
-    'Só os pushes nessa branch entram na análise. Pushes em outras branches chegam e são ignorados.',
+    'Só os pushes nessa branch entram na análise. Pushes em outras branches chegam e são ignorados. Em branco, usa a branch padrão do repositório.',
   active: 'Repositório inativo tem os pushes ignorados: nada entra na fila de análise.',
   gitHubToken:
-    'Personal Access Token usado para ler os commits pela API do GitHub. Obrigatório em repositório privado; no público, sem token o limite é de 60 consultas por hora. Crie em GitHub > Settings > Developer settings > Personal access tokens, só com permissão de leitura.',
+    'Personal Access Token usado para ler os commits pela API do GitHub e clonar o repositório. Obrigatório com provider de CLI. Crie em GitHub > Settings > Developer settings > Personal access tokens, só com permissão de leitura do conteúdo (Contents: Read).',
   gitHubWebhookSecret:
     'Senha combinada entre o GitHub e o ChangeTrace. O GitHub assina cada envio com ela e o ChangeTrace confere a assinatura, recusando o que não bater. Use o mesmo valor cadastrado no webhook, em Settings > Webhooks do repositório no GitHub.',
   aiProvider:
-    'Qual IA analisa os commits. Os de CLI rodam nesta máquina e exploram o código clonado; os de API recebem só o diff, pela internet.',
-  localRepositoryPath:
-    'Pasta onde o repositório está clonado nesta máquina. O provider de CLI roda dentro dela para ler o código e entender o contexto da mudança.',
+    'Qual IA analisa os commits. Os de CLI rodam nesta máquina e exploram o código do repositório, que o ChangeTrace clona sozinho com o token; os de API recebem só o diff, pela internet.',
   icon: 'Imagem que identifica o repositório no cabeçalho e nas listagens.',
 }
 
@@ -114,7 +112,6 @@ export function RepositoriesPage() {
               <TableHead>Situação</TableHead>
               <TableHead>Token</TableHead>
               <TableHead>Secret</TableHead>
-              <TableHead>Clone local</TableHead>
               <TableHead>Provider</TableHead>
             </TableRow>
           </TableHeader>
@@ -122,7 +119,7 @@ export function RepositoriesPage() {
           <TableBody>
             {repositorios.length === 0 && (
               <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                   Nenhum repositório cadastrado.
                 </TableCell>
               </TableRow>
@@ -165,10 +162,6 @@ export function RepositoriesPage() {
 
                 <TableCell className="text-muted-foreground">
                   {repositorio.settings?.hasGitHubWebhookSecret ? 'Configurado' : '-'}
-                </TableCell>
-
-                <TableCell className="font-mono text-xs text-muted-foreground">
-                  {repositorio.settings?.localRepositoryPath ?? '-'}
                 </TableCell>
 
                 <TableCell className="text-muted-foreground">
@@ -358,13 +351,10 @@ type FormNovoProps = {
 }
 
 function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
-  const [gitHubRepositoryId, setGitHubRepositoryId] = useState('')
-  const [owner, setOwner] = useState('')
-  const [name, setName] = useState('')
-  const [branch, setBranch] = useState('main')
+  const [repository, setRepository] = useState('')
+  const [branch, setBranch] = useState('')
   const [gitHubToken, setGitHubToken] = useState('')
   const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState('')
-  const [localRepositoryPath, setLocalRepositoryPath] = useState('')
   const [aiProvider, setAiProvider] = useState<AiProvider>('ClaudeCli')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -378,13 +368,10 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
 
     try {
       await createRepository({
-        gitHubRepositoryId: Number(gitHubRepositoryId),
-        owner,
-        name,
-        branch,
+        repository,
+        branch: branch || undefined,
         gitHubToken: gitHubToken || undefined,
         gitHubWebhookSecret: gitHubWebhookSecret || undefined,
-        localRepositoryPath: localRepositoryPath || undefined,
         aiProvider,
       })
       onSalvo()
@@ -404,16 +391,16 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
       <CardContent>
         <form className="space-y-4" onSubmit={(e) => void salvar(e)}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="githubId">
-                GitHub repository id <FieldHint>{hints.gitHubRepositoryId}</FieldHint>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="repository">
+                Repositório <FieldHint>{hints.repository}</FieldHint>
               </Label>
               <Input
-                id="githubId"
+                id="repository"
                 required
-                type="number"
-                value={gitHubRepositoryId}
-                onChange={(e) => setGitHubRepositoryId(e.target.value)}
+                placeholder="dono/nome ou https://github.com/dono/nome"
+                value={repository}
+                onChange={(e) => setRepository(e.target.value)}
               />
             </div>
 
@@ -421,26 +408,11 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
               <Label htmlFor="branch">
                 Branch monitorada <FieldHint>{hints.branch}</FieldHint>
               </Label>
-              <Input id="branch" value={branch} onChange={(e) => setBranch(e.target.value)} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="owner">Owner</Label>
               <Input
-                id="owner"
-                required
-                value={owner}
-                onChange={(e) => setOwner(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="name">Nome</Label>
-              <Input
-                id="name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                id="branch"
+                placeholder="Padrão do repositório"
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
               />
             </div>
 
@@ -448,7 +420,12 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
               <Label htmlFor="token">
                 Token do GitHub <FieldHint>{hints.gitHubToken}</FieldHint>
               </Label>
-              <SecretInput id="token" value={gitHubToken} onChange={setGitHubToken} />
+              <SecretInput
+                id="token"
+                value={gitHubToken}
+                onChange={setGitHubToken}
+                required={exigeToken(aiProvider)}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -463,20 +440,6 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
             </div>
 
             <SeletorProvider id="provider" value={aiProvider} onChange={setAiProvider} />
-
-            {/* so provider de CLI precisa do repositorio clonado na maquina */}
-            {usaCloneLocal(aiProvider) && (
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="path">
-                  Caminho do clone local <FieldHint>{hints.localRepositoryPath}</FieldHint>
-                </Label>
-                <Input
-                  id="path"
-                  value={localRepositoryPath}
-                  onChange={(e) => setLocalRepositoryPath(e.target.value)}
-                />
-              </div>
-            )}
           </div>
 
           {erro && <p className="text-sm text-destructive">{erro}</p>}
@@ -512,9 +475,6 @@ function FormConfiguracoes({
 
   const [branch, setBranch] = useState(settings?.branch ?? 'main')
   const [isActive, setIsActive] = useState(settings?.isActive ?? true)
-  const [localRepositoryPath, setLocalRepositoryPath] = useState(
-    settings?.localRepositoryPath ?? '',
-  )
   const [aiProvider, setAiProvider] = useState<AiProvider>(settings?.aiProvider ?? 'ClaudeCli')
   const [gitHubToken, setGitHubToken] = useState('')
   const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState('')
@@ -558,7 +518,6 @@ function FormConfiguracoes({
       await updateRepositorySettings(repositorio.id, {
         branch,
         isActive,
-        localRepositoryPath,
         aiProvider,
         // o campo tem o valor real: o que estiver nele e o que fica (vazio limpa).
         // se a busca falhou, undefined faz a API manter o que ja esta gravado
@@ -614,19 +573,6 @@ function FormConfiguracoes({
 
             <SeletorProvider id="providerEdit" value={aiProvider} onChange={setAiProvider} />
 
-            {usaCloneLocal(aiProvider) && (
-              <div className="space-y-1.5">
-                <Label htmlFor="pathEdit">
-                  Caminho do clone local <FieldHint>{hints.localRepositoryPath}</FieldHint>
-                </Label>
-                <Input
-                  id="pathEdit"
-                  value={localRepositoryPath}
-                  onChange={(e) => setLocalRepositoryPath(e.target.value)}
-                />
-              </div>
-            )}
-
             <div className="space-y-1.5">
               <Label htmlFor="tokenEdit">
                 Token do GitHub <FieldHint>{hints.gitHubToken}</FieldHint>
@@ -636,6 +582,7 @@ function FormConfiguracoes({
                 value={gitHubToken}
                 onChange={setGitHubToken}
                 disabled={carregandoSegredos}
+                required={exigeToken(aiProvider)}
                 placeholder={carregandoSegredos ? 'Carregando...' : 'Não configurado'}
               />
             </div>

@@ -1,6 +1,8 @@
 using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Domain.Entities;
+using AgenteDocumentacao.Domain.Enums;
 using AgenteDocumentacao.Integrations.AI;
+using AgenteDocumentacao.Integrations.Git;
 using AgenteDocumentacao.Integrations.GitHub;
 using AgenteDocumentacao.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
@@ -21,17 +23,20 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
     private readonly AppDbContext _db;
     private readonly IGitHubClient _github;
     private readonly IAIProviderFactory _aiProviderFactory;
+    private readonly IGitWorkspace _gitWorkspace;
     private readonly ILogger<CommitAnalyzer> _logger;
 
     public CommitAnalyzer(
         AppDbContext db,
         IGitHubClient github,
         IAIProviderFactory aiProviderFactory,
+        IGitWorkspace gitWorkspace,
         ILogger<CommitAnalyzer> logger)
     {
         _db = db;
         _github = github;
         _aiProviderFactory = aiProviderFactory;
+        _gitWorkspace = gitWorkspace;
         _logger = logger;
     }
 
@@ -57,7 +62,6 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
 
         await SaveCommitDataAsync(commit, commitDetail, cancellationToken);
 
-        var context = BuildContext(commit, commitDetail);
         if (commit.Repository.Settings is null)
         {
             throw new InvalidOperationException(
@@ -67,6 +71,16 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         var settings = commit.Repository.Settings;
 
         var ai = _aiProviderFactory.Get(settings.AiProvider);
+
+        // a IA tem que ler o codigo como ele era neste commit, nao como esta no clone
+        string? codePath = null;
+        if (settings.AiProvider.IsCli())
+        {
+            codePath = await _gitWorkspace.CheckoutAsync(
+                commit.Repository, commit.CommitSha, cancellationToken);
+        }
+
+        var context = BuildContext(commit, commitDetail, codePath);
         var result = await ai.AnalyzeAsync(context, cancellationToken);
 
         await SaveAnalysisAsync(commit, result, settings, cancellationToken);
@@ -144,12 +158,12 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    private static AIContext BuildContext(Commit commit, CommitResponse commitDetail)
+    private static AIContext BuildContext(Commit commit, CommitResponse commitDetail, string? codePath)
     {
         return new AIContext
         {
             RepositoryFullName = commit.Repository!.FullName,
-            RepositoryLocalPath = commit.Repository.Settings?.LocalRepositoryPath,
+            RepositoryLocalPath = codePath,
             CommitSha = commit.CommitSha,
             CommitMessage = commit.Message,
             AuthorName = commit.AuthorName,

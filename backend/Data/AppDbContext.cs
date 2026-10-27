@@ -53,7 +53,6 @@ public class AppDbContext : DbContext
             e.Property(x => x.Branch).HasMaxLength(200).IsRequired();
             e.Property(x => x.GitHubToken).HasMaxLength(500).HasColumnName("github_token");
             e.Property(x => x.GitHubWebhookSecret).HasMaxLength(500).HasColumnName("github_webhook_secret");
-            e.Property(x => x.LocalRepositoryPath).HasMaxLength(500);
             e.Property(x => x.AiModel).HasMaxLength(100);
 
             // uma configuracao por repositorio

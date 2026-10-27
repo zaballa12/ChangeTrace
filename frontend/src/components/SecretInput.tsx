@@ -9,11 +9,19 @@ type SecretInputProps = {
   value: string
   onChange: (value: string) => void
   disabled?: boolean
+  required?: boolean
   placeholder?: string
 }
 
 /** Campo de segredo: aparece com pontinhos, com botoes de visualizar e copiar. */
-export function SecretInput({ id, value, onChange, disabled, placeholder }: SecretInputProps) {
+export function SecretInput({
+  id,
+  value,
+  onChange,
+  disabled,
+  required,
+  placeholder,
+}: SecretInputProps) {
   const [visible, setVisible] = useState(false)
 
   async function copy() {
@@ -32,6 +40,7 @@ export function SecretInput({ id, value, onChange, disabled, placeholder }: Secr
         type={visible ? 'text' : 'password'}
         value={value}
         disabled={disabled}
+        required={required}
         placeholder={placeholder}
         autoComplete="off"
         // espaco a direita pros dois botoes

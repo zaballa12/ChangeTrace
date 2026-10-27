@@ -22,24 +22,24 @@ export type AiProvider =
 
 /**
  * Rotulo de cada provider, se ja existe implementacao no backend
- * e se ele precisa do clone local (so os de CLI precisam).
+ * e se ele roda por CLI (le o codigo do repositorio).
  */
 export const aiProviders: {
   value: AiProvider
   label: string
   implementado: boolean
-  usaCloneLocal: boolean
+  cli: boolean
 }[] = [
-  { value: 'ClaudeCli', label: 'Claude Code CLI', implementado: true, usaCloneLocal: true },
-  { value: 'CodexCli', label: 'Codex CLI', implementado: false, usaCloneLocal: true },
-  { value: 'ClaudeApi', label: 'Claude API', implementado: false, usaCloneLocal: false },
-  { value: 'OpenAiApi', label: 'OpenAI API', implementado: false, usaCloneLocal: false },
-  { value: 'GeminiApi', label: 'Gemini API', implementado: false, usaCloneLocal: false },
+  { value: 'ClaudeCli', label: 'Claude Code CLI', implementado: true, cli: true },
+  { value: 'CodexCli', label: 'Codex CLI', implementado: false, cli: true },
+  { value: 'ClaudeApi', label: 'Claude API', implementado: false, cli: false },
+  { value: 'OpenAiApi', label: 'OpenAI API', implementado: false, cli: false },
+  { value: 'GeminiApi', label: 'Gemini API', implementado: false, cli: false },
 ]
 
-/** O provider roda por CLI e portanto precisa do repositorio clonado na maquina. */
-export function usaCloneLocal(provider: AiProvider) {
-  return aiProviders.find((x) => x.value === provider)?.usaCloneLocal ?? false
+/** Provider de CLI exige o token do GitHub: o ChangeTrace clona o repositorio com ele. */
+export function exigeToken(provider: AiProvider) {
+  return aiProviders.find((x) => x.value === provider)?.cli ?? false
 }
 
 export type PagedResult<T> = {
@@ -129,7 +129,6 @@ export type RepositorySettings = {
   isActive: boolean
   hasGitHubToken: boolean
   hasGitHubWebhookSecret: boolean
-  localRepositoryPath: string | null
   aiProvider: AiProvider
   aiModel: string | null
   updatedAt: string
@@ -153,13 +152,12 @@ export type RepositorySecrets = {
 }
 
 export type CreateRepositoryRequest = {
-  gitHubRepositoryId: number
-  owner: string
-  name: string
+  /** "dono/nome" ou a URL do GitHub */
+  repository: string
+  /** vazio usa a branch padrao do repositorio */
   branch?: string
   gitHubToken?: string
   gitHubWebhookSecret?: string
-  localRepositoryPath?: string
   aiProvider?: AiProvider
   aiModel?: string
 }
@@ -170,7 +168,6 @@ export type UpdateRepositorySettingsRequest = {
   /** nulo/omitido mantém o valor atual; string vazia limpa */
   gitHubToken?: string
   gitHubWebhookSecret?: string
-  localRepositoryPath?: string
   aiProvider: AiProvider
   aiModel?: string
 }

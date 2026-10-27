@@ -26,6 +26,21 @@ export async function apiGet<T>(
   return (await response.json()) as T
 }
 
+/**
+ * Texto do erro da API: { error } das validações do controller, title do ProblemDetails
+ * ou o corpo cru quando não é JSON.
+ */
+async function errorMessage(response: Response, fallback: string) {
+  const texto = await response.text()
+
+  try {
+    const corpo = JSON.parse(texto) as { error?: string; title?: string }
+    return corpo.error ?? corpo.title ?? texto
+  } catch {
+    return texto || fallback
+  }
+}
+
 /** POST, PUT ou DELETE. Retorna undefined quando a resposta é 204. */
 export async function apiSend<T>(
   method: 'POST' | 'PUT' | 'DELETE',
@@ -39,9 +54,7 @@ export async function apiSend<T>(
   })
 
   if (!response.ok) {
-    // a API devolve ProblemDetails em erro de validação; mostramos o que der
-    const texto = await response.text()
-    throw new Error(texto || `${method} ${path} falhou: ${response.status}`)
+    throw new Error(await errorMessage(response, `${method} ${path} falhou: ${response.status}`))
   }
 
   if (response.status === 204) {
@@ -59,8 +72,7 @@ export async function apiUpload<T>(path: string, file: File, campo = 'file'): Pr
   const response = await fetch(path, { method: 'POST', body: formData })
 
   if (!response.ok) {
-    const texto = await response.text()
-    throw new Error(texto || `Upload para ${path} falhou: ${response.status}`)
+    throw new Error(await errorMessage(response, `Upload para ${path} falhou: ${response.status}`))
   }
 
   return (await response.json()) as T

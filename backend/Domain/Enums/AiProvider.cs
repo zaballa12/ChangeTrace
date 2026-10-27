@@ -21,3 +21,13 @@ public enum AiProvider
     /// <summary>API do Gemini.</summary>
     GeminiApi = 4
 }
+
+public static class AiProviderExtensions
+{
+    /// <summary>
+    /// Providers de CLI leem o codigo do repositorio, clonado pelo ChangeTrace com o token do GitHub.
+    /// Os de API recebem so o diff.
+    /// </summary>
+    public static bool IsCli(this AiProvider provider) =>
+        provider is AiProvider.ClaudeCli or AiProvider.CodexCli;
+}

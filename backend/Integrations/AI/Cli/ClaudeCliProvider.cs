@@ -44,13 +44,13 @@ public sealed class ClaudeCliProvider : IAIProvider
         if (string.IsNullOrWhiteSpace(context.RepositoryLocalPath))
         {
             throw new InvalidOperationException(
-                "LocalRepositoryPath nao configurado para o repositorio; o provider CLI precisa do clone local.");
+                "Pasta do codigo nao informada; o provider CLI precisa do repositorio preparado pelo GitWorkspace.");
         }
 
         if (!Directory.Exists(context.RepositoryLocalPath))
         {
             throw new DirectoryNotFoundException(
-                $"LocalRepositoryPath nao encontrado: {context.RepositoryLocalPath}");
+                $"Pasta do codigo nao encontrada: {context.RepositoryLocalPath}");
         }
 
         await ClaudeAgentInstaller.EnsureInstalledAsync(cancellationToken);

@@ -504,11 +504,6 @@ namespace AgenteDocumentacao.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
-                    b.Property<string>("LocalRepositoryPath")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("local_repository_path");
-
                     b.Property<int>("RepositoryId")
                         .HasColumnType("integer")
                         .HasColumnName("repository_id");

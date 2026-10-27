@@ -2,6 +2,7 @@
 using AgenteDocumentacao.Data;
 using AgenteDocumentacao.Domain.Entities;
 using AgenteDocumentacao.Domain.Enums;
+using AgenteDocumentacao.Integrations.GitHub;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,11 +12,22 @@ namespace AgenteDocumentacao.Api.Controllers;
 [Route("api/repositories")]
 public class RepositoriesController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private const string TokenObrigatorio =
+        "Token do GitHub obrigatorio para provider de CLI: o ChangeTrace usa ele para clonar o repositorio.";
 
-    public RepositoriesController(AppDbContext db)
+    private const string RepositorioInvalido =
+        "Informe o repositório como dono/nome ou a URL do GitHub.";
+
+    private const string RepositorioNaoEncontrado =
+        "Repositório não encontrado no GitHub, ou o token não tem acesso a ele.";
+
+    private readonly AppDbContext _db;
+    private readonly IGitHubClient _github;
+
+    public RepositoriesController(AppDbContext db, IGitHubClient github)
     {
         _db = db;
+        _github = github;
     }
 
     [HttpGet]
@@ -51,27 +63,43 @@ public class RepositoriesController : ControllerBase
     public async Task<ActionResult<RepositoryResponse>> Create(
         CreateRepositoryRequest request, CancellationToken cancellationToken)
     {
+        var parsed = ParseRepository(request.Repository);
+
+        if (parsed is null)
+            return BadRequest(new { error = RepositorioInvalido });
+
+        var aiProvider = request.AiProvider ?? AiProvider.ClaudeCli;
+
+        if (aiProvider.IsCli() && string.IsNullOrWhiteSpace(request.GitHubToken))
+            return BadRequest(new { error = TokenObrigatorio });
+
+        // o GitHub confirma que o repositorio existe e devolve id, nome oficial e branch padrao
+        var github = await _github.GetRepositoryAsync(
+            parsed.Value.Owner, parsed.Value.Name, request.GitHubToken, cancellationToken);
+
+        if (github is null)
+            return BadRequest(new { error = RepositorioNaoEncontrado });
+
         var jaCadastrado = await _db.Repositories
-            .AnyAsync(x => x.GitHubRepositoryId == request.GitHubRepositoryId, cancellationToken);
+            .AnyAsync(x => x.GitHubRepositoryId == github.Id, cancellationToken);
 
         if (jaCadastrado)
-            return Conflict(new { error = "Repositorio ja cadastrado." });
+            return Conflict(new { error = "Repositório já cadastrado." });
 
         var repository = new Repository
         {
-            GitHubRepositoryId = request.GitHubRepositoryId,
-            Owner = request.Owner,
-            Name = request.Name,
-            FullName = $"{request.Owner}/{request.Name}",
+            GitHubRepositoryId = github.Id,
+            Owner = github.Owner.Login,
+            Name = github.Name,
+            FullName = github.FullName,
             CreatedAt = DateTime.UtcNow,
             Settings = new RepositorySettings
             {
-                Branch = string.IsNullOrWhiteSpace(request.Branch) ? "main" : request.Branch,
+                Branch = string.IsNullOrWhiteSpace(request.Branch) ? github.DefaultBranch : request.Branch.Trim(),
                 IsActive = true,
                 GitHubToken = request.GitHubToken,
                 GitHubWebhookSecret = request.GitHubWebhookSecret,
-                LocalRepositoryPath = request.LocalRepositoryPath,
-                AiProvider = request.AiProvider ?? AiProvider.ClaudeCli,
+                AiProvider = aiProvider,
                 AiModel = request.AiModel,
                 UpdatedAt = DateTime.UtcNow
             }
@@ -95,16 +123,27 @@ public class RepositoriesController : ControllerBase
         if (repository is null)
             return NotFound();
 
+        var parsed = ParseRepository(request.Repository);
+
+        if (parsed is null)
+            return BadRequest(new { error = RepositorioInvalido });
+
+        var github = await _github.GetRepositoryAsync(
+            parsed.Value.Owner, parsed.Value.Name, repository.Settings?.GitHubToken, cancellationToken);
+
+        if (github is null)
+            return BadRequest(new { error = RepositorioNaoEncontrado });
+
         var emUso = await _db.Repositories.AnyAsync(
-            x => x.GitHubRepositoryId == request.GitHubRepositoryId && x.Id != id, cancellationToken);
+            x => x.GitHubRepositoryId == github.Id && x.Id != id, cancellationToken);
 
         if (emUso)
-            return Conflict(new { error = "Outro repositorio ja usa esse GitHubRepositoryId." });
+            return Conflict(new { error = "Outro cadastro já acompanha esse repositório." });
 
-        repository.GitHubRepositoryId = request.GitHubRepositoryId;
-        repository.Owner = request.Owner;
-        repository.Name = request.Name;
-        repository.FullName = $"{request.Owner}/{request.Name}";
+        repository.GitHubRepositoryId = github.Id;
+        repository.Owner = github.Owner.Login;
+        repository.Name = github.Name;
+        repository.FullName = github.FullName;
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -139,7 +178,6 @@ public class RepositoriesController : ControllerBase
 
         settings.Branch = request.Branch;
         settings.IsActive = request.IsActive;
-        settings.LocalRepositoryPath = request.LocalRepositoryPath;
         settings.AiProvider = request.AiProvider;
         settings.AiModel = request.AiModel;
         settings.UpdatedAt = DateTime.UtcNow;
@@ -151,9 +189,40 @@ public class RepositoriesController : ControllerBase
         if (request.GitHubWebhookSecret is not null)
             settings.GitHubWebhookSecret = request.GitHubWebhookSecret.Length == 0 ? null : request.GitHubWebhookSecret;
 
+        // confere depois de aplicar: o token pode ter sido mantido, trocado ou limpo
+        if (settings.AiProvider.IsCli() && string.IsNullOrWhiteSpace(settings.GitHubToken))
+            return BadRequest(new { error = TokenObrigatorio });
+
         await _db.SaveChangesAsync(cancellationToken);
 
         return ToSettingsResponse(settings);
+    }
+
+    /// <summary>
+    /// Separa dono e nome de "dono/nome" ou de uma URL do GitHub
+    /// (https://github.com/dono/nome, com ou sem .git, ou de uma pagina interna do repositorio).
+    /// </summary>
+    private static (string Owner, string Name)? ParseRepository(string value)
+    {
+        var text = value.Trim();
+
+        foreach (var prefix in new[] { "https://", "http://", "www.", "github.com/" })
+        {
+            if (text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                text = text[prefix.Length..];
+        }
+
+        // github.com/dono/nome/tree/main tambem serve: so as duas primeiras partes importam
+        var parts = text.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length < 2)
+            return null;
+
+        var name = parts[1].EndsWith(".git", StringComparison.OrdinalIgnoreCase)
+            ? parts[1][..^4]
+            : parts[1];
+
+        return name.Length == 0 ? null : (parts[0], name);
     }
 
     private static RepositoryResponse ToResponse(Repository repository) =>
@@ -261,7 +330,6 @@ public class RepositoriesController : ControllerBase
             settings.IsActive,
             settings.GitHubToken != null,
             settings.GitHubWebhookSecret != null,
-            settings.LocalRepositoryPath,
             settings.AiProvider,
             settings.AiModel,
             settings.UpdatedAt);

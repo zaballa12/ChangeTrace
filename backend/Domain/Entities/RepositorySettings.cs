@@ -19,14 +19,11 @@ public class RepositorySettings
     /// <summary>Repositorio inativo tem os pushes ignorados.</summary>
     public bool IsActive { get; set; } = true;
 
-    /// <summary>Token de acesso a esse repositorio.</summary>
+    /// <summary>Token de acesso a esse repositorio. Obrigatorio com provider de CLI, que clona o repositorio com ele.</summary>
     public string? GitHubToken { get; set; }
 
     /// <summary>Secret do webhook cadastrado nesse repositorio no GitHub.</summary>
     public string? GitHubWebhookSecret { get; set; }
-
-    /// <summary>Pasta do clone local do repositorio. Usada so por providers CLI.</summary>
-    public string? LocalRepositoryPath { get; set; }
 
     /// <summary>Provider de analise usado por este repositorio. Sempre preenchido.</summary>
     public AiProvider AiProvider { get; set; } = AiProvider.ClaudeCli;

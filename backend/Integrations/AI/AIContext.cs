@@ -8,7 +8,7 @@ public sealed class AIContext
 {
     public required string RepositoryFullName { get; init; }
 
-    /// <summary>Caminho do repositorio clonado na maquina. Usado pelos providers CLI.</summary>
+    /// <summary>Copia do codigo no estado do commit analisado. Usado pelos providers CLI.</summary>
     public string? RepositoryLocalPath { get; init; }
 
     public required string CommitSha { get; init; }
