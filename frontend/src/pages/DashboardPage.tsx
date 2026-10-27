@@ -42,9 +42,9 @@ const criticalityColors: Record<Criticality, string> = {
 
 const criticalityLabels: Record<Criticality, string> = {
   Low: 'Baixa',
-  Medium: 'Media',
+  Medium: 'Média',
   High: 'Alta',
-  Critical: 'Critica',
+  Critical: 'Crítica',
 }
 
 const primaryColor = 'var(--primary)'
@@ -72,7 +72,7 @@ export function DashboardPage() {
         <div>
           <h2 className="text-xl font-semibold tracking-tight">Dashboard</h2>
           <p className="text-sm text-muted-foreground">
-            Visao geral das mudancas no periodo.
+            Visão geral das mudanças no período.
           </p>
         </div>
 
@@ -98,7 +98,7 @@ export function DashboardPage() {
           periodDays={periodDays}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">Nenhum repositorio selecionado.</p>
+        <p className="text-sm text-muted-foreground">Nenhum repositório selecionado.</p>
       )}
     </div>
   )
@@ -114,27 +114,30 @@ function DashboardContent({ repositoryId, periodDays }: DashboardContentProps) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const controller = new AbortController()
+    // so ignora a resposta se a tela ja mudou; cancelar gerava excecao no backend
+    let ignorar = false
     const from = startOfPeriod(periodDays).toISOString()
     const filter = { repositoryId, from }
 
     // as seis consultas saem juntas; a tela so aparece quando todas voltam
     Promise.all([
-      getSummary(filter, controller.signal),
-      getByCriticality(filter, controller.signal),
-      getByChangeType(filter, controller.signal),
-      getByAuthor(filter, controller.signal),
-      getByModule(filter, controller.signal),
-      getByDay(filter, controller.signal),
+      getSummary(filter),
+      getByCriticality(filter),
+      getByChangeType(filter),
+      getByAuthor(filter),
+      getByModule(filter),
+      getByDay(filter),
     ])
-      .then(([summary, byCriticality, byChangeType, byAuthor, byModule, byDay]) =>
-        setData({ summary, byCriticality, byChangeType, byAuthor, byModule, byDay }),
-      )
+      .then(([summary, byCriticality, byChangeType, byAuthor, byModule, byDay]) => {
+        if (!ignorar) setData({ summary, byCriticality, byChangeType, byAuthor, byModule, byDay })
+      })
       .catch((e: Error) => {
-        if (e.name !== 'AbortError') setError(e.message)
+        if (!ignorar) setError(e.message)
       })
 
-    return () => controller.abort()
+    return () => {
+      ignorar = true
+    }
   }, [repositoryId, periodDays])
 
   if (error) {
@@ -182,11 +185,11 @@ function DashboardContent({ repositoryId, periodDays }: DashboardContentProps) {
         </StatCard>
 
         <StatCard
-          label="Falhas na analise"
+          label="Falhas na análise"
           value={summary.failedCommits}
           valueClassName={summary.failedCommits > 0 ? 'text-red-400' : undefined}
         >
-          {summary.failedCommits > 0 ? 'commits que precisam de atencao' : 'nenhuma falha'}
+          {summary.failedCommits > 0 ? 'commits que precisam de atenção' : 'nenhuma falha'}
         </StatCard>
       </div>
 
@@ -264,7 +267,7 @@ function DashboardContent({ repositoryId, periodDays }: DashboardContentProps) {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Por tipo de mudanca</CardTitle>
+            <CardTitle className="text-sm">Por tipo de mudança</CardTitle>
           </CardHeader>
 
           <CardContent>
@@ -296,7 +299,7 @@ function DashboardContent({ repositoryId, periodDays }: DashboardContentProps) {
         />
 
         <RankingCard
-          title="Modulos mais alterados"
+          title="Módulos mais alterados"
           items={data.byModule.map((x) => ({ label: x.module, count: x.count }))}
         />
       </div>
@@ -367,7 +370,7 @@ function RankingCard({ title, items }: RankingCardProps) {
 }
 
 function EmptyChart() {
-  return <p className="py-10 text-center text-sm text-muted-foreground">Sem dados no periodo.</p>
+  return <p className="py-10 text-center text-sm text-muted-foreground">Sem dados no período.</p>
 }
 
 /** Meia-noite de (hoje - dias + 1), pra incluir o dia de hoje no periodo. */

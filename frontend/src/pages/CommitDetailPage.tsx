@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getCommit } from '@/api/commits'
 import type { CommitDetail } from '@/api/types'
+import {
+  BreakingChangeBadge,
+  ChangeTypeBadge,
+  ConfidenceIndicator,
+  CriticalityBadge,
+} from '@/components/CommitBadges'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,9 +23,9 @@ import {
 /** Rotulo e valor, do jeito que se repete nos cards. */
 function Campo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1">
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <div className="text-sm">{children}</div>
+    <div className="space-y-1.5">
+      <p className="text-sm text-muted-foreground">{titulo}</p>
+      <div className="text-base">{children}</div>
     </div>
   )
 }
@@ -32,19 +38,26 @@ export function CommitDetailPage() {
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
-    const controller = new AbortController()
+    // so ignora a resposta se o id mudou; cancelar gerava excecao no backend
+    let ignorar = false
 
     setCarregando(true)
     setErro(null)
 
-    getCommit(Number(id), controller.signal)
-      .then(setCommit)
-      .catch((e: Error) => {
-        if (e.name !== 'AbortError') setErro(e.message)
+    getCommit(Number(id))
+      .then((commit) => {
+        if (!ignorar) setCommit(commit)
       })
-      .finally(() => setCarregando(false))
+      .catch((e: Error) => {
+        if (!ignorar) setErro(e.message)
+      })
+      .finally(() => {
+        if (!ignorar) setCarregando(false)
+      })
 
-    return () => controller.abort()
+    return () => {
+      ignorar = true
+    }
   }, [id])
 
   if (carregando) return <Skeleton className="h-96 w-full rounded-xl" />
@@ -59,7 +72,7 @@ export function CommitDetailPage() {
     )
   }
 
-  if (!commit) return <p className="text-sm text-muted-foreground">Commit nao encontrado.</p>
+  if (!commit) return <p className="text-sm text-muted-foreground">Commit não encontrado.</p>
 
   return (
     <div className="space-y-5">
@@ -71,7 +84,7 @@ export function CommitDetailPage() {
           &larr; Commits
         </Link>
 
-        <h2 className="text-xl font-semibold tracking-tight">
+        <h2 className="text-2xl font-semibold tracking-tight">
           {commit.message.split('\n')[0]}
         </h2>
 
@@ -91,7 +104,7 @@ export function CommitDetailPage() {
         <Card>
           <CardContent>
             <Campo titulo="Linhas adicionadas">
-              <span className="font-mono text-emerald-400">+{commit.additions}</span>
+              <span className="font-mono text-2xl font-semibold text-emerald-400">+{commit.additions}</span>
             </Campo>
           </CardContent>
         </Card>
@@ -99,7 +112,7 @@ export function CommitDetailPage() {
         <Card>
           <CardContent>
             <Campo titulo="Linhas removidas">
-              <span className="font-mono text-red-400">-{commit.deletions}</span>
+              <span className="font-mono text-2xl font-semibold text-red-400">-{commit.deletions}</span>
             </Campo>
           </CardContent>
         </Card>
@@ -107,7 +120,7 @@ export function CommitDetailPage() {
         <Card>
           <CardContent>
             <Campo titulo="Arquivos alterados">
-              <span className="font-mono">{commit.changedFilesCount}</span>
+              <span className="font-mono text-2xl font-semibold">{commit.changedFilesCount}</span>
             </Campo>
           </CardContent>
         </Card>
@@ -127,45 +140,42 @@ export function CommitDetailPage() {
       )}
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Analise</CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Análise</CardTitle>
+          {commit.analysis?.isBreakingChange && <BreakingChangeBadge size="md" />}
         </CardHeader>
 
         <CardContent>
           {/* commit ainda nao processado nao tem analise */}
           {commit.analysis === null ? (
             <p className="text-sm text-muted-foreground">
-              Este commit ainda nao foi analisado.
+              Este commit ainda não foi analisado.
             </p>
           ) : (
             <div className="space-y-5">
-              <p className="text-sm">{commit.analysis.summary}</p>
+              <p className="text-lg leading-relaxed">{commit.analysis.summary}</p>
 
-              <div className="grid gap-4 sm:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <Campo titulo="Tipo">
-                  <Badge variant="outline">{commit.analysis.changeType}</Badge>
+                  <ChangeTypeBadge value={commit.analysis.changeType} size="md" />
                 </Campo>
 
                 <Campo titulo="Criticidade">
-                  <Badge variant="outline">{commit.analysis.criticality}</Badge>
+                  <CriticalityBadge value={commit.analysis.criticality} size="md" />
                 </Campo>
 
-                <Campo titulo="Breaking change">
-                  {commit.analysis.isBreakingChange ? 'Sim' : 'Nao'}
-                </Campo>
-
-                <Campo titulo="Confianca">
-                  {Math.round(commit.analysis.confidence * 100)}%
+                <Campo titulo="Confiança">
+                  <ConfidenceIndicator value={commit.analysis.confidence} />
                 </Campo>
               </div>
 
-              <Campo titulo="Modulos afetados">
+              <Campo titulo="Módulos afetados">
                 {commit.analysis.modules.length === 0 ? (
                   <span className="text-muted-foreground">-</span>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {commit.analysis.modules.map((modulo) => (
-                      <Badge key={modulo} variant="secondary">
+                      <Badge key={modulo} variant="secondary" className="h-6 px-2.5 text-sm">
                         {modulo}
                       </Badge>
                     ))}
@@ -178,12 +188,12 @@ export function CommitDetailPage() {
                   {commit.analysis.functionalImpact ?? '-'}
                 </Campo>
 
-                <Campo titulo="Impacto tecnico">
+                <Campo titulo="Impacto técnico">
                   {commit.analysis.technicalImpact ?? '-'}
                 </Campo>
               </div>
 
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Analisado por {commit.analysis.provider}
                 {commit.analysis.model && ` / ${commit.analysis.model}`} em{' '}
                 {new Date(commit.analysis.analyzedAt).toLocaleString('pt-BR')}
@@ -195,7 +205,7 @@ export function CommitDetailPage() {
 
       <Card className="overflow-hidden">
         <CardHeader>
-          <CardTitle className="text-sm">Arquivos alterados ({commit.files.length})</CardTitle>
+          <CardTitle className="text-base">Arquivos alterados ({commit.files.length})</CardTitle>
         </CardHeader>
 
         <CardContent className="px-0">
@@ -207,16 +217,16 @@ export function CommitDetailPage() {
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Arquivo</TableHead>
                   <TableHead className="w-[120px]">Status</TableHead>
-                  <TableHead className="w-[140px] text-right">Alteracoes</TableHead>
+                  <TableHead className="w-[140px] text-right">Alterações</TableHead>
                 </TableRow>
               </TableHeader>
 
               <TableBody>
                 {commit.files.map((file) => (
                   <TableRow key={file.fileName}>
-                    <TableCell className="font-mono text-xs">{file.fileName}</TableCell>
+                    <TableCell className="font-mono text-sm">{file.fileName}</TableCell>
                     <TableCell className="text-muted-foreground">{file.status}</TableCell>
-                    <TableCell className="text-right font-mono text-xs">
+                    <TableCell className="text-right font-mono text-sm">
                       <span className="text-emerald-400">+{file.additions}</span>{' '}
                       <span className="text-red-400">-{file.deletions}</span>
                     </TableCell>
@@ -230,12 +240,12 @@ export function CommitDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Anotacoes ({commit.annotations.length})</CardTitle>
+          <CardTitle className="text-base">Anotações ({commit.annotations.length})</CardTitle>
         </CardHeader>
 
         <CardContent>
           {commit.annotations.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma anotacao.</p>
+            <p className="text-sm text-muted-foreground">Nenhuma anotação.</p>
           ) : (
             <ul className="divide-y">
               {commit.annotations.map((anotacao) => (

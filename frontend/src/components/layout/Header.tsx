@@ -18,7 +18,7 @@ export function Header() {
       {loading && <Skeleton className="h-8 w-56" />}
 
       {!loading && !current && (
-        <span className="px-2 text-sm text-muted-foreground">Nenhum repositorio cadastrado</span>
+        <span className="px-2 text-sm text-muted-foreground">Nenhum repositório cadastrado</span>
       )}
 
       {!loading && current && (

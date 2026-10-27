@@ -5,8 +5,14 @@ export type ListCommitsParams = {
   repositoryId?: number
   page?: number
   pageSize?: number
+  /** ISO 8601 */
+  from?: string
+  /** ISO 8601 */
+  to?: string
   author?: string
+  changeType?: string
   criticality?: string
+  module?: string
 }
 
 export function listCommits(params: ListCommitsParams, signal?: AbortSignal) {

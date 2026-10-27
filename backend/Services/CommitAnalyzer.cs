@@ -57,9 +57,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
 
         await SaveCommitDataAsync(commit, commitDetail, cancellationToken);
 
-        // TODO fase 4: triar os arquivos antes de seguir com a analise
         var context = BuildContext(commit, commitDetail);
-
         if (commit.Repository.Settings is null)
         {
             throw new InvalidOperationException(

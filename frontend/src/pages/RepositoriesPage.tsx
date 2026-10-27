@@ -40,19 +40,19 @@ import {
 
 const hints = {
   gitHubRepositoryId:
-    'Numero que o GitHub usa para identificar o repositorio. E por ele que o ChangeTrace reconhece de onde veio cada webhook. Aparece em api.github.com/repos/dono/nome, no campo "id".',
+    'Número que o GitHub usa para identificar o repositório. É por ele que o ChangeTrace reconhece de onde veio cada webhook. Aparece em api.github.com/repos/dono/nome, no campo "id".',
   branch:
-    'So os pushes nessa branch entram na analise. Pushes em outras branches chegam e sao ignorados.',
-  active: 'Repositorio inativo tem os pushes ignorados: nada entra na fila de analise.',
+    'Só os pushes nessa branch entram na análise. Pushes em outras branches chegam e são ignorados.',
+  active: 'Repositório inativo tem os pushes ignorados: nada entra na fila de análise.',
   gitHubToken:
-    'Personal Access Token usado para ler os commits pela API do GitHub. Obrigatorio em repositorio privado; no publico, sem token o limite e de 60 consultas por hora. Crie em GitHub > Settings > Developer settings > Personal access tokens, so com permissao de leitura.',
+    'Personal Access Token usado para ler os commits pela API do GitHub. Obrigatório em repositório privado; no público, sem token o limite é de 60 consultas por hora. Crie em GitHub > Settings > Developer settings > Personal access tokens, só com permissão de leitura.',
   gitHubWebhookSecret:
-    'Senha combinada entre o GitHub e o ChangeTrace. O GitHub assina cada envio com ela e o ChangeTrace confere a assinatura, recusando o que nao bater. Use o mesmo valor cadastrado no webhook, em Settings > Webhooks do repositorio no GitHub.',
+    'Senha combinada entre o GitHub e o ChangeTrace. O GitHub assina cada envio com ela e o ChangeTrace confere a assinatura, recusando o que não bater. Use o mesmo valor cadastrado no webhook, em Settings > Webhooks do repositório no GitHub.',
   aiProvider:
-    'Qual IA analisa os commits. Os de CLI rodam nesta maquina e exploram o codigo clonado; os de API recebem so o diff, pela internet.',
+    'Qual IA analisa os commits. Os de CLI rodam nesta máquina e exploram o código clonado; os de API recebem só o diff, pela internet.',
   localRepositoryPath:
-    'Pasta onde o repositorio esta clonado nesta maquina. O provider de CLI roda dentro dela para ler o codigo e entender o contexto da mudanca.',
-  icon: 'Imagem que identifica o repositorio no cabecalho e nas listagens.',
+    'Pasta onde o repositório está clonado nesta máquina. O provider de CLI roda dentro dela para ler o código e entender o contexto da mudança.',
+  icon: 'Imagem que identifica o repositório no cabeçalho e nas listagens.',
 }
 
 export function RepositoriesPage() {
@@ -73,7 +73,7 @@ export function RepositoriesPage() {
   const editando = repositorios.find((x) => x.id === editandoId) ?? null
 
   async function excluir(repositorio: Repository) {
-    if (!confirm(`Excluir ${repositorio.fullName}? Os commits e analises vao junto.`)) return
+    if (!confirm(`Excluir ${repositorio.fullName}? Os commits e análises vão junto.`)) return
 
     try {
       await deleteRepository(repositorio.id)
@@ -89,13 +89,13 @@ export function RepositoriesPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">Repositorios</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Repositórios</h2>
           <p className="text-sm text-muted-foreground">
-            Repositorios acompanhados e como cada um e processado.
+            Repositórios acompanhados e como cada um é processado.
           </p>
         </div>
 
-        <Button onClick={() => setCriando(true)}>Novo repositorio</Button>
+        <Button onClick={() => setCriando(true)}>Novo repositório</Button>
       </div>
 
       {erro && (
@@ -109,9 +109,9 @@ export function RepositoriesPage() {
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-px" />
-              <TableHead>Repositorio</TableHead>
+              <TableHead>Repositório</TableHead>
               <TableHead>Branch</TableHead>
-              <TableHead>Situacao</TableHead>
+              <TableHead>Situação</TableHead>
               <TableHead>Token</TableHead>
               <TableHead>Secret</TableHead>
               <TableHead>Clone local</TableHead>
@@ -123,7 +123,7 @@ export function RepositoriesPage() {
             {repositorios.length === 0 && (
               <TableRow>
                 <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
-                  Nenhum repositorio cadastrado.
+                  Nenhum repositório cadastrado.
                 </TableCell>
               </TableRow>
             )}
@@ -186,7 +186,7 @@ export function RepositoriesPage() {
           onSalvo={() => {
             setCriando(false)
             void carregar()
-            toast.success('Repositorio criado.')
+            toast.success('Repositório criado.')
           }}
         />
       )}
@@ -200,7 +200,7 @@ export function RepositoriesPage() {
           // salvar mantem o formulario aberto: so recarrega a lista e avisa
           onSalvo={() => {
             void carregar()
-            toast.success('Configuracoes salvas.')
+            toast.success('Configurações salvas.')
           }}
           // so recarrega: o formulario continua aberto e ja recebe o icone novo
           onIconeAlterado={() => void carregar()}
@@ -253,7 +253,7 @@ function CampoIcone({ repositorio, onAlterado }: CampoIconeProps) {
   return (
     <div className="space-y-1.5 sm:col-span-2">
       <Label>
-        Icone <FieldHint>{hints.icon}</FieldHint>
+        Ícone <FieldHint>{hints.icon}</FieldHint>
       </Label>
 
       <div className="flex items-center gap-4">
@@ -298,7 +298,7 @@ function CampoIcone({ repositorio, onAlterado }: CampoIconeProps) {
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">PNG, JPEG ou WebP, ate 1 MB.</p>
+          <p className="text-xs text-muted-foreground">PNG, JPEG ou WebP, até 1 MB.</p>
         </div>
 
         {/* o input nativo fica escondido; os botoes acima abrem ele */}
@@ -326,7 +326,7 @@ function SeletorProvider({ id, value, onChange }: SeletorProviderProps) {
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>
-        Provider de analise <FieldHint>{hints.aiProvider}</FieldHint>
+        Provider de análise <FieldHint>{hints.aiProvider}</FieldHint>
       </Label>
 
       <Select value={value} onValueChange={(v) => onChange(v as AiProvider)}>
@@ -398,7 +398,7 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
   return (
     <Card className="max-w-2xl">
       <CardHeader>
-        <CardTitle className="text-sm">Novo repositorio</CardTitle>
+        <CardTitle className="text-sm">Novo repositório</CardTitle>
       </CardHeader>
 
       <CardContent>
@@ -526,20 +526,26 @@ function FormConfiguracoes({
 
   // os segredos nao vem na listagem: busca so quando o formulario abre
   useEffect(() => {
-    const controller = new AbortController()
+    // so ignora a resposta se o formulario fechou; cancelar gerava excecao no backend
+    let ignorar = false
 
-    getRepositorySecrets(repositorio.id, controller.signal)
+    getRepositorySecrets(repositorio.id)
       .then((secrets) => {
+        if (ignorar) return
         setGitHubToken(secrets.gitHubToken ?? '')
         setGitHubWebhookSecret(secrets.gitHubWebhookSecret ?? '')
         setSegredosCarregados(true)
       })
       .catch((e: Error) => {
-        if (e.name !== 'AbortError') setErro(e.message)
+        if (!ignorar) setErro(e.message)
       })
-      .finally(() => setCarregandoSegredos(false))
+      .finally(() => {
+        if (!ignorar) setCarregandoSegredos(false)
+      })
 
-    return () => controller.abort()
+    return () => {
+      ignorar = true
+    }
   }, [repositorio.id])
 
   async function salvar(evento: React.FormEvent) {
@@ -570,7 +576,7 @@ function FormConfiguracoes({
   return (
     <Card className="max-w-2xl">
       <CardHeader>
-        <CardTitle className="text-sm">Configuracoes de {repositorio.fullName}</CardTitle>
+        <CardTitle className="text-sm">Configurações de {repositorio.fullName}</CardTitle>
       </CardHeader>
 
       <CardContent>
@@ -592,7 +598,7 @@ function FormConfiguracoes({
 
             <div className="space-y-1.5">
               <Label htmlFor="ativo">
-                Situacao <FieldHint>{hints.active}</FieldHint>
+                Situação <FieldHint>{hints.active}</FieldHint>
               </Label>
               <label className="flex h-9 items-center gap-2 text-sm">
                 <input
@@ -630,7 +636,7 @@ function FormConfiguracoes({
                 value={gitHubToken}
                 onChange={setGitHubToken}
                 disabled={carregandoSegredos}
-                placeholder={carregandoSegredos ? 'Carregando...' : 'Nao configurado'}
+                placeholder={carregandoSegredos ? 'Carregando...' : 'Não configurado'}
               />
             </div>
 
@@ -643,7 +649,7 @@ function FormConfiguracoes({
                 value={gitHubWebhookSecret}
                 onChange={setGitHubWebhookSecret}
                 disabled={carregandoSegredos}
-                placeholder={carregandoSegredos ? 'Carregando...' : 'Nao configurado'}
+                placeholder={carregandoSegredos ? 'Carregando...' : 'Não configurado'}
               />
             </div>
           </div>

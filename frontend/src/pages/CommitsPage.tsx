@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { listCommits } from '@/api/commits'
-import type { CommitListItem, Criticality, PagedResult } from '@/api/types'
+import type { CommitListItem, PagedResult } from '@/api/types'
+import {
+  BreakingChangeBadge,
+  ChangeTypeBadge,
+  CriticalityBadge,
+} from '@/components/CommitBadges'
+import { CommitFilters } from '@/components/CommitFilters'
+import { CommitLegend } from '@/components/CommitLegend'
 import { RowActions } from '@/components/RowActions'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,21 +22,17 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useCurrentRepository } from '@/context/current-repository'
-import { cn } from '@/lib/utils'
-
-/** Cor do badge por nivel de criticidade. */
-const corCriticidade: Record<Criticality, string> = {
-  Low: 'border-transparent bg-slate-500/15 text-slate-300',
-  Medium: 'border-transparent bg-amber-500/15 text-amber-300',
-  High: 'border-transparent bg-orange-500/15 text-orange-300',
-  Critical: 'border-transparent bg-red-500/15 text-red-300',
-}
+import {
+  emptyCommitFilters,
+  toCommitQuery,
+  type CommitFilterValues,
+} from '@/lib/commit-filters'
 
 export function CommitsPage() {
   const { current } = useCurrentRepository()
 
   if (!current) {
-    return <p className="text-sm text-muted-foreground">Nenhum repositorio selecionado.</p>
+    return <p className="text-sm text-muted-foreground">Nenhum repositório selecionado.</p>
   }
 
   // key: trocar de repositorio remonta a lista, e a paginacao volta pra 1 sozinha
@@ -44,31 +46,53 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [pagina, setPagina] = useState(1)
+  const [filtros, setFiltros] = useState<CommitFilterValues>(emptyCommitFilters)
 
   useEffect(() => {
-    const controller = new AbortController()
+    // nao cancela a requisicao: so ignora a resposta se a tela ja mudou.
+    // cancelar gerava OperationCanceledException no backend a cada montagem
+    let ignorar = false
 
     setCarregando(true)
     setErro(null)
 
-    listCommits({ repositoryId, page: pagina, pageSize: 20 }, controller.signal)
-      .then(setResultado)
-      .catch((e: Error) => {
-        if (e.name !== 'AbortError') setErro(e.message)
+    listCommits({ repositoryId, page: pagina, pageSize: 20, ...toCommitQuery(filtros) })
+      .then((resultado) => {
+        if (!ignorar) setResultado(resultado)
       })
-      .finally(() => setCarregando(false))
+      .catch((e: Error) => {
+        if (!ignorar) setErro(e.message)
+      })
+      .finally(() => {
+        if (!ignorar) setCarregando(false)
+      })
 
-    return () => controller.abort()
-  }, [repositoryId, pagina])
+    return () => {
+      ignorar = true
+    }
+  }, [repositoryId, pagina, filtros])
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">Commits</h2>
-        <p className="text-sm text-muted-foreground">
-          Historico de mudancas analisadas pelo ChangeTrace.
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">Commits</h2>
+          <p className="text-sm text-muted-foreground">
+            Histórico de mudanças analisadas pelo ChangeTrace.
+          </p>
+        </div>
+
+        <CommitLegend />
       </div>
+
+      <CommitFilters
+        applied={filtros}
+        onApply={(novosFiltros) => {
+          setFiltros(novosFiltros)
+          // filtro novo comeca da primeira pagina
+          setPagina(1)
+        }}
+      />
 
       {carregando && <Skeleton className="h-64 w-full rounded-xl" />}
 
@@ -91,7 +115,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                   <TableHead>Mensagem</TableHead>
                   <TableHead>Autor</TableHead>
                   <TableHead>Data</TableHead>
-                  <TableHead className="text-right">Alteracoes</TableHead>
+                  <TableHead className="text-right">Alterações</TableHead>
                   <TableHead>Tipo</TableHead>
                   <TableHead>Criticidade</TableHead>
                   <TableHead>Status</TableHead>
@@ -124,9 +148,9 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                     <TableCell className="max-w-md truncate font-medium">
                       {commit.message.split('\n')[0]}
                       {commit.isBreakingChange && (
-                        <Badge className="ml-2 border-transparent bg-red-500/15 text-red-300">
-                          breaking
-                        </Badge>
+                        <span className="ml-2 inline-flex align-middle">
+                          <BreakingChangeBadge />
+                        </span>
                       )}
                     </TableCell>
 
@@ -146,7 +170,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                     {/* analise so existe depois do commit ser processado */}
                     <TableCell>
                       {commit.changeType ? (
-                        <Badge variant="outline">{commit.changeType}</Badge>
+                        <ChangeTypeBadge value={commit.changeType} />
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
@@ -154,9 +178,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
 
                     <TableCell>
                       {commit.criticality ? (
-                        <Badge className={cn(corCriticidade[commit.criticality])}>
-                          {commit.criticality}
-                        </Badge>
+                        <CriticalityBadge value={commit.criticality} />
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
@@ -180,7 +202,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
             </Button>
 
             <span>
-              Pagina {resultado.page} de {Math.max(resultado.totalPages, 1)} ·{' '}
+              Página {resultado.page} de {Math.max(resultado.totalPages, 1)} ·{' '}
               {resultado.totalItems} commits
             </span>
 
@@ -190,7 +212,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
               onClick={() => setPagina((p) => p + 1)}
               disabled={pagina >= resultado.totalPages}
             >
-              Proxima
+              Próxima
             </Button>
           </div>
         </>

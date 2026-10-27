@@ -23,7 +23,7 @@ function App() {
         <Route path="/timeline" element={<TimelinePage />} />
         <Route path="/releases" element={<ReleasesPage />} />
         <Route path="/configuracoes/repositorios" element={<RepositoriesPage />} />
-        <Route path="*" element={<h2>Pagina nao encontrada</h2>} />
+        <Route path="*" element={<h2>Página não encontrada</h2>} />
       </Route>
     </Routes>
   )

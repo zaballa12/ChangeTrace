@@ -21,7 +21,7 @@ export function SecretInput({ id, value, onChange, disabled, placeholder }: Secr
       await navigator.clipboard.writeText(value)
       toast.success('Copiado.')
     } catch {
-      toast.error('Nao foi possivel copiar.')
+      toast.error('Não foi possível copiar.')
     }
   }
 

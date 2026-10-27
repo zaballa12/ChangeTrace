@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AgenteDocumentacao.Domain.Enums;
@@ -25,6 +26,9 @@ public sealed class ClaudeCliProvider : IAIProvider
 
     // npm instala claude.cmd no Windows; nos demais o executavel e claude
     private static readonly string Executable = OperatingSystem.IsWindows() ? "claude.cmd" : "claude";
+
+    // sem BOM: o marcador no inicio do stdin chegaria como caractere estranho no prompt
+    private static readonly Encoding Utf8SemBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(10);
 
@@ -67,7 +71,12 @@ public sealed class ClaudeCliProvider : IAIProvider
             CreateNoWindow = true,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
-            RedirectStandardError = true
+            RedirectStandardError = true,
+            // sem isso o Windows usa a code page do console (850) e os acentos se perdem
+            // nos dois sentidos: o prompt chega embaralhado e a resposta volta como "S├│"
+            StandardInputEncoding = Utf8SemBom,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
         };
 
         startInfo.ArgumentList.Add("-p");

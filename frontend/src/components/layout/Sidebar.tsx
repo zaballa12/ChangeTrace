@@ -22,7 +22,7 @@ const mainItems: MenuItem[] = [
 ]
 
 const settingsItems: MenuItem[] = [
-  { label: 'Repositorios', to: '/configuracoes/repositorios', icon: FolderGit2 },
+  { label: 'Repositórios', to: '/configuracoes/repositorios', icon: FolderGit2 },
 ]
 
 const itemClasses =
