@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AgenteDocumentacao.Data;
+using ChangeTrace.Api.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgenteDocumentacao.Api.Filters;
+namespace ChangeTrace.Api.Api.Filters;
 
 /// <summary>
 /// Valida o header X-Hub-Signature-256 do GitHub.

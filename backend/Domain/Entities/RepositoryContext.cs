@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Domain.Entities;
+namespace ChangeTrace.Api.Domain.Entities;
 
 /// <summary>
 /// O que a IA sabe do repositorio antes de analisar um commit: resumo do sistema,

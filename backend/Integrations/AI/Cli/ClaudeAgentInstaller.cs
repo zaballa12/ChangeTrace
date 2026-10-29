@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Integrations.AI.Cli;
+namespace ChangeTrace.Api.Integrations.AI.Cli;
 
 /// <summary>
 /// Grava subagents em ~/.claude/agents, onde o Claude Code os le.

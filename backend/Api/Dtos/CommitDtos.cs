@@ -1,6 +1,6 @@
-﻿using AgenteDocumentacao.Domain.Enums;
+﻿using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Api.Dtos;
+namespace ChangeTrace.Api.Api.Dtos;
 
 /// <summary>Commit na listagem: o suficiente pra montar a linha da tabela.</summary>
 public sealed record CommitListItemResponse(

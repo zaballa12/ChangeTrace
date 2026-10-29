@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Domain.Enums;
+namespace ChangeTrace.Api.Domain.Enums;
 
 public enum ChangeType
 {

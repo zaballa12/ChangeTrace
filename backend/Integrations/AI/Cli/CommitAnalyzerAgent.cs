@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace AgenteDocumentacao.Integrations.AI.Cli;
+namespace ChangeTrace.Api.Integrations.AI.Cli;
 
 /// <summary>
 /// Subagent de analise de commit, um por repositorio: instrucoes base + o contexto

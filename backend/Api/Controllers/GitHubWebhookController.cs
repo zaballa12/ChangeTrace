@@ -1,11 +1,11 @@
-using AgenteDocumentacao.Api.Filters;
-using AgenteDocumentacao.Data;
-using AgenteDocumentacao.Domain.Entities;
-using AgenteDocumentacao.Integrations.GitHub.Dtos;
+using ChangeTrace.Api.Api.Filters;
+using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgenteDocumentacao.Api.Controllers;
+namespace ChangeTrace.Api.Api.Controllers;
 
 [ApiController]
 [Route("api/github")]

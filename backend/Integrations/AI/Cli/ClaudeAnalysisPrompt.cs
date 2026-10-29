@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace AgenteDocumentacao.Integrations.AI.Cli;
+namespace ChangeTrace.Api.Integrations.AI.Cli;
 
 /// <summary>
 /// Monta o prompt de cada execucao: so o contexto variavel do commit.

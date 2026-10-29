@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text;
-using AgenteDocumentacao.Domain.Entities;
+using ChangeTrace.Api.Domain.Entities;
 
-namespace AgenteDocumentacao.Integrations.Git;
+namespace ChangeTrace.Api.Integrations.Git;
 
 public interface IGitWorkspace
 {

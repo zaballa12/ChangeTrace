@@ -1,6 +1,6 @@
-using AgenteDocumentacao.Domain.Enums;
+using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Integrations.AI;
+namespace ChangeTrace.Api.Integrations.AI;
 
 /// <summary>
 /// Analise de um commit. E o schema que os providers devem produzir e o que o

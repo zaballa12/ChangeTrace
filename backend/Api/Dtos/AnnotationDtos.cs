@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace AgenteDocumentacao.Api.Dtos;
+namespace ChangeTrace.Api.Api.Dtos;
 
 public sealed record CreateAnnotationRequest(
     [Required, MaxLength(4000)] string Content,

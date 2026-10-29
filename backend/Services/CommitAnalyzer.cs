@@ -1,13 +1,13 @@
-using AgenteDocumentacao.Data;
-using AgenteDocumentacao.Domain.Entities;
-using AgenteDocumentacao.Domain.Enums;
-using AgenteDocumentacao.Integrations.AI;
-using AgenteDocumentacao.Integrations.Git;
-using AgenteDocumentacao.Integrations.GitHub;
-using AgenteDocumentacao.Integrations.GitHub.Dtos;
+using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
+using ChangeTrace.Api.Integrations.AI;
+using ChangeTrace.Api.Integrations.Git;
+using ChangeTrace.Api.Integrations.GitHub;
+using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgenteDocumentacao.Services;
+namespace ChangeTrace.Api.Services;
 
 public interface ICommitAnalyzer
 {

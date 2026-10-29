@@ -1,8 +1,8 @@
-﻿using AgenteDocumentacao.Domain.Entities;
-using AgenteDocumentacao.Domain.Enums;
+﻿using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgenteDocumentacao.Data;
+namespace ChangeTrace.Api.Data;
 
 public class AppDbContext : DbContext
 {

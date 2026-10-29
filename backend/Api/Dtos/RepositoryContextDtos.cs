@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace AgenteDocumentacao.Api.Dtos;
+namespace ChangeTrace.Api.Api.Dtos;
 
 public sealed record RepositoryContextResponse(
     string? Summary,

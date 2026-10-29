@@ -1,6 +1,6 @@
-using AgenteDocumentacao.Domain.Enums;
+using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Integrations.AI.Cli;
+namespace ChangeTrace.Api.Integrations.AI.Cli;
 
 /// <summary>
 /// Analisa o commit executando o Claude Code CLI instalado na maquina.

@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Integrations.AI;
+namespace ChangeTrace.Api.Integrations.AI;
 
 /// <summary>
 /// Resultado do mapeamento inicial. E o schema que o repository-mapper produz

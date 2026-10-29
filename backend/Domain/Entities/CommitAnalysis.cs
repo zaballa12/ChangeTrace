@@ -1,6 +1,6 @@
-﻿using AgenteDocumentacao.Domain.Enums;
+﻿using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Domain.Entities;
+namespace ChangeTrace.Api.Domain.Entities;
 
 /// <summary>
 /// Resultado do enriquecimento do commit pela IA. Um por commit.

@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using AgenteDocumentacao.Domain.Entities;
-using AgenteDocumentacao.Integrations.GitHub.Dtos;
+using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Integrations.GitHub.Dtos;
 
-namespace AgenteDocumentacao.Integrations.GitHub;
+namespace ChangeTrace.Api.Integrations.GitHub;
 
 public interface IGitHubClient
 {

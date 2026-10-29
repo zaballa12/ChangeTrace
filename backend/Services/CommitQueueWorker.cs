@@ -1,9 +1,9 @@
-using AgenteDocumentacao.Data;
-using AgenteDocumentacao.Domain.Entities;
-using AgenteDocumentacao.Domain.Enums;
+using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgenteDocumentacao.Services;
+namespace ChangeTrace.Api.Services;
 
 /// <summary>
 /// Varre a fila de commits Pending, controla o status e manda cada um pro CommitAnalyzer.

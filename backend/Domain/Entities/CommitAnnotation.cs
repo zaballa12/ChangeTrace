@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Domain.Entities;
+namespace ChangeTrace.Api.Domain.Entities;
 
 /// <summary>
 /// Anotacao manual feita por uma pessoa sobre o commit.

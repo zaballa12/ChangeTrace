@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Integrations.AI.Cli;
+namespace ChangeTrace.Api.Integrations.AI.Cli;
 
 /// <summary>
 /// Subagent do mapeamento inicial. Texto fixo, igual pra qualquer repositorio:

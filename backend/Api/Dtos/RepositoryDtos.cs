@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using AgenteDocumentacao.Domain.Enums;
+using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Api.Dtos;
+namespace ChangeTrace.Api.Api.Dtos;
 
 public sealed record RepositoryResponse(
     int Id,

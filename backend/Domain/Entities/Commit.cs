@@ -1,6 +1,6 @@
-using AgenteDocumentacao.Domain.Enums;
+using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Domain.Entities;
+namespace ChangeTrace.Api.Domain.Entities;
 
 /// <summary>
 /// Um commit do repositorio. Alem de controlar o processamento pelo Status,

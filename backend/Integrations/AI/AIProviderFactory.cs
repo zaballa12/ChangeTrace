@@ -1,6 +1,6 @@
-﻿using AgenteDocumentacao.Domain.Enums;
+﻿using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Integrations.AI;
+namespace ChangeTrace.Api.Integrations.AI;
 
 public interface IAIProviderFactory
 {

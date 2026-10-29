@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AgenteDocumentacao.Integrations.GitHub.Dtos;
+namespace ChangeTrace.Api.Integrations.GitHub.Dtos;
 
 /// <summary>
 /// Corpo do webhook de push do GitHub. Só os campos que usamos.

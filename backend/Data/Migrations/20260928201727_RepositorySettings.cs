@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace AgenteDocumentacao.Data.Migrations
+namespace ChangeTrace.Api.Data.Migrations
 {
     /// <inheritdoc />
     public partial class RepositorySettings : Migration

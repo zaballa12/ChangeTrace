@@ -1,6 +1,6 @@
-﻿using AgenteDocumentacao.Domain.Enums;
+﻿using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Domain.Entities;
+namespace ChangeTrace.Api.Domain.Entities;
 
 /// <summary>
 /// Configuracao de funcionamento de um repositorio. Relacao 1:1 com Repository:

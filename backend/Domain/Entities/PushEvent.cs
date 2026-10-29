@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Domain.Entities;
+namespace ChangeTrace.Api.Domain.Entities;
 
 public class PushEvent
 {

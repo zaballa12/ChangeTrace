@@ -1,11 +1,11 @@
-﻿using AgenteDocumentacao.Api.Dtos;
-using AgenteDocumentacao.Data;
-using AgenteDocumentacao.Domain.Entities;
-using AgenteDocumentacao.Domain.Enums;
+﻿using ChangeTrace.Api.Api.Dtos;
+using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgenteDocumentacao.Api.Controllers;
+namespace ChangeTrace.Api.Api.Controllers;
 
 /// <summary>
 /// Consultas agregadas do dashboard. Todas aceitam o mesmo recorte

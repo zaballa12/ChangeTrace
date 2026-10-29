@@ -1,13 +1,13 @@
-﻿using AgenteDocumentacao.Api.Dtos;
-using AgenteDocumentacao.Data;
-using AgenteDocumentacao.Domain.Entities;
-using AgenteDocumentacao.Domain.Enums;
-using AgenteDocumentacao.Integrations.GitHub;
-using AgenteDocumentacao.Services;
+﻿using ChangeTrace.Api.Api.Dtos;
+using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
+using ChangeTrace.Api.Integrations.GitHub;
+using ChangeTrace.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgenteDocumentacao.Api.Controllers;
+namespace ChangeTrace.Api.Api.Controllers;
 
 [ApiController]
 [Route("api/repositories")]

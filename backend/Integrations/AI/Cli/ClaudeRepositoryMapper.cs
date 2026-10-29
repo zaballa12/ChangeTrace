@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Integrations.AI.Cli;
+namespace ChangeTrace.Api.Integrations.AI.Cli;
 
 /// <summary>
 /// Mapeamento inicial pelo Claude Code CLI: o subagent repository-mapper explora

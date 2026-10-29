@@ -1,6 +1,6 @@
-using AgenteDocumentacao.Domain.Enums;
+using ChangeTrace.Api.Domain.Enums;
 
-namespace AgenteDocumentacao.Api.Dtos;
+namespace ChangeTrace.Api.Api.Dtos;
 
 /// <summary>Numeros gerais do periodo.</summary>
 public sealed record DashboardSummaryResponse(

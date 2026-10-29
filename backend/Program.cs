@@ -1,9 +1,9 @@
-﻿using AgenteDocumentacao.Data;
-using AgenteDocumentacao.Integrations.AI;
-using AgenteDocumentacao.Integrations.AI.Cli;
-using AgenteDocumentacao.Integrations.Git;
-using AgenteDocumentacao.Integrations.GitHub;
-using AgenteDocumentacao.Services;
+﻿using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Integrations.AI;
+using ChangeTrace.Api.Integrations.AI.Cli;
+using ChangeTrace.Api.Integrations.Git;
+using ChangeTrace.Api.Integrations.GitHub;
+using ChangeTrace.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using Scalar.AspNetCore;

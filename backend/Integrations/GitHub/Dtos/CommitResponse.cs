@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AgenteDocumentacao.Integrations.GitHub.Dtos;
+namespace ChangeTrace.Api.Integrations.GitHub.Dtos;
 
 /// <summary>
 /// Resposta de GET /repos/{owner}/{repo}/commits/{sha}. So os campos que usamos.

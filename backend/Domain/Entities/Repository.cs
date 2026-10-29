@@ -1,4 +1,4 @@
-﻿namespace AgenteDocumentacao.Domain.Entities;
+﻿namespace ChangeTrace.Api.Domain.Entities;
 
 /// <summary>
 /// Repositorio do GitHub acompanhado pelo ChangeTrace.

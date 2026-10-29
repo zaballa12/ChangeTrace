@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Domain.Enums;
+namespace ChangeTrace.Api.Domain.Enums;
 
 /// <summary>
 /// Motores de analise. Acrescentar valor no fim e seguro;

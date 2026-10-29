@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 
-namespace AgenteDocumentacao.Services;
+namespace ChangeTrace.Api.Services;
 
 /// <summary>
 /// Fila em memoria de repositorios a mapear. O cadastro e o botao "Mapear" da tela

@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Domain.Entities;
+namespace ChangeTrace.Api.Domain.Entities;
 
 /// <summary>Modulo oficial do repositorio, usado pra classificar os commits.</summary>
 public class RepositoryModule

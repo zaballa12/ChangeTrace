@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Domain.Entities;
+namespace ChangeTrace.Api.Domain.Entities;
 
 /// <summary>
 /// Arquivo alterado por um commit. Guarda so a estatistica; o patch nao e armazenado.

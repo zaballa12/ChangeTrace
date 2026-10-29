@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace AgenteDocumentacao.Data.Migrations
+namespace ChangeTrace.Api.Data.Migrations
 {
     /// <inheritdoc />
     public partial class RenomearAiProvider : Migration

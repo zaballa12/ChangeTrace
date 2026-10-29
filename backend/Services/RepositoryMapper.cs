@@ -1,7 +1,7 @@
-using AgenteDocumentacao.Domain.Entities;
-using AgenteDocumentacao.Integrations.AI.Cli;
+using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Integrations.AI.Cli;
 
-namespace AgenteDocumentacao.Services;
+namespace ChangeTrace.Api.Services;
 
 public interface IRepositoryMapper
 {

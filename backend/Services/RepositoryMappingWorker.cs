@@ -1,8 +1,8 @@
-using AgenteDocumentacao.Data;
-using AgenteDocumentacao.Integrations.Git;
+using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Integrations.Git;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgenteDocumentacao.Services;
+namespace ChangeTrace.Api.Services;
 
 /// <summary>
 /// Consome a RepositoryMappingQueue: posiciona o codigo na branch monitorada e roda o mapeamento.

@@ -1,4 +1,4 @@
-namespace AgenteDocumentacao.Integrations.AI;
+namespace ChangeTrace.Api.Integrations.AI;
 
 /// <summary>
 /// Tudo que um provider precisa pra analisar um commit.
