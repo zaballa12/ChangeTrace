@@ -1,6 +1,27 @@
-﻿using ChangeTrace.Api.Domain.Enums;
+using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 
 namespace ChangeTrace.Api.Api.Dtos;
+
+/// <summary>Filtros da listagem de commits. Vem da query string; todos opcionais.</summary>
+public sealed class ListCommitsRequest
+{
+    public int? RepositoryId { get; init; }
+    public DateTime? From { get; init; }
+    public DateTime? To { get; init; }
+
+    /// <summary>Parte do nome do autor.</summary>
+    public string? Author { get; init; }
+
+    public Criticality? Criticality { get; init; }
+    public ChangeType? ChangeType { get; init; }
+
+    /// <summary>Nome exato do modulo.</summary>
+    public string? Module { get; init; }
+
+    public int Page { get; init; } = 1;
+    public int PageSize { get; init; } = 20;
+}
 
 /// <summary>Commit na listagem: o suficiente pra montar a linha da tabela.</summary>
 public sealed record CommitListItemResponse(
@@ -67,4 +88,15 @@ public sealed record CommitAnnotationResponse(
     string Content,
     string? Author,
     DateTime CreatedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt)
+{
+    public static CommitAnnotationResponse From(CommitAnnotation annotation)
+    {
+        return new CommitAnnotationResponse(
+            annotation.Id,
+            annotation.Content,
+            annotation.Author,
+            annotation.CreatedAt,
+            annotation.UpdatedAt);
+    }
+}

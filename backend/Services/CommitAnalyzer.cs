@@ -45,7 +45,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         _logger.LogInformation("Processando commit {Sha}: {Message}",
             commit.CommitSha[..7], commit.Message);
 
-        if (commit.Repository is null)
+        if (commit.Repository == null)
         {
             throw new InvalidOperationException(
                 $"Commit {commit.CommitSha} sem Repository carregado.");
@@ -54,7 +54,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         var commitDetail = await _github.GetCommitAsync(
             commit.Repository, commit.CommitSha, cancellationToken);
 
-        if (commitDetail is null)
+        if (commitDetail == null)
         {
             _logger.LogWarning("Commit {Sha} nao encontrado no GitHub", commit.CommitSha[..7]);
             return;
@@ -62,7 +62,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
 
         await SaveCommitDataAsync(commit, commitDetail, cancellationToken);
 
-        if (commit.Repository.Settings is null)
+        if (commit.Repository.Settings == null)
         {
             throw new InvalidOperationException(
                 $"Repositorio {commit.Repository.FullName} sem RepositorySettings.");
@@ -132,7 +132,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         var previous = await _db.CommitAnalyses
             .FirstOrDefaultAsync(x => x.CommitId == commit.Id, cancellationToken);
 
-        if (previous is not null)
+        if (previous != null)
         {
             _db.CommitAnalyses.Remove(previous);
         }

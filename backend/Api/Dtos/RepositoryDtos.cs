@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
+using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
 
 namespace ChangeTrace.Api.Api.Dtos;
@@ -12,7 +13,36 @@ public sealed record RepositoryResponse(
     DateTime CreatedAt,
     /// <summary>Caminho do icone, ou nulo quando nao ha imagem enviada.</summary>
     string? IconUrl,
-    RepositorySettingsResponse? Settings);
+    RepositorySettingsResponse? Settings)
+{
+    public static RepositoryResponse From(Repository repository)
+    {
+        string? iconUrl = null;
+
+        if (repository.IconContent != null)
+        {
+            // a data no fim evita o navegador servir o icone antigo do cache
+            iconUrl = $"/api/repositories/{repository.Id}/icon?v={repository.IconUpdatedAt:yyyyMMddHHmmss}";
+        }
+
+        RepositorySettingsResponse? settings = null;
+
+        if (repository.Settings != null)
+        {
+            settings = RepositorySettingsResponse.From(repository.Settings);
+        }
+
+        return new RepositoryResponse(
+            repository.Id,
+            repository.GitHubRepositoryId,
+            repository.Owner,
+            repository.Name,
+            repository.FullName,
+            repository.CreatedAt,
+            iconUrl,
+            settings);
+    }
+}
 
 /// <summary>
 /// Token e webhook secret nao sao devolvidos; so a indicacao de que estao preenchidos.
@@ -24,7 +54,20 @@ public sealed record RepositorySettingsResponse(
     bool HasGitHubWebhookSecret,
     AiProvider AiProvider,
     string? AiModel,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt)
+{
+    public static RepositorySettingsResponse From(RepositorySettings settings)
+    {
+        return new RepositorySettingsResponse(
+            settings.Branch,
+            settings.IsActive,
+            settings.GitHubToken != null,
+            settings.GitHubWebhookSecret != null,
+            settings.AiProvider,
+            settings.AiModel,
+            settings.UpdatedAt);
+    }
+}
 
 /// <summary>
 /// Repository aceita "dono/nome" ou a URL do GitHub. Id e nome oficial vem da API do GitHub;
@@ -59,4 +102,10 @@ public sealed record UpdateRepositorySettingsRequest(
 /// </summary>
 public sealed record RepositorySecretsResponse(
     string? GitHubToken,
-    string? GitHubWebhookSecret);
+    string? GitHubWebhookSecret)
+{
+    public static RepositorySecretsResponse From(RepositorySettings settings)
+    {
+        return new RepositorySecretsResponse(settings.GitHubToken, settings.GitHubWebhookSecret);
+    }
+}

@@ -49,16 +49,13 @@ public class RepositoryMappingWorker : BackgroundService
 
         var repository = await db.Repositories
             .Include(x => x.Settings)
-            .Include(x => x.Context!).ThenInclude(x => x.Modules)
             .FirstOrDefaultAsync(x => x.Id == repositoryId, stoppingToken);
 
         // excluido depois de entrar na fila
-        if (repository?.Settings is null)
+        if (repository?.Settings == null)
             return;
 
         var codePath = await gitWorkspace.CheckoutAsync(repository, repository.Settings.Branch, stoppingToken);
         await mapper.MapAsync(repository, codePath, stoppingToken);
-
-        await db.SaveChangesAsync(stoppingToken);
     }
 }

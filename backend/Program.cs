@@ -1,4 +1,5 @@
-﻿using ChangeTrace.Api.Data;
+﻿using ChangeTrace.Api.Api.ErrorHandling;
+using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Integrations.AI;
 using ChangeTrace.Api.Integrations.AI.Cli;
 using ChangeTrace.Api.Integrations.Git;
@@ -19,6 +20,10 @@ builder.Services.AddControllers()
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+// excecoes dos services (regra violada, registro inexistente) viram 400/404
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>();
 builder.Services.AddScoped<IGitWorkspace, GitWorkspace>();
 
@@ -29,6 +34,13 @@ builder.Services.AddScoped<IAIProviderFactory, AIProviderFactory>();
 builder.Services.AddScoped<ICommitAnalyzer, CommitAnalyzer>();
 builder.Services.AddScoped<ClaudeRepositoryMapper>();
 builder.Services.AddScoped<IRepositoryMapper, RepositoryMapper>();
+// services das telas: regras e gravacoes; os controllers so cuidam de HTTP
+builder.Services.AddScoped<IRepositoryService, RepositoryService>();
+builder.Services.AddScoped<IRepositoryContextService, RepositoryContextService>();
+builder.Services.AddScoped<ICommitService, CommitService>();
+builder.Services.AddScoped<IAnnotationService, AnnotationService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IPushEventService, PushEventService>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();
 builder.Services.AddSingleton<RepositoryMappingQueue>();
@@ -38,7 +50,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
         // tabelas e colunas em snake_case (commit_analyses, commit_sha): no Postgres
         // dispensa aspas nas consultas, porque ele so preserva maiusculas entre aspas
-        .UseSnakeCaseNamingConvention());
+        .UseSnakeCaseNamingConvention()
+        // todo texto gravado sai sem espacos nas pontas, e texto em branco vira null
+        .AddInterceptors(new StringNormalizationInterceptor()));
 
 var app = builder.Build();
 
@@ -57,6 +71,8 @@ if (app.Environment.IsDevelopment())
     // documentacao da API em /scalar
     app.MapScalarApiReference(options => options.WithTitle("ChangeTrace API"));
 }
+
+app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 

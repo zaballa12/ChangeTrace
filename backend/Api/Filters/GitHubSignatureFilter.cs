@@ -1,10 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Api.Filters;
 
@@ -17,12 +16,12 @@ public sealed class GitHubSignatureFilter : IAsyncAuthorizationFilter
 {
     private const string SignatureHeader = "X-Hub-Signature-256";
 
-    private readonly AppDbContext _db;
+    private readonly IRepositoryService _repositoryService;
     private readonly ILogger<GitHubSignatureFilter> _logger;
 
-    public GitHubSignatureFilter(AppDbContext db, ILogger<GitHubSignatureFilter> logger)
+    public GitHubSignatureFilter(IRepositoryService repositoryService, ILogger<GitHubSignatureFilter> logger)
     {
-        _db = db;
+        _repositoryService = repositoryService;
         _logger = logger;
     }
 
@@ -47,17 +46,14 @@ public sealed class GitHubSignatureFilter : IAsyncAuthorizationFilter
         var body = buffer.ToArray();
 
         var gitHubRepositoryId = ReadRepositoryId(body);
-        if (gitHubRepositoryId is null)
+        if (gitHubRepositoryId == null)
         {
             _logger.LogWarning("Payload sem repository.id");
             context.Result = new BadRequestResult();
             return;
         }
 
-        var secret = await _db.RepositorySettings
-            .Where(x => x.Repository!.GitHubRepositoryId == gitHubRepositoryId)
-            .Select(x => x.GitHubWebhookSecret)
-            .FirstOrDefaultAsync(cancellationToken);
+        var secret = await _repositoryService.GetWebhookSecretAsync(gitHubRepositoryId.Value, cancellationToken);
 
         if (string.IsNullOrEmpty(secret))
         {

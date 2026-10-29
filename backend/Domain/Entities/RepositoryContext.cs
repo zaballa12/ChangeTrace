@@ -4,6 +4,7 @@ namespace ChangeTrace.Api.Domain.Entities;
 /// O que a IA sabe do repositorio antes de analisar um commit: resumo do sistema,
 /// modulos oficiais e instrucoes do usuario. Relacao 1:1 com Repository.
 /// O mapeamento preenche ao cadastrar o repositorio; depois o usuario edita pela tela.
+/// Toda gravacao passa pelo RepositoryContextService, que guarda as regras.
 /// </summary>
 public class RepositoryContext
 {

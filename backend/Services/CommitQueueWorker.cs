@@ -62,7 +62,7 @@ public class CommitQueueWorker : BackgroundService
             .OrderBy(x => x.CreatedAt)
             .FirstOrDefaultAsync(stoppingToken);
 
-        if (commit is null)
+        if (commit == null)
             return false;
 
         commit.Status = CommitStatus.Processing;

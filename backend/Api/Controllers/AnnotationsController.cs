@@ -1,98 +1,51 @@
 using ChangeTrace.Api.Api.Dtos;
-using ChangeTrace.Api.Data;
-using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Api.Controllers;
 
+/// <summary>Anotacoes nos commits. So HTTP: as regras ficam no AnnotationService.</summary>
 [ApiController]
 [Route("api")]
 public class AnnotationsController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly IAnnotationService _annotationService;
 
-    public AnnotationsController(AppDbContext db)
+    public AnnotationsController(IAnnotationService annotationService)
     {
-        _db = db;
+        _annotationService = annotationService;
     }
 
     [HttpGet("commits/{commitId:int}/annotations")]
     public async Task<ActionResult<IReadOnlyList<CommitAnnotationResponse>>> List(
         int commitId, CancellationToken cancellationToken)
     {
-        var commitExiste = await _db.Commits.AnyAsync(x => x.Id == commitId, cancellationToken);
+        var annotations = await _annotationService.ListAsync(commitId, cancellationToken);
 
-        if (!commitExiste)
-            return NotFound();
-
-        return await _db.CommitAnnotations
-            .AsNoTracking()
-            .Where(x => x.CommitId == commitId)
-            .OrderByDescending(x => x.CreatedAt)
-            .Select(x => new CommitAnnotationResponse(
-                x.Id, x.Content, x.Author, x.CreatedAt, x.UpdatedAt))
-            .ToListAsync(cancellationToken);
+        return Ok(annotations);
     }
 
     [HttpPost("commits/{commitId:int}/annotations")]
     public async Task<ActionResult<CommitAnnotationResponse>> Create(
         int commitId, CreateAnnotationRequest request, CancellationToken cancellationToken)
     {
-        var commitExiste = await _db.Commits.AnyAsync(x => x.Id == commitId, cancellationToken);
+        var annotation = await _annotationService.CreateAsync(commitId, request, cancellationToken);
 
-        if (!commitExiste)
-            return NotFound();
-
-        var annotation = new CommitAnnotation
-        {
-            CommitId = commitId,
-            Content = request.Content,
-            Author = request.Author,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        _db.CommitAnnotations.Add(annotation);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return CreatedAtAction(
-            nameof(List), new { commitId }, ToResponse(annotation));
+        return CreatedAtAction(nameof(List), new { commitId }, annotation);
     }
 
     [HttpPut("annotations/{id:int}")]
     public async Task<ActionResult<CommitAnnotationResponse>> Update(
         int id, UpdateAnnotationRequest request, CancellationToken cancellationToken)
     {
-        var annotation = await _db.CommitAnnotations
-            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-
-        if (annotation is null)
-            return NotFound();
-
-        annotation.Content = request.Content;
-        annotation.UpdatedAt = DateTime.UtcNow;
-
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return ToResponse(annotation);
+        return await _annotationService.UpdateAsync(id, request, cancellationToken);
     }
 
     [HttpDelete("annotations/{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var annotation = await _db.CommitAnnotations
-            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-
-        if (annotation is null)
-            return NotFound();
-
-        _db.CommitAnnotations.Remove(annotation);
-        await _db.SaveChangesAsync(cancellationToken);
+        await _annotationService.DeleteAsync(id, cancellationToken);
 
         return NoContent();
     }
-
-    private static CommitAnnotationResponse ToResponse(CommitAnnotation annotation) =>
-        new(annotation.Id, annotation.Content, annotation.Author,
-            annotation.CreatedAt, annotation.UpdatedAt);
 }

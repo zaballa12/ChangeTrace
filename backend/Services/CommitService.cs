@@ -1,0 +1,158 @@
+using ChangeTrace.Api.Api.Dtos;
+using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
+
+namespace ChangeTrace.Api.Services;
+
+public interface ICommitService
+{
+    /// <summary>Commits do mais recente pro mais antigo, com filtros opcionais.</summary>
+    Task<PagedResult<CommitListItemResponse>> ListAsync(
+        ListCommitsRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Commit com arquivos alterados, analise e anotacoes.</summary>
+    Task<CommitDetailResponse> GetAsync(int id, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Consultas de commits. Aqui a resposta e montada dentro da propria consulta (Select),
+/// e nao com From depois: o banco devolve so as colunas usadas, sem carregar
+/// entidades inteiras (o repositorio, por exemplo, traz o icone junto).
+/// </summary>
+public sealed class CommitService : ICommitService
+{
+    private const int MaxPageSize = 100;
+
+    private readonly AppDbContext _db;
+
+    public CommitService(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<PagedResult<CommitListItemResponse>> ListAsync(
+        ListCommitsRequest request, CancellationToken cancellationToken)
+    {
+        var page = Math.Max(request.Page, 1);
+        var pageSize = Math.Clamp(request.PageSize, 1, MaxPageSize);
+
+        var query = _db.Commits.AsNoTracking();
+
+        if (request.RepositoryId != null)
+        {
+            query = query.Where(x => x.RepositoryId == request.RepositoryId);
+        }
+
+        if (request.From != null)
+        {
+            query = query.Where(x => x.CommitTimestamp >= request.From);
+        }
+
+        if (request.To != null)
+        {
+            query = query.Where(x => x.CommitTimestamp <= request.To);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Author))
+        {
+            query = query.Where(x => x.AuthorName != null && x.AuthorName.Contains(request.Author));
+        }
+
+        if (request.Criticality != null)
+        {
+            query = query.Where(x => x.Analysis!.Criticality == request.Criticality);
+        }
+
+        if (request.ChangeType != null)
+        {
+            query = query.Where(x => x.Analysis!.ChangeType == request.ChangeType);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Module))
+        {
+            query = query.Where(x => x.Analysis!.Modules.Any(m => m.ModuleName == request.Module));
+        }
+
+        var totalItems = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderByDescending(x => x.CommitTimestamp)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(x => new CommitListItemResponse(
+                x.Id,
+                x.CommitSha,
+                x.Message,
+                x.AuthorName,
+                x.CommitTimestamp,
+                x.Additions,
+                x.Deletions,
+                x.ChangedFilesCount,
+                x.Status,
+                x.Repository!.FullName,
+                x.Analysis != null ? x.Analysis.ChangeType : null,
+                x.Analysis != null ? x.Analysis.Criticality : null,
+                x.Analysis != null ? x.Analysis.IsBreakingChange : null,
+                x.Analysis != null ? x.Analysis.Summary : null))
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<CommitListItemResponse>(items, page, pageSize, totalItems);
+    }
+
+    public async Task<CommitDetailResponse> GetAsync(int id, CancellationToken cancellationToken)
+    {
+        var commit = await _db.Commits
+            .AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => new CommitDetailResponse(
+                x.Id,
+                x.CommitSha,
+                x.Message,
+                x.AuthorName,
+                x.AuthorEmail,
+                x.CommitTimestamp,
+                x.CommitUrl,
+                x.Additions,
+                x.Deletions,
+                x.ChangedFilesCount,
+                x.Status,
+                x.CreatedAt,
+                x.StartedAt,
+                x.ProcessedAt,
+                x.ErrorMessage,
+                x.Repository!.FullName,
+                x.Files
+                    .OrderBy(f => f.FileName)
+                    .Select(f => new CommitFileResponse(
+                        f.FileName, f.Status, f.Additions, f.Deletions, f.Changes, f.PreviousFileName))
+                    .ToList(),
+                x.Analysis == null
+                    ? null
+                    : new CommitAnalysisResponse(
+                        x.Analysis.Summary,
+                        x.Analysis.ChangeType,
+                        x.Analysis.Criticality,
+                        x.Analysis.FunctionalImpact,
+                        x.Analysis.TechnicalImpact,
+                        x.Analysis.IsBreakingChange,
+                        x.Analysis.Confidence,
+                        x.Analysis.Provider,
+                        x.Analysis.Model,
+                        x.Analysis.AnalyzedAt,
+                        x.Analysis.Modules.Select(m => m.ModuleName).ToList()),
+                x.Annotations
+                    .OrderByDescending(a => a.CreatedAt)
+                    .Select(a => new CommitAnnotationResponse(
+                        a.Id, a.Content, a.Author, a.CreatedAt, a.UpdatedAt))
+                    .ToList()))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (commit == null)
+        {
+            throw new NotFoundException($"Commit {id} não encontrado.");
+        }
+
+        return commit;
+    }
+}
