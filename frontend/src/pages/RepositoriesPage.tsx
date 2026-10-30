@@ -16,11 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
 
 /** Lista de repositorios. Cadastro e edicao abrem em tela propria (RepositoryFormPage). */
 export function RepositoriesPage() {
   const navigate = useNavigate()
+  const confirmar = useConfirm()
 
   // a lista vem do contexto: criar ou editar atualiza o cabecalho junto
   const {
@@ -37,7 +39,16 @@ export function RepositoriesPage() {
   }
 
   async function excluir(repositorio: Repository) {
-    if (!confirm(`Excluir ${repositorio.fullName}? Os commits e análises vão junto.`)) return
+    const confirmado = await confirmar({
+      title: `Excluir ${repositorio.fullName}?`,
+      description: 'Os commits, as análises e o contexto da IA deste repositório são apagados junto.',
+      confirmLabel: 'Excluir',
+      destructive: true,
+    })
+
+    if (!confirmado) {
+      return
+    }
 
     try {
       await deleteRepository(repositorio.id)

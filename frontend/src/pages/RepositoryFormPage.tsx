@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { History, Save, Trash2, Upload } from "lucide-react";
-import { toast } from "sonner";
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { History, Save, Trash2, Upload } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   createRepository,
   deleteRepositoryIcon,
@@ -9,90 +9,82 @@ import {
   importRepositoryHistory,
   updateRepositorySettings,
   uploadRepositoryIcon,
-} from "@/api/repositories";
-import { aiProviders, exigeToken } from "@/api/types";
-import type { AiProvider, Repository } from "@/api/types";
-import { FieldHint } from "@/components/FieldHint";
-import { RepositoryIcon } from "@/components/RepositoryIcon";
-import { SecretInput } from "@/components/SecretInput";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/api/repositories'
+import { aiProviders, exigeToken } from '@/api/types'
+import type { AiProvider, Repository } from '@/api/types'
+import { FieldHint } from '@/components/FieldHint'
+import { RepositoryIcon } from '@/components/RepositoryIcon'
+import { SecretInput } from '@/components/SecretInput'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useCurrentRepository } from "@/context/current-repository";
+} from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useConfirm } from '@/context/confirm'
+import { useCurrentRepository } from '@/context/current-repository'
 
-const LISTA = "/configuracoes/repositorios";
+const LISTA = '/configuracoes/repositorios'
 
 const hints = {
   repository:
-    "Cole a URL do repositório no GitHub ou escreva no formato dono/nome, como zaballa12/ChangeTrace. O ChangeTrace confere no GitHub se ele existe e se o token tem acesso.",
+    'Cole a URL do repositório no GitHub ou escreva no formato dono/nome, como zaballa12/ChangeTrace. O ChangeTrace confere no GitHub se ele existe e se o token tem acesso.',
   branch:
-    "Só os pushes nessa branch entram na análise. Pushes em outras branches chegam e são ignorados. Em branco, usa a branch padrão do repositório.",
-  active:
-    "Repositório inativo tem os pushes ignorados: nada entra na fila de análise.",
+    'Só os pushes nessa branch entram na análise. Pushes em outras branches chegam e são ignorados. Em branco, usa a branch padrão do repositório.',
+  active: 'Repositório inativo tem os pushes ignorados: nada entra na fila de análise.',
   gitHubToken:
-    "Personal Access Token usado para ler os commits pela API do GitHub e clonar o repositório. Obrigatório com provider de CLI. Crie em GitHub > Settings > Developer settings > Personal access tokens, só com permissão de leitura do conteúdo (Contents: Read).",
+    'Personal Access Token usado para ler os commits pela API do GitHub e clonar o repositório. Obrigatório com provider de CLI. Crie em GitHub > Settings > Developer settings > Personal access tokens, só com permissão de leitura do conteúdo (Contents: Read).',
   gitHubWebhookSecret:
-    "Senha combinada entre o GitHub e o ChangeTrace. O GitHub assina cada envio com ela e o ChangeTrace confere a assinatura, recusando o que não bater. Use o mesmo valor cadastrado no webhook, em Settings > Webhooks do repositório no GitHub.",
+    'Senha combinada entre o GitHub e o ChangeTrace. O GitHub assina cada envio com ela e o ChangeTrace confere a assinatura, recusando o que não bater. Use o mesmo valor cadastrado no webhook, em Settings > Webhooks do repositório no GitHub.',
   aiProvider:
-    "Qual IA analisa os commits. Os de CLI rodam nesta máquina e exploram o código do repositório, que o ChangeTrace clona sozinho com o token; os de API recebem só o diff, pela internet.",
-  icon: "Imagem que identifica o repositório no cabeçalho e nas listagens.",
-};
+    'Qual IA analisa os commits. Os de CLI rodam nesta máquina e exploram o código do repositório, que o ChangeTrace clona sozinho com o token; os de API recebem só o diff, pela internet.',
+  icon: 'Imagem que identifica o repositório no cabeçalho e nas listagens.',
+}
 
 /** /configuracoes/repositorios/novo */
 export function NewRepositoryPage() {
-  const navigate = useNavigate();
-  const { reload } = useCurrentRepository();
+  const navigate = useNavigate()
+  const { reload } = useCurrentRepository()
 
   return (
     <FormNovoRepositorio
       onCancelar={() => navigate(LISTA)}
       onSalvo={async (repositorio) => {
         // recarrega antes de navegar: a tela de edicao acha o repositorio na lista do contexto
-        await reload();
-        toast.success("Repositório criado.");
-        navigate(`${LISTA}/${repositorio.id}`);
+        await reload()
+        toast.success('Repositório criado.')
+        navigate(`${LISTA}/${repositorio.id}`)
       }}
     />
-  );
+  )
 }
 
 /** /configuracoes/repositorios/:id */
 export function EditRepositoryPage() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const { repositories, loading, reload } = useCurrentRepository();
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { repositories, loading, reload } = useCurrentRepository()
 
   if (loading) {
-    return <Skeleton className="h-96 w-full max-w-4xl rounded-xl" />;
+    return <Skeleton className="h-96 w-full max-w-4xl rounded-xl" />
   }
 
   // derivado da lista do contexto: depois de um reload ja vem com o icone atualizado
-  const repositorio = repositories.find((x) => x.id === Number(id));
+  const repositorio = repositories.find((x) => x.id === Number(id))
 
   if (!repositorio) {
     return (
       <div className="space-y-2">
         <VoltarParaLista />
-        <p className="text-sm text-muted-foreground">
-          Repositório não encontrado.
-        </p>
+        <p className="text-sm text-muted-foreground">Repositório não encontrado.</p>
       </div>
-    );
+    )
   }
 
   return (
@@ -103,12 +95,12 @@ export function EditRepositoryPage() {
       onCancelar={() => navigate(LISTA)}
       // salvar mantem a tela aberta: so recarrega a lista e avisa
       onSalvo={() => {
-        void reload();
-        toast.success("Configurações salvas.");
+        void reload()
+        toast.success('Configurações salvas.')
       }}
       onIconeAlterado={() => void reload()}
     />
-  );
+  )
 }
 
 /** Link de volta pra lista, igual ao do detalhe do commit. */
@@ -120,23 +112,18 @@ function VoltarParaLista() {
     >
       &larr; Repositórios
     </Link>
-  );
+  )
 }
 
 type CabecalhoProps = {
-  titulo: React.ReactNode;
-  salvando: boolean;
-  rotuloCancelar: string;
-  onCancelar: () => void;
-};
+  titulo: React.ReactNode
+  salvando: boolean
+  rotuloCancelar: string
+  onCancelar: () => void
+}
 
 /** Topo das duas telas: voltar, titulo e os botoes. O Salvar envia o formulario da tela. */
-function Cabecalho({
-  titulo,
-  salvando,
-  rotuloCancelar,
-  onCancelar,
-}: CabecalhoProps) {
+function Cabecalho({ titulo, salvando, rotuloCancelar, onCancelar }: CabecalhoProps) {
   return (
     <div className="space-y-2">
       <VoltarParaLista />
@@ -150,19 +137,19 @@ function Cabecalho({
           </Button>
           <Button type="submit" disabled={salvando}>
             <Save />
-            {salvando ? "Salvando..." : "Salvar"}
+            {salvando ? 'Salvando...' : 'Salvar'}
           </Button>
         </div>
       </div>
     </div>
-  );
+  )
 }
 
 type SecaoProps = {
-  titulo: string;
-  descricao: string;
-  children: React.ReactNode;
-};
+  titulo: string
+  descricao: string
+  children: React.ReactNode
+}
 
 /** Bloco da tela: titulo, uma frase sobre o assunto e os campos em duas colunas. */
 function Secao({ titulo, descricao, children }: SecaoProps) {
@@ -176,29 +163,29 @@ function Secao({ titulo, descricao, children }: SecaoProps) {
         <div className="grid gap-5 sm:grid-cols-2">{children}</div>
       </CardContent>
     </Card>
-  );
+  )
 }
 
 type FormNovoProps = {
-  onCancelar: () => void;
-  onSalvo: (repositorio: Repository) => void | Promise<void>;
-};
+  onCancelar: () => void
+  onSalvo: (repositorio: Repository) => void | Promise<void>
+}
 
 function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
-  const [repository, setRepository] = useState("");
-  const [branch, setBranch] = useState("");
-  const [gitHubToken, setGitHubToken] = useState("");
-  const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState("");
-  const [aiProvider, setAiProvider] = useState<AiProvider>("ClaudeCli");
-  const [erro, setErro] = useState<string | null>(null);
-  const [salvando, setSalvando] = useState(false);
+  const [repository, setRepository] = useState('')
+  const [branch, setBranch] = useState('')
+  const [gitHubToken, setGitHubToken] = useState('')
+  const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState('')
+  const [aiProvider, setAiProvider] = useState<AiProvider>('ClaudeCli')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
 
   async function salvar(evento: React.FormEvent) {
     // sem isso o navegador recarrega a pagina ao enviar o formulario
-    evento.preventDefault();
+    evento.preventDefault()
 
-    setSalvando(true);
-    setErro(null);
+    setSalvando(true)
+    setErro(null)
 
     try {
       const criado = await createRepository({
@@ -207,23 +194,19 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
         gitHubToken: gitHubToken || undefined,
         gitHubWebhookSecret: gitHubWebhookSecret || undefined,
         aiProvider,
-      });
-      await onSalvo(criado);
+      })
+      await onSalvo(criado)
     } catch (e) {
-      setErro((e as Error).message);
+      setErro((e as Error).message)
     } finally {
-      setSalvando(false);
+      setSalvando(false)
     }
   }
 
   return (
     <form className="max-w-4xl space-y-5" onSubmit={(e) => void salvar(e)}>
       <Cabecalho
-        titulo={
-          <h2 className="text-xl font-semibold tracking-tight">
-            Novo repositório
-          </h2>
-        }
+        titulo={<h2 className="text-xl font-semibold tracking-tight">Novo repositório</h2>}
         salvando={salvando}
         rotuloCancelar="Cancelar"
         onCancelar={onCancelar}
@@ -260,11 +243,7 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
           />
         </div>
 
-        <SeletorProvider
-          id="provider"
-          value={aiProvider}
-          onChange={setAiProvider}
-        />
+        <SeletorProvider id="provider" value={aiProvider} onChange={setAiProvider} />
       </Secao>
 
       <Secao
@@ -287,74 +266,63 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
           <Label htmlFor="secret">
             Secret do webhook <FieldHint>{hints.gitHubWebhookSecret}</FieldHint>
           </Label>
-          <SecretInput
-            id="secret"
-            value={gitHubWebhookSecret}
-            onChange={setGitHubWebhookSecret}
-          />
+          <SecretInput id="secret" value={gitHubWebhookSecret} onChange={setGitHubWebhookSecret} />
         </div>
       </Secao>
     </form>
-  );
+  )
 }
 
 type FormEdicaoProps = {
-  repositorio: Repository;
-  onCancelar: () => void;
-  onSalvo: () => void;
-  onIconeAlterado: () => void;
-};
+  repositorio: Repository
+  onCancelar: () => void
+  onSalvo: () => void
+  onIconeAlterado: () => void
+}
 
-function FormEdicao({
-  repositorio,
-  onCancelar,
-  onSalvo,
-  onIconeAlterado,
-}: FormEdicaoProps) {
-  const settings = repositorio.settings;
+function FormEdicao({ repositorio, onCancelar, onSalvo, onIconeAlterado }: FormEdicaoProps) {
+  const settings = repositorio.settings
 
-  const [branch, setBranch] = useState(settings?.branch ?? "main");
-  const [isActive, setIsActive] = useState(settings?.isActive ?? true);
-  const [aiProvider, setAiProvider] = useState<AiProvider>(
-    settings?.aiProvider ?? "ClaudeCli",
-  );
-  const [gitHubToken, setGitHubToken] = useState("");
-  const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState("");
-  const [carregandoSegredos, setCarregandoSegredos] = useState(true);
+  const [branch, setBranch] = useState(settings?.branch ?? 'main')
+  const [isActive, setIsActive] = useState(settings?.isActive ?? true)
+  const [aiProvider, setAiProvider] = useState<AiProvider>(settings?.aiProvider ?? 'ClaudeCli')
+  const [gitHubToken, setGitHubToken] = useState('')
+  const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState('')
+  const [carregandoSegredos, setCarregandoSegredos] = useState(true)
   // so envia os segredos se eles foram carregados: senao, campo vazio apagaria o que esta salvo
-  const [segredosCarregados, setSegredosCarregados] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const [salvando, setSalvando] = useState(false);
+  const [segredosCarregados, setSegredosCarregados] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
 
   // os segredos nao vem na listagem: busca so quando a tela abre
   useEffect(() => {
     // so ignora a resposta se a tela fechou; cancelar gerava excecao no backend
-    let ignorar = false;
+    let ignorar = false
 
     getRepositorySecrets(repositorio.id)
       .then((secrets) => {
-        if (ignorar) return;
-        setGitHubToken(secrets.gitHubToken ?? "");
-        setGitHubWebhookSecret(secrets.gitHubWebhookSecret ?? "");
-        setSegredosCarregados(true);
+        if (ignorar) return
+        setGitHubToken(secrets.gitHubToken ?? '')
+        setGitHubWebhookSecret(secrets.gitHubWebhookSecret ?? '')
+        setSegredosCarregados(true)
       })
       .catch((e: Error) => {
-        if (!ignorar) setErro(e.message);
+        if (!ignorar) setErro(e.message)
       })
       .finally(() => {
-        if (!ignorar) setCarregandoSegredos(false);
-      });
+        if (!ignorar) setCarregandoSegredos(false)
+      })
 
     return () => {
-      ignorar = true;
-    };
-  }, [repositorio.id]);
+      ignorar = true
+    }
+  }, [repositorio.id])
 
   async function salvar(evento: React.FormEvent) {
-    evento.preventDefault();
+    evento.preventDefault()
 
-    setSalvando(true);
-    setErro(null);
+    setSalvando(true)
+    setErro(null)
 
     try {
       await updateRepositorySettings(repositorio.id, {
@@ -364,15 +332,13 @@ function FormEdicao({
         // o campo tem o valor real: o que estiver nele e o que fica (vazio limpa).
         // se a busca falhou, undefined faz a API manter o que ja esta gravado
         gitHubToken: segredosCarregados ? gitHubToken : undefined,
-        gitHubWebhookSecret: segredosCarregados
-          ? gitHubWebhookSecret
-          : undefined,
-      });
-      onSalvo();
+        gitHubWebhookSecret: segredosCarregados ? gitHubWebhookSecret : undefined,
+      })
+      onSalvo()
     } catch (e) {
-      setErro((e as Error).message);
+      setErro((e as Error).message)
     } finally {
-      setSalvando(false);
+      setSalvando(false)
     }
   }
 
@@ -382,9 +348,7 @@ function FormEdicao({
         titulo={
           <div className="flex items-center gap-3">
             <RepositoryIcon repository={repositorio} size="size-9" />
-            <h2 className="text-xl font-semibold tracking-tight">
-              {repositorio.fullName}
-            </h2>
+            <h2 className="text-xl font-semibold tracking-tight">{repositorio.fullName}</h2>
           </div>
         }
         salvando={salvando}
@@ -428,11 +392,7 @@ function FormEdicao({
           </label>
         </div>
 
-        <SeletorProvider
-          id="providerEdit"
-          value={aiProvider}
-          onChange={setAiProvider}
-        />
+        <SeletorProvider id="providerEdit" value={aiProvider} onChange={setAiProvider} />
       </Secao>
 
       <Secao
@@ -449,9 +409,7 @@ function FormEdicao({
             onChange={setGitHubToken}
             disabled={carregandoSegredos}
             required={exigeToken(aiProvider)}
-            placeholder={
-              carregandoSegredos ? "Carregando..." : "Não configurado"
-            }
+            placeholder={carregandoSegredos ? 'Carregando...' : 'Não configurado'}
           />
         </div>
 
@@ -464,63 +422,54 @@ function FormEdicao({
             value={gitHubWebhookSecret}
             onChange={setGitHubWebhookSecret}
             disabled={carregandoSegredos}
-            placeholder={
-              carregandoSegredos ? "Carregando..." : "Não configurado"
-            }
+            placeholder={carregandoSegredos ? 'Carregando...' : 'Não configurado'}
           />
         </div>
       </Secao>
 
-      <ImportarHistorico
-        repositorio={repositorio}
-        onImportado={onIconeAlterado}
-      />
+      <ImportarHistorico repositorio={repositorio} onImportado={onIconeAlterado} />
     </form>
-  );
+  )
 }
 
 type ImportarHistoricoProps = {
-  repositorio: Repository;
-  onImportado: () => void;
-};
+  repositorio: Repository
+  onImportado: () => void
+}
 
 /**
  * Importacao dos commits antigos pela API do GitHub. So pode ser feita uma vez:
  * depois de importado, o bloco so mostra o resultado.
  */
-function ImportarHistorico({
-  repositorio,
-  onImportado,
-}: ImportarHistoricoProps) {
-  const [meses, setMeses] = useState("3");
-  const [importando, setImportando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps) {
+  const confirmar = useConfirm()
+  const [meses, setMeses] = useState('3')
+  const [importando, setImportando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
 
   async function importar() {
-    if (
-      !confirm(
-        `Importar os commits dos últimos ${meses} meses? A importação só pode ser feita uma vez.`,
-      )
-    ) {
-      return;
+    const confirmado = await confirmar({
+      title: `Importar os commits dos últimos ${meses} meses?`,
+      description:
+        'Os commits entram na fila de análise. A importação só pode ser feita uma vez por repositório.',
+      confirmLabel: 'Importar',
+    })
+
+    if (!confirmado) {
+      return
     }
 
-    setImportando(true);
-    setErro(null);
+    setImportando(true)
+    setErro(null)
 
     try {
-      const atualizado = await importRepositoryHistory(
-        repositorio.id,
-        Number(meses),
-      );
-      toast.success(
-        `${atualizado.historyImportedCommits ?? 0} commit(s) na fila de análise.`,
-      );
-      onImportado();
+      const atualizado = await importRepositoryHistory(repositorio.id, Number(meses))
+      toast.success(`${atualizado.historyImportedCommits ?? 0} commit(s) na fila de análise.`)
+      onImportado()
     } catch (e) {
-      setErro((e as Error).message);
+      setErro((e as Error).message)
     } finally {
-      setImportando(false);
+      setImportando(false)
     }
   }
 
@@ -529,33 +478,25 @@ function ImportarHistorico({
       <CardHeader>
         <CardTitle className="text-base">Histórico de commits</CardTitle>
         <CardDescription>
-          Traz os commits antigos da branch monitorada pra fila de análise. Pode
-          ser feito uma vez por repositório.
+          Traz os commits antigos da branch monitorada pra fila de análise. Pode ser feito uma vez
+          por repositório.
         </CardDescription>
       </CardHeader>
 
       <CardContent>
         {repositorio.historyImportedAt ? (
           <p className="text-sm">
-            Importado em{" "}
-            {new Date(repositorio.historyImportedAt).toLocaleString("pt-BR")}:{" "}
-            <span className="font-medium">
-              {repositorio.historyImportedCommits} commit(s)
-            </span>{" "}
-            dos últimos {repositorio.historyImportMonths} meses.
+            Importado em {new Date(repositorio.historyImportedAt).toLocaleString('pt-BR')}:{' '}
+            <span className="font-medium">{repositorio.historyImportedCommits} commit(s)</span> dos
+            últimos {repositorio.historyImportMonths} meses.
           </p>
         ) : (
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-48 space-y-1.5">
               <Label htmlFor="periodoHistorico">Período</Label>
-              <Select
-                value={meses}
-                onValueChange={(v) => setMeses(v as string)}
-              >
+              <Select value={meses} onValueChange={(v) => setMeses(v as string)}>
                 <SelectTrigger id="periodoHistorico" className="w-full">
-                  <SelectValue>
-                    {(v: string) => `Últimos ${v} meses`}
-                  </SelectValue>
+                  <SelectValue>{(v: string) => `Últimos ${v} meses`}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="3">Últimos 3 meses</SelectItem>
@@ -571,7 +512,7 @@ function ImportarHistorico({
               onClick={() => void importar()}
             >
               <History />
-              {importando ? "Importando..." : "Importar histórico"}
+              {importando ? 'Importando...' : 'Importar histórico'}
             </Button>
           </div>
         )}
@@ -579,46 +520,46 @@ function ImportarHistorico({
         {erro && <p className="mt-3 text-sm text-destructive">{erro}</p>}
       </CardContent>
     </Card>
-  );
+  )
 }
 
 type CampoIconeProps = {
-  repositorio: Repository;
-  onAlterado: () => void;
-};
+  repositorio: Repository
+  onAlterado: () => void
+}
 
 /** Upload e remocao do icone. So aparece depois que o repositorio existe. */
 function CampoIcone({ repositorio, onAlterado }: CampoIconeProps) {
   // referencia ao input escondido, pra abrir a escolha de arquivo por um botao nosso
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
 
   async function enviar(evento: React.ChangeEvent<HTMLInputElement>) {
-    const file = evento.target.files?.[0];
-    if (!file) return;
+    const file = evento.target.files?.[0]
+    if (!file) return
 
-    setEnviando(true);
-    setErro(null);
+    setEnviando(true)
+    setErro(null)
 
     try {
-      await uploadRepositoryIcon(repositorio.id, file);
-      onAlterado();
+      await uploadRepositoryIcon(repositorio.id, file)
+      onAlterado()
     } catch (e) {
-      setErro((e as Error).message);
+      setErro((e as Error).message)
     } finally {
-      setEnviando(false);
+      setEnviando(false)
       // limpa o input: sem isso, escolher o mesmo arquivo de novo nao dispara nada
-      evento.target.value = "";
+      evento.target.value = ''
     }
   }
 
   async function remover() {
     try {
-      await deleteRepositoryIcon(repositorio.id);
-      onAlterado();
+      await deleteRepositoryIcon(repositorio.id)
+      onAlterado()
     } catch (e) {
-      setErro((e as Error).message);
+      setErro((e as Error).message)
     }
   }
 
@@ -653,11 +594,7 @@ function CampoIcone({ repositorio, onAlterado }: CampoIconeProps) {
               onClick={() => inputRef.current?.click()}
             >
               <Upload />
-              {enviando
-                ? "Enviando..."
-                : repositorio.iconUrl
-                  ? "Trocar imagem"
-                  : "Enviar imagem"}
+              {enviando ? 'Enviando...' : repositorio.iconUrl ? 'Trocar imagem' : 'Enviar imagem'}
             </Button>
 
             {repositorio.iconUrl && (
@@ -674,9 +611,7 @@ function CampoIcone({ repositorio, onAlterado }: CampoIconeProps) {
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            PNG, JPEG ou WebP, até 1 MB.
-          </p>
+          <p className="text-xs text-muted-foreground">PNG, JPEG ou WebP, até 1 MB.</p>
         </div>
 
         {/* o input nativo fica escondido; os botoes acima abrem ele */}
@@ -690,14 +625,14 @@ function CampoIcone({ repositorio, onAlterado }: CampoIconeProps) {
       </div>
       {erro && <p className="text-sm text-destructive">{erro}</p>}
     </div>
-  );
+  )
 }
 
 type SeletorProviderProps = {
-  id: string;
-  value: AiProvider;
-  onChange: (value: AiProvider) => void;
-};
+  id: string
+  value: AiProvider
+  onChange: (value: AiProvider) => void
+}
 
 /** Lista os providers do enum; os sem implementacao ficam marcados. */
 function SeletorProvider({ id, value, onChange }: SeletorProviderProps) {
@@ -711,9 +646,7 @@ function SeletorProvider({ id, value, onChange }: SeletorProviderProps) {
         <SelectTrigger id={id} className="w-full">
           {/* sem isso o Base UI mostra o valor cru ("GeminiApi") em vez do rotulo */}
           <SelectValue>
-            {(valor: AiProvider) =>
-              aiProviders.find((x) => x.value === valor)?.label ?? valor
-            }
+            {(valor: AiProvider) => aiProviders.find((x) => x.value === valor)?.label ?? valor}
           </SelectValue>
         </SelectTrigger>
 
@@ -721,13 +654,11 @@ function SeletorProvider({ id, value, onChange }: SeletorProviderProps) {
           {aiProviders.map((provider) => (
             <SelectItem key={provider.value} value={provider.value}>
               {provider.label}
-              {!provider.implementado && (
-                <span className="text-muted-foreground"> (em breve)</span>
-              )}
+              {!provider.implementado && <span className="text-muted-foreground"> (em breve)</span>}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
     </div>
-  );
+  )
 }

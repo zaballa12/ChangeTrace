@@ -27,6 +27,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
 
 /** Linha da grid de módulos. Pastas ficam em texto, separadas por vírgula, até salvar. */
@@ -51,6 +52,7 @@ export function RepositoryContextPage() {
 }
 
 function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number; fullName: string }) {
+  const confirmar = useConfirm()
   const [contexto, setContexto] = useState<RepositoryContext | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -136,14 +138,19 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
   async function mapear() {
     const temConteudo = contexto?.summary || contexto?.modules.length
 
-    if (
-      temConteudo &&
-      !confirm(
-        'Apagar o resumo e os módulos e mapear o repositório de novo? ' +
-          'As instruções adicionais são mantidas.',
-      )
-    ) {
-      return
+    // sem conteudo nao ha nada a perder: mapeia direto
+    if (temConteudo) {
+      const confirmado = await confirmar({
+        title: 'Mapear o repositório de novo?',
+        description:
+          'O resumo e os módulos atuais são apagados e a IA gera de novo. As instruções adicionais são mantidas.',
+        confirmLabel: 'Mapear de novo',
+        destructive: true,
+      })
+
+      if (!confirmado) {
+        return
+      }
     }
 
     try {
