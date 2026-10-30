@@ -1,5 +1,13 @@
-import { TriangleAlert } from 'lucide-react'
-import type { ChangeType, Criticality } from '@/api/types'
+import {
+  CircleCheck,
+  CircleSlash,
+  CircleX,
+  Clock,
+  Loader2,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
+import type { ChangeType, CommitStatus, Criticality } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { criticalityLabels } from '@/lib/commit-classification'
 import { cn } from '@/lib/utils'
@@ -74,5 +82,56 @@ export function ConfidenceIndicator({ value }: { value: number }) {
         <div className={cn('h-full rounded-full', color.bar)} style={{ width: `${percent}%` }} />
       </div>
     </div>
+  )
+}
+
+type StatusStyle = {
+  label: string
+  icon: LucideIcon
+  className: string
+  /** icone girando: o commit esta sendo analisado agora */
+  spin?: boolean
+}
+
+// cor solida como tipo e criticidade: o status precisa ser visto de longe
+const statusStyles: Record<CommitStatus, StatusStyle> = {
+  Pending: {
+    label: 'Na fila',
+    icon: Clock,
+    className: 'bg-slate-500 text-white',
+  },
+  Processing: {
+    label: 'Analisando',
+    icon: Loader2,
+    className: 'bg-violet-600 text-white',
+    spin: true,
+  },
+  Analyzed: {
+    label: 'Analisado',
+    icon: CircleCheck,
+    className: 'bg-emerald-600 text-white',
+  },
+  Skipped: {
+    label: 'Ignorado',
+    icon: CircleSlash,
+    className: 'bg-zinc-700 text-zinc-200',
+  },
+  Failed: {
+    label: 'Falhou',
+    icon: CircleX,
+    className: 'bg-red-600 text-white',
+  },
+}
+
+/** Situacao do commit na fila de analise, com icone e cor por estado. */
+export function CommitStatusBadge({ value, size = 'sm' }: { value: CommitStatus; size?: BadgeSize }) {
+  const style = statusStyles[value]
+  const Icon = style.icon
+
+  return (
+    <Badge className={cn('gap-1.5 border-transparent', style.className, sizeClasses[size])}>
+      <Icon className={cn(size === 'md' ? 'size-4' : 'size-3.5', style.spin && 'animate-spin')} />
+      {style.label}
+    </Badge>
   )
 }

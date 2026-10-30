@@ -5,6 +5,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* fonte um pouco maior que o padrao do Tailwind no sistema todo (xs 12->13, sm 14->15, base 16->17px).
+   Fora do "inline": assim as classes usam var(--text-sm), e a .tamanho-original consegue trocar o valor */
+@theme {
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1.0625rem;
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
@@ -132,7 +140,18 @@
   body {
     @apply bg-background text-foreground;
     }
+  /* o Tailwind v4 tirou a "maozinha" padrao dos botoes; volta pra todos que estao habilitados */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+    }
   html {
     @apply font-sans;
+    }
+  /* devolve os tamanhos padrao do Tailwind: usada em telas que ja tem texto grande, como o detalhe do commit */
+  .tamanho-original {
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
     }
 }

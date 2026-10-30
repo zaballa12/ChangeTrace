@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { getCommit } from '@/api/commits'
 import type { CommitDetail } from '@/api/types'
 import {
   BreakingChangeBadge,
   ChangeTypeBadge,
+  CommitStatusBadge,
   ConfidenceIndicator,
   CriticalityBadge,
 } from '@/components/CommitBadges'
+import { BackButton } from '@/components/BackButton'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -75,28 +77,29 @@ export function CommitDetailPage() {
   if (!commit) return <p className="text-sm text-muted-foreground">Commit não encontrado.</p>
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <Link
-          to="/commits"
-          className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          &larr; Commits
-        </Link>
+    <div className="tamanho-original space-y-5">
+      {/* voltar a esquerda; titulo e detalhes alinhados ao lado dele */}
+      <div className="flex items-start gap-3">
+        <BackButton to="/commits" label="Commits" />
 
-        <h2 className="text-2xl font-semibold tracking-tight">
-          {commit.message.split('\n')[0]}
-        </h2>
+        <div className="min-w-0 flex-1 space-y-2">
+          {/* status a direita do titulo: na linha de detalhes o badge ficava mais alto que o texto */}
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {commit.message.split('\n')[0]}
+            </h2>
+            <CommitStatusBadge value={commit.status} size="md" />
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span className="font-mono text-xs">{commit.commitSha.slice(0, 10)}</span>
-          <span>·</span>
-          <span>{commit.repositoryFullName}</span>
-          <span>·</span>
-          <span>{commit.authorName ?? 'autor desconhecido'}</span>
-          <span>·</span>
-          <span>{new Date(commit.commitTimestamp).toLocaleString('pt-BR')}</span>
-          <Badge variant="outline">{commit.status}</Badge>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span className="font-mono text-xs">{commit.commitSha.slice(0, 10)}</span>
+            <span>·</span>
+            <span>{commit.repositoryFullName}</span>
+            <span>·</span>
+            <span>{commit.authorName ?? 'autor desconhecido'}</span>
+            <span>·</span>
+            <span>{new Date(commit.commitTimestamp).toLocaleString('pt-BR')}</span>
+          </div>
         </div>
       </div>
 

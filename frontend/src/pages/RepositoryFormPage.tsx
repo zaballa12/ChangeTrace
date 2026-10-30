@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { History, Save, Trash2, Upload } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router'
+import { CircleCheck, History, Save, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   createRepository,
@@ -12,11 +12,19 @@ import {
 } from '@/api/repositories'
 import { aiProviders, exigeToken } from '@/api/types'
 import type { AiProvider, Repository } from '@/api/types'
+import { BackButton } from '@/components/BackButton'
 import { FieldHint } from '@/components/FieldHint'
 import { RepositoryIcon } from '@/components/RepositoryIcon'
 import { SecretInput } from '@/components/SecretInput'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -68,11 +76,10 @@ export function NewRepositoryPage() {
 /** /configuracoes/repositorios/:id */
 export function EditRepositoryPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const { repositories, loading, reload } = useCurrentRepository()
 
   if (loading) {
-    return <Skeleton className="h-96 w-full max-w-4xl rounded-xl" />
+    return <Skeleton className="h-96 w-full rounded-xl" />
   }
 
   // derivado da lista do contexto: depois de um reload ja vem com o icone atualizado
@@ -80,8 +87,8 @@ export function EditRepositoryPage() {
 
   if (!repositorio) {
     return (
-      <div className="space-y-2">
-        <VoltarParaLista />
+      <div className="flex items-center gap-3">
+        <BackButton to={LISTA} label="Repositórios" />
         <p className="text-sm text-muted-foreground">Repositório não encontrado.</p>
       </div>
     )
@@ -92,7 +99,6 @@ export function EditRepositoryPage() {
       // key troca quando o repositorio muda: o formulario recomeca do zero
       key={repositorio.id}
       repositorio={repositorio}
-      onCancelar={() => navigate(LISTA)}
       // salvar mantem a tela aberta: so recarrega a lista e avisa
       onSalvo={() => {
         void reload()
@@ -103,43 +109,32 @@ export function EditRepositoryPage() {
   )
 }
 
-/** Link de volta pra lista, igual ao do detalhe do commit. */
-function VoltarParaLista() {
-  return (
-    <Link
-      to={LISTA}
-      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-    >
-      &larr; Repositórios
-    </Link>
-  )
-}
-
 type CabecalhoProps = {
   titulo: React.ReactNode
   salvando: boolean
-  rotuloCancelar: string
-  onCancelar: () => void
+  /** botao de descartar ao lado do Salvar; na edicao nao tem, o voltar ja cumpre o papel */
+  onCancelar?: () => void
 }
 
 /** Topo das duas telas: voltar, titulo e os botoes. O Salvar envia o formulario da tela. */
-function Cabecalho({ titulo, salvando, rotuloCancelar, onCancelar }: CabecalhoProps) {
+function Cabecalho({ titulo, salvando, onCancelar }: CabecalhoProps) {
   return (
-    <div className="space-y-2">
-      <VoltarParaLista />
-
-      <div className="flex items-center justify-between gap-4">
+    <div className="flex items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <BackButton to={LISTA} label="Repositórios" />
         {titulo}
+      </div>
 
-        <div className="flex gap-2">
+      <div className="flex gap-2">
+        {onCancelar && (
           <Button type="button" variant="outline" onClick={onCancelar}>
-            {rotuloCancelar}
+            Cancelar
           </Button>
-          <Button type="submit" disabled={salvando}>
-            <Save />
-            {salvando ? 'Salvando...' : 'Salvar'}
-          </Button>
-        </div>
+        )}
+        <Button type="submit" disabled={salvando}>
+          <Save />
+          {salvando ? 'Salvando...' : 'Salvar'}
+        </Button>
       </div>
     </div>
   )
@@ -204,11 +199,10 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
   }
 
   return (
-    <form className="max-w-4xl space-y-5" onSubmit={(e) => void salvar(e)}>
+    <form className="space-y-5" onSubmit={(e) => void salvar(e)}>
       <Cabecalho
         titulo={<h2 className="text-xl font-semibold tracking-tight">Novo repositório</h2>}
         salvando={salvando}
-        rotuloCancelar="Cancelar"
         onCancelar={onCancelar}
       />
 
@@ -275,12 +269,11 @@ function FormNovoRepositorio({ onCancelar, onSalvo }: FormNovoProps) {
 
 type FormEdicaoProps = {
   repositorio: Repository
-  onCancelar: () => void
   onSalvo: () => void
   onIconeAlterado: () => void
 }
 
-function FormEdicao({ repositorio, onCancelar, onSalvo, onIconeAlterado }: FormEdicaoProps) {
+function FormEdicao({ repositorio, onSalvo, onIconeAlterado }: FormEdicaoProps) {
   const settings = repositorio.settings
 
   const [branch, setBranch] = useState(settings?.branch ?? 'main')
@@ -343,7 +336,7 @@ function FormEdicao({ repositorio, onCancelar, onSalvo, onIconeAlterado }: FormE
   }
 
   return (
-    <form className="max-w-4xl space-y-5" onSubmit={(e) => void salvar(e)}>
+    <form className="space-y-5" onSubmit={(e) => void salvar(e)}>
       <Cabecalho
         titulo={
           <div className="flex items-center gap-3">
@@ -352,8 +345,6 @@ function FormEdicao({ repositorio, onCancelar, onSalvo, onIconeAlterado }: FormE
           </div>
         }
         salvando={salvando}
-        rotuloCancelar="Voltar"
-        onCancelar={onCancelar}
       />
 
       {erro && <p className="text-sm text-destructive">{erro}</p>}
@@ -481,6 +472,14 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
           Traz os commits antigos da branch monitorada pra fila de análise. Pode ser feito uma vez
           por repositório.
         </CardDescription>
+        {repositorio.historyImportedAt && (
+          <CardAction>
+            <CircleCheck
+              className="size-6 text-emerald-500"
+              aria-label="Histórico importado"
+            />
+          </CardAction>
+        )}
       </CardHeader>
 
       <CardContent>

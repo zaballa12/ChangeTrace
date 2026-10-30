@@ -5,6 +5,7 @@ import type { CommitListItem, PagedResult } from '@/api/types'
 import {
   BreakingChangeBadge,
   ChangeTypeBadge,
+  CommitStatusBadge,
   CriticalityBadge,
 } from '@/components/CommitBadges'
 import { CommitFilters } from '@/components/CommitFilters'
@@ -184,7 +185,9 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                       )}
                     </TableCell>
 
-                    <TableCell className="text-muted-foreground">{commit.status}</TableCell>
+                    <TableCell>
+                      <CommitStatusBadge value={commit.status} />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
