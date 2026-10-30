@@ -5,6 +5,7 @@ using ChangeTrace.Api.Integrations.AI.Cli;
 using ChangeTrace.Api.Integrations.Git;
 using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Services;
+using ChangeTrace.Api.Workers;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using Scalar.AspNetCore;
@@ -43,7 +44,6 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IPushEventService, PushEventService>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();
-builder.Services.AddSingleton<RepositoryMappingQueue>();
 builder.Services.AddHostedService<RepositoryMappingWorker>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>

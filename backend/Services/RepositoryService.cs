@@ -65,13 +65,11 @@ public sealed class RepositoryService : IRepositoryService
 
     private readonly AppDbContext _db;
     private readonly IGitHubClient _github;
-    private readonly RepositoryMappingQueue _mappingQueue;
 
-    public RepositoryService(AppDbContext db, IGitHubClient github, RepositoryMappingQueue mappingQueue)
+    public RepositoryService(AppDbContext db, IGitHubClient github)
     {
         _db = db;
         _github = github;
-        _mappingQueue = mappingQueue;
     }
 
     public async Task<IReadOnlyList<RepositoryResponse>> ListAsync(CancellationToken cancellationToken)
@@ -148,15 +146,17 @@ public sealed class RepositoryService : IRepositoryService
                 AiModel = request.AiModel,
                 UpdatedAt = DateTime.UtcNow
             },
-            // vazio ate o mapeamento terminar; enquanto isso os commits esperam
-            Context = new RepositoryContext { UpdatedAt = DateTime.UtcNow }
+            // Pending coloca o repositorio na fila do RepositoryMappingWorker;
+            // enquanto o contexto estiver vazio, os commits esperam
+            Context = new RepositoryContext
+            {
+                MappingStatus = MappingStatus.Pending,
+                UpdatedAt = DateTime.UtcNow
+            }
         };
 
         _db.Repositories.Add(repository);
         await _db.SaveChangesAsync(cancellationToken);
-
-        // so enfileira depois de gravar: o worker precisa encontrar o repositorio no banco
-        _mappingQueue.Enqueue(repository.Id);
 
         return RepositoryResponse.From(repository);
     }

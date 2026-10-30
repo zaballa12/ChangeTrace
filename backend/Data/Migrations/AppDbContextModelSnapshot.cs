@@ -480,6 +480,15 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("additional_instructions");
 
+                    b.Property<string>("MappingError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("mapping_error");
+
+                    b.Property<int>("MappingStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("mapping_status");
+
                     b.Property<int>("RepositoryId")
                         .HasColumnType("integer")
                         .HasColumnName("repository_id");
@@ -494,6 +503,9 @@ namespace ChangeTrace.Api.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_repository_contexts");
+
+                    b.HasIndex("MappingStatus")
+                        .HasDatabaseName("ix_repository_contexts_mapping_status");
 
                     b.HasIndex("RepositoryId")
                         .IsUnique()

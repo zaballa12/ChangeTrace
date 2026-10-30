@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 
 namespace ChangeTrace.Api.Api.Dtos;
 
@@ -7,7 +8,10 @@ public sealed record RepositoryContextResponse(
     string? Summary,
     string? AdditionalInstructions,
     IReadOnlyList<RepositoryModuleDto> Modules,
-    DateTime UpdatedAt)
+    DateTime UpdatedAt,
+    MappingStatus MappingStatus,
+    /// <summary>Motivo da falha quando MappingStatus e Failed.</summary>
+    string? MappingError)
 {
     /// <summary>Monta a resposta a partir da entidade. Modulos em ordem alfabetica.</summary>
     public static RepositoryContextResponse From(RepositoryContext context)
@@ -23,7 +27,9 @@ public sealed record RepositoryContextResponse(
             context.Summary,
             context.AdditionalInstructions,
             modules,
-            context.UpdatedAt);
+            context.UpdatedAt,
+            context.MappingStatus,
+            context.MappingError);
     }
 }
 

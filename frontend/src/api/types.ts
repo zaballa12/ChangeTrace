@@ -187,7 +187,13 @@ export type RepositoryContext = {
   additionalInstructions: string | null
   modules: RepositoryModule[]
   updatedAt: string
+  mappingStatus: MappingStatus
+  /** motivo da falha quando mappingStatus é Failed */
+  mappingError: string | null
 }
+
+/** Situação do mapeamento. Pending é a fila do worker; Done é mapeado. */
+export type MappingStatus = 'Pending' | 'Running' | 'Done' | 'Failed'
 
 /** Substitui o contexto inteiro: módulo fora da lista é removido. */
 export type UpdateRepositoryContextRequest = {

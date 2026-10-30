@@ -79,6 +79,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<RepositoryContext>(e =>
         {
             e.HasKey(x => x.Id);
+            e.Property(x => x.MappingError).HasMaxLength(2000);
 
             // um contexto por repositorio
             e.HasOne(x => x.Repository)
@@ -87,6 +88,9 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
 
             e.HasIndex(x => x.RepositoryId).IsUnique();
+
+            // o RepositoryMappingWorker procura os Pending
+            e.HasIndex(x => x.MappingStatus);
         });
 
         modelBuilder.Entity<RepositoryModule>(e =>

@@ -1,9 +1,10 @@
 using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
+using ChangeTrace.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Workers;
 
 /// <summary>
 /// Varre a fila de commits Pending, controla o status e manda cada um pro CommitAnalyzer.

@@ -1,6 +1,7 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Exceptions;
 using ChangeTrace.Api.Integrations.AI;
 using Microsoft.EntityFrameworkCore;
@@ -30,12 +31,10 @@ public interface IRepositoryContextService
 public sealed class RepositoryContextService : IRepositoryContextService
 {
     private readonly AppDbContext _db;
-    private readonly RepositoryMappingQueue _mappingQueue;
 
-    public RepositoryContextService(AppDbContext db, RepositoryMappingQueue mappingQueue)
+    public RepositoryContextService(AppDbContext db)
     {
         _db = db;
-        _mappingQueue = mappingQueue;
     }
 
     public async Task<RepositoryContextResponse> GetAsync(int repositoryId, CancellationToken cancellationToken)
@@ -84,10 +83,11 @@ public sealed class RepositoryContextService : IRepositoryContextService
         context.Summary = null;
         ReplaceModules(context, new List<RepositoryModule>());
 
-        await _db.SaveChangesAsync(cancellationToken);
+        // Pending coloca o repositorio na fila do RepositoryMappingWorker
+        context.MappingStatus = MappingStatus.Pending;
+        context.MappingError = null;
 
-        // so enfileira depois de gravar: o worker tem que encontrar o contexto ja vazio
-        _mappingQueue.Enqueue(repositoryId);
+        await _db.SaveChangesAsync(cancellationToken);
 
         return RepositoryContextResponse.From(context);
     }

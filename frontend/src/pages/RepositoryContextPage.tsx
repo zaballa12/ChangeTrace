@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Info, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { Clock, Loader2, Plus, RotateCcw, Save, Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   getRepositoryContext,
@@ -148,7 +148,7 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
 
     try {
       preencher(await remapRepository(repositoryId))
-      toast.success('Mapeamento iniciado. Leva alguns minutos.')
+      toast.success('Mapeamento na fila. Leva alguns minutos.')
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -162,8 +162,9 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
     )
   }
 
-  // vazio no banco, nao no formulario: o aviso so muda depois de salvar
+  // vazio no banco, nao no formulario: o rotulo do botao so muda depois de salvar
   const vazio = !contexto.summary && contexto.modules.length === 0
+  const mapeando = contexto.mappingStatus === 'Pending' || contexto.mappingStatus === 'Running'
 
   return (
     <form className="space-y-5" onSubmit={(e) => void salvar(e)}>
@@ -176,7 +177,13 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
         </div>
 
         <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={() => void mapear()}>
+          {/* ja na fila ou rodando: clicar de novo so reiniciaria o mapeamento */}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={mapeando}
+            onClick={() => void mapear()}
+          >
             <RotateCcw />
             {vazio ? 'Mapear agora' : 'Mapear de novo'}
           </Button>
@@ -187,20 +194,7 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
         </div>
       </div>
 
-      {vazio && (
-        <Card className="border-primary/40">
-          <CardContent className="flex items-start gap-3">
-            <Info className="mt-0.5 size-5 shrink-0 text-primary" />
-            <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">Ainda não mapeado.</span> O
-              mapeamento começa ao cadastrar o repositório e leva alguns minutos: a IA explora o
-              código e preenche o resumo e os módulos. Até lá, os commits deste repositório
-              aguardam. Recarregue a página para ver o resultado. Se não aparecer, clique em
-              Mapear agora, ou preencha você mesmo e salve.
-            </p>
-          </CardContent>
-        </Card>
-      )}
+      <SituacaoMapeamento contexto={contexto} />
 
       {erro && <p className="text-sm text-destructive">{erro}</p>}
 
@@ -320,5 +314,50 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
         </CardContent>
       </Card>
     </form>
+  )
+}
+
+/** Faixa com a situação do mapeamento. Mapeado (Done) não mostra nada. */
+function SituacaoMapeamento({ contexto }: { contexto: RepositoryContext }) {
+  if (contexto.mappingStatus === 'Done') {
+    return null
+  }
+
+  if (contexto.mappingStatus === 'Failed') {
+    return (
+      <Card className="border-destructive/40">
+        <CardContent className="flex items-start gap-3">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-destructive" />
+          <div className="min-w-0 space-y-1">
+            <p className="font-medium">O mapeamento falhou</p>
+            <p className="text-sm break-words text-muted-foreground">{contexto.mappingError}</p>
+            <p className="text-sm text-muted-foreground">
+              Clique em Mapear para tentar de novo, ou preencha o contexto e salve.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const rodando = contexto.mappingStatus === 'Running'
+
+  return (
+    <Card className="border-primary/40">
+      <CardContent className="flex items-start gap-3">
+        {rodando ? (
+          <Loader2 className="mt-0.5 size-5 shrink-0 animate-spin text-primary" />
+        ) : (
+          <Clock className="mt-0.5 size-5 shrink-0 text-primary" />
+        )}
+        <div className="space-y-1">
+          <p className="font-medium">{rodando ? 'Mapeando o repositório' : 'Mapeamento na fila'}</p>
+          <p className="text-sm text-muted-foreground">
+            A IA explora o código e preenche o resumo e os módulos; leva alguns minutos. Até lá,
+            os commits deste repositório aguardam. Recarregue a página para ver o resultado.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
