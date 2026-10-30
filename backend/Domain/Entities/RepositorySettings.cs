@@ -29,5 +29,11 @@ public class RepositorySettings
     public AiProvider AiProvider { get; set; } = AiProvider.ClaudeCli;
     public string? AiModel { get; set; }
 
+    /// <summary>Como as versoes deste repositorio sao marcadas. Manual: nada e detectado sozinho.</summary>
+    public ReleaseSource ReleaseSource { get; set; } = ReleaseSource.Manual;
+
+    /// <summary>Regex do nome da branch ou tag de versao (ex: ^\d+(\.\d+)+$). Vazio no Manual.</summary>
+    public string? ReleasePattern { get; set; }
+
     public DateTime UpdatedAt { get; set; }
 }
