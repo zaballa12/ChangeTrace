@@ -6,6 +6,7 @@ using ChangeTrace.Api.Integrations.Git;
 using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
+using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Services;
 
@@ -126,7 +127,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
     }
 
     private async Task SaveAnalysisAsync(
-        Commit commit, AIResult result, RepositorySettings settings, CancellationToken cancellationToken)
+        Commit commit, CommitAnalysisResult result, RepositorySettings settings, CancellationToken cancellationToken)
     {
         // reprocessar um commit substitui a analise anterior; o cascade leva os modulos junto
         var previous = await _db.CommitAnalyses
@@ -158,11 +159,11 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    private static AIContext BuildContext(Commit commit, CommitResponse commitDetail, string? codePath)
+    private static CommitAnalysisInput BuildContext(Commit commit, CommitResponse commitDetail, string? codePath)
     {
         var repositoryContext = commit.Repository!.Context;
 
-        return new AIContext
+        return new CommitAnalysisInput
         {
             RepositoryId = commit.Repository.Id,
             RepositoryFullName = commit.Repository.FullName,
@@ -170,19 +171,19 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
             AdditionalInstructions = repositoryContext?.AdditionalInstructions,
             Modules = repositoryContext?.Modules
                 .OrderBy(x => x.Name)
-                .Select(x => new AIContextModule
+                .Select(x => new CommitAnalysisInputModule
                 {
                     Name = x.Name,
                     Description = x.Description,
                     Paths = x.Paths
                 })
                 .ToList() ?? [],
-            RepositoryLocalPath = codePath,
+            CodePath = codePath,
             CommitSha = commit.CommitSha,
             CommitMessage = commit.Message,
             AuthorName = commit.AuthorName,
             CommitTimestamp = commit.CommitTimestamp,
-            Files = commitDetail.Files.Select(x => new AIContextFile
+            Files = commitDetail.Files.Select(x => new CommitAnalysisInputFile
             {
                 FileName = x.Filename,
                 Status = x.Status,

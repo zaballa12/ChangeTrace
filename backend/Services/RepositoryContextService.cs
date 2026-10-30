@@ -3,8 +3,8 @@ using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Exceptions;
-using ChangeTrace.Api.Integrations.AI;
 using Microsoft.EntityFrameworkCore;
+using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Services;
 
@@ -21,7 +21,7 @@ public interface IRepositoryContextService
     Task<RepositoryContextResponse> RemapAsync(int repositoryId, CancellationToken cancellationToken);
 
     /// <summary>Grava o resultado do mapeamento. As instrucoes adicionais do usuario ficam.</summary>
-    Task SaveMappingAsync(int repositoryId, RepositoryMapResult result, CancellationToken cancellationToken);
+    Task SaveMappingAsync(int repositoryId, RepositoryMappingResult result, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -93,7 +93,7 @@ public sealed class RepositoryContextService : IRepositoryContextService
     }
 
     public async Task SaveMappingAsync(
-        int repositoryId, RepositoryMapResult result, CancellationToken cancellationToken)
+        int repositoryId, RepositoryMappingResult result, CancellationToken cancellationToken)
     {
         var context = await FindAsync(repositoryId, tracking: true, cancellationToken);
 

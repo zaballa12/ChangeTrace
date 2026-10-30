@@ -1,5 +1,6 @@
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Integrations.AI.Cli;
+using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Services;
 
@@ -33,7 +34,13 @@ public sealed class RepositoryMapper : IRepositoryMapper
     {
         _logger.LogInformation("Mapeando {Repository}", repository.FullName);
 
-        var result = await _claude.MapAsync(repository.FullName, codePath, cancellationToken);
+        var input = new RepositoryMappingInput
+        {
+            RepositoryFullName = repository.FullName,
+            CodePath = codePath
+        };
+
+        var result = await _claude.MapAsync(input, cancellationToken);
 
         await _contextService.SaveMappingAsync(repository.Id, result, cancellationToken);
 

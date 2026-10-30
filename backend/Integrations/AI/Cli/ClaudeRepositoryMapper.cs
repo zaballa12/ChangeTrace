@@ -1,3 +1,5 @@
+using ChangeTrace.Api.Integrations.AI.Contracts;
+
 namespace ChangeTrace.Api.Integrations.AI.Cli;
 
 /// <summary>
@@ -16,14 +18,14 @@ public sealed class ClaudeRepositoryMapper
         _runner = runner;
     }
 
-    public async Task<RepositoryMapResult> MapAsync(
-        string repositoryFullName, string codePath, CancellationToken cancellationToken)
+    public async Task<RepositoryMappingResult> MapAsync(
+        RepositoryMappingInput input, CancellationToken cancellationToken)
     {
         await ClaudeAgentInstaller.InstallAsync(
             RepositoryMapperAgent.Name, RepositoryMapperAgent.Definition, cancellationToken);
 
-        var prompt = RepositoryMapperAgent.BuildPrompt(repositoryFullName);
+        var prompt = RepositoryMapperAgent.BuildPrompt(input.RepositoryFullName);
 
-        return await _runner.RunAsync<RepositoryMapResult>(prompt, codePath, Timeout, cancellationToken);
+        return await _runner.RunAsync<RepositoryMappingResult>(prompt, input.CodePath, Timeout, cancellationToken);
     }
 }

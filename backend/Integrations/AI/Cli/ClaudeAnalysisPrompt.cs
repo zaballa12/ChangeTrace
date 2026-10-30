@@ -1,4 +1,5 @@
 using System.Text;
+using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Integrations.AI.Cli;
 
@@ -8,7 +9,7 @@ namespace ChangeTrace.Api.Integrations.AI.Cli;
 /// </summary>
 public static class ClaudeAnalysisPrompt
 {
-    public static string Build(AIContext context)
+    public static string Build(CommitAnalysisInput context)
     {
         var prompt = new StringBuilder();
 

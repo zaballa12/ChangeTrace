@@ -1,4 +1,5 @@
 using ChangeTrace.Api.Domain.Enums;
+using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Integrations.AI.Cli;
 
@@ -20,9 +21,9 @@ public sealed class ClaudeCliProvider : IAIProvider
         _runner = runner;
     }
 
-    public async Task<AIResult> AnalyzeAsync(AIContext context, CancellationToken cancellationToken)
+    public async Task<CommitAnalysisResult> AnalyzeAsync(CommitAnalysisInput context, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(context.RepositoryLocalPath))
+        if (string.IsNullOrWhiteSpace(context.CodePath))
         {
             throw new InvalidOperationException(
                 "Pasta do codigo nao informada; o provider CLI precisa do repositorio preparado pelo GitWorkspace.");
@@ -36,6 +37,6 @@ public sealed class ClaudeCliProvider : IAIProvider
 
         var prompt = ClaudeAnalysisPrompt.Build(context);
 
-        return await _runner.RunAsync<AIResult>(prompt, context.RepositoryLocalPath, Timeout, cancellationToken);
+        return await _runner.RunAsync<CommitAnalysisResult>(prompt, context.CodePath, Timeout, cancellationToken);
     }
 }

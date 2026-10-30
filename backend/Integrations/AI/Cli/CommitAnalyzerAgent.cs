@@ -1,4 +1,5 @@
 using System.Text;
+using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Integrations.AI.Cli;
 
@@ -63,7 +64,7 @@ public static class CommitAnalyzerAgent
         }
         """;
 
-    public static string Build(AIContext context)
+    public static string Build(CommitAnalysisInput context)
     {
         var definition = new StringBuilder();
 
