@@ -5,6 +5,7 @@ import { CommitsPage } from './pages/CommitsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ReleasesPage } from './pages/ReleasesPage'
 import { RepositoriesPage } from './pages/RepositoriesPage'
+import { EditRepositoryPage, NewRepositoryPage } from './pages/RepositoryFormPage'
 import { RepositoryContextPage } from './pages/RepositoryContextPage'
 import { TimelinePage } from './pages/TimelinePage'
 
@@ -24,6 +25,8 @@ function App() {
         <Route path="/timeline" element={<TimelinePage />} />
         <Route path="/releases" element={<ReleasesPage />} />
         <Route path="/configuracoes/repositorios" element={<RepositoriesPage />} />
+        <Route path="/configuracoes/repositorios/novo" element={<NewRepositoryPage />} />
+        <Route path="/configuracoes/repositorios/:id" element={<EditRepositoryPage />} />
         <Route path="/configuracoes/contexto-ia" element={<RepositoryContextPage />} />
         <Route path="*" element={<h2>Página não encontrada</h2>} />
       </Route>
