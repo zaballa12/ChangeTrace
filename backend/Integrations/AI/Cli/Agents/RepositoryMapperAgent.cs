@@ -1,14 +1,26 @@
-namespace ChangeTrace.Api.Integrations.AI.Cli;
+using ChangeTrace.Api.Integrations.AI.Contracts;
+
+namespace ChangeTrace.Api.Integrations.AI.Cli.Agents;
 
 /// <summary>
-/// Subagent do mapeamento inicial. Texto fixo, igual pra qualquer repositorio:
+/// Instrucoes do subagent de mapeamento do repositorio. Texto fixo, igual pra qualquer repositorio:
 /// ele nao precisa saber nada do projeto, descobrir e o trabalho dele.
+/// O pedido de cada execucao fica no RepositoryMapperPrompt.
 /// </summary>
 public static class RepositoryMapperAgent
 {
-    public const string Name = "repository-mapper";
+    /// <summary>Um subagent so pra todos os repositorios: o texto nao depende do repositorio.</summary>
+    public static string Name(RepositoryMappingInput input)
+    {
+        return "repository-mapper";
+    }
 
-    public const string Definition = """
+    public static string Build(RepositoryMappingInput input)
+    {
+        return Definition;
+    }
+
+    private const string Definition = """
         ---
         name: repository-mapper
         description: Explora um repositório e devolve o resumo do sistema e a lista de módulos usados pelo ChangeTrace.
@@ -48,8 +60,4 @@ public static class RepositoryMapperAgent
           ]
         }
         """;
-
-    public static string BuildPrompt(string repositoryFullName) =>
-        $"Use o subagent {Name} para mapear o repositório {repositoryFullName} " +
-        "e devolva a resposta dele exatamente como veio, sem comentar nem reformatar.";
 }

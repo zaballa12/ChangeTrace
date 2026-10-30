@@ -33,7 +33,6 @@ builder.Services.AddScoped<IAIProvider, ClaudeCliProvider>();
 builder.Services.AddScoped<IAIProviderFactory, AIProviderFactory>();
 
 builder.Services.AddScoped<ICommitAnalyzer, CommitAnalyzer>();
-builder.Services.AddScoped<ClaudeRepositoryMapper>();
 builder.Services.AddScoped<IRepositoryMapper, RepositoryMapper>();
 // services das telas: regras e gravacoes; os controllers so cuidam de HTTP
 builder.Services.AddScoped<IRepositoryService, RepositoryService>();

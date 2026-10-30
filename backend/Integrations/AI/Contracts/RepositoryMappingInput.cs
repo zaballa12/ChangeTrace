@@ -6,8 +6,9 @@ namespace ChangeTrace.Api.Integrations.AI.Contracts;
 /// </summary>
 public sealed class RepositoryMappingInput
 {
+    public int RepositoryId { get; init; }
     public required string RepositoryFullName { get; init; }
 
     /// <summary>Copia do codigo na branch monitorada. Usado pelos providers CLI.</summary>
-    public required string CodePath { get; init; }
+    public string? CodePath { get; init; }
 }

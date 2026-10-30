@@ -81,8 +81,8 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
                 commit.Repository, commit.CommitSha, cancellationToken);
         }
 
-        var context = BuildContext(commit, commitDetail, codePath);
-        var result = await ai.AnalyzeAsync(context, cancellationToken);
+        var input = BuildInput(commit, commitDetail, codePath);
+        var result = await ai.AnalyzeCommitAsync(input, cancellationToken);
 
         await SaveAnalysisAsync(commit, result, settings, cancellationToken);
 
@@ -159,7 +159,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    private static CommitAnalysisInput BuildContext(Commit commit, CommitResponse commitDetail, string? codePath)
+    private static CommitAnalysisInput BuildInput(Commit commit, CommitResponse commitDetail, string? codePath)
     {
         var repositoryContext = commit.Repository!.Context;
 

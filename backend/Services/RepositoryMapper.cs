@@ -1,5 +1,5 @@
 using ChangeTrace.Api.Domain.Entities;
-using ChangeTrace.Api.Integrations.AI.Cli;
+using ChangeTrace.Api.Integrations.AI;
 using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Services;
@@ -11,36 +11,45 @@ public interface IRepositoryMapper
 }
 
 /// <summary>
-/// Mapeamento inicial: o repository-mapper explora o codigo e devolve o resumo
+/// Mapeamento do repositorio: pede ao provider de IA configurado no repositorio o resumo
 /// do sistema e a lista de modulos. A gravacao passa pelo RepositoryContextService.
+/// Mesmo caminho do CommitAnalyzer: nao sabe qual IA e, so fala com o IAIProvider.
 /// </summary>
 public sealed class RepositoryMapper : IRepositoryMapper
 {
-    private readonly ClaudeRepositoryMapper _claude;
+    private readonly IAIProviderFactory _aiProviderFactory;
     private readonly IRepositoryContextService _contextService;
     private readonly ILogger<RepositoryMapper> _logger;
 
     public RepositoryMapper(
-        ClaudeRepositoryMapper claude,
+        IAIProviderFactory aiProviderFactory,
         IRepositoryContextService contextService,
         ILogger<RepositoryMapper> logger)
     {
-        _claude = claude;
+        _aiProviderFactory = aiProviderFactory;
         _contextService = contextService;
         _logger = logger;
     }
 
     public async Task MapAsync(Repository repository, string codePath, CancellationToken cancellationToken)
     {
+        if (repository.Settings == null)
+        {
+            throw new InvalidOperationException($"Repositorio {repository.FullName} sem RepositorySettings.");
+        }
+
         _logger.LogInformation("Mapeando {Repository}", repository.FullName);
+
+        var ai = _aiProviderFactory.Get(repository.Settings.AiProvider);
 
         var input = new RepositoryMappingInput
         {
+            RepositoryId = repository.Id,
             RepositoryFullName = repository.FullName,
             CodePath = codePath
         };
 
-        var result = await _claude.MapAsync(input, cancellationToken);
+        var result = await ai.MapRepositoryAsync(input, cancellationToken);
 
         await _contextService.SaveMappingAsync(repository.Id, result, cancellationToken);
 

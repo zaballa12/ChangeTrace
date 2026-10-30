@@ -1,15 +1,19 @@
 using System.Text;
 using ChangeTrace.Api.Integrations.AI.Contracts;
 
-namespace ChangeTrace.Api.Integrations.AI.Cli;
+namespace ChangeTrace.Api.Integrations.AI.Cli.Agents;
 
 /// <summary>
-/// Subagent de analise de commit, um por repositorio: instrucoes base + o contexto
-/// do repositorio (resumo, modulos e instrucoes do usuario).
+/// Instrucoes do subagent de analise de commit, um por repositorio: instrucoes base + o contexto
+/// do repositorio (resumo, modulos e instrucoes do usuario). O pedido de cada execucao fica no CommitAnalyzerPrompt.
 /// </summary>
 public static class CommitAnalyzerAgent
 {
-    public static string Name(int repositoryId) => $"commit-analyzer-{repositoryId}";
+    /// <summary>Um subagent por repositorio, porque cada um carrega o contexto do seu repositorio.</summary>
+    public static string Name(CommitAnalysisInput input)
+    {
+        return $"commit-analyzer-{input.RepositoryId}";
+    }
 
     /// <summary>Modulo usado quando a mudanca nao se encaixa em nenhum da lista oficial.</summary>
     public const string OtherModule = "Outros";
@@ -64,14 +68,14 @@ public static class CommitAnalyzerAgent
         }
         """;
 
-    public static string Build(CommitAnalysisInput context)
+    public static string Build(CommitAnalysisInput input)
     {
         var definition = new StringBuilder();
 
         definition.AppendLine("---");
-        definition.AppendLine($"name: {Name(context.RepositoryId)}");
+        definition.AppendLine($"name: {Name(input)}");
         definition.AppendLine(
-            $"description: Analisa commits de {context.RepositoryFullName} e devolve os dados estruturados usados pelo ChangeTrace.");
+            $"description: Analisa commits de {input.RepositoryFullName} e devolve os dados estruturados usados pelo ChangeTrace.");
         definition.AppendLine("tools: Read, Grep, Glob");
         definition.AppendLine("---");
         definition.AppendLine();
@@ -80,15 +84,15 @@ public static class CommitAnalyzerAgent
         definition.AppendLine();
         definition.AppendLine("## Sobre o sistema");
         definition.AppendLine();
-        definition.AppendLine(string.IsNullOrWhiteSpace(context.SystemSummary)
+        definition.AppendLine(string.IsNullOrWhiteSpace(input.SystemSummary)
             ? "Sem resumo cadastrado. Descubra pelo código o que for preciso."
-            : context.SystemSummary.Trim());
+            : input.SystemSummary.Trim());
 
         definition.AppendLine();
         definition.AppendLine("## Módulos");
         definition.AppendLine();
 
-        if (context.Modules.Count == 0)
+        if (input.Modules.Count == 0)
         {
             definition.AppendLine(
                 "Não há lista oficial. Use os nomes de módulo ou área funcional do próprio sistema; " +
@@ -101,7 +105,7 @@ public static class CommitAnalyzerAgent
                 $"Se a mudança não se encaixar em nenhum, use \"{OtherModule}\".");
             definition.AppendLine();
 
-            foreach (var module in context.Modules)
+            foreach (var module in input.Modules)
             {
                 var line = $"- {module.Name}";
 
@@ -115,14 +119,14 @@ public static class CommitAnalyzerAgent
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(context.AdditionalInstructions))
+        if (!string.IsNullOrWhiteSpace(input.AdditionalInstructions))
         {
             definition.AppendLine();
             definition.AppendLine("## Instruções do projeto");
             definition.AppendLine();
             definition.AppendLine("Siga também estas regras, definidas pela equipe do projeto:");
             definition.AppendLine();
-            definition.AppendLine(context.AdditionalInstructions.Trim());
+            definition.AppendLine(input.AdditionalInstructions.Trim());
         }
 
         return definition.ToString();
