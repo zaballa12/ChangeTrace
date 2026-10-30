@@ -35,3 +35,8 @@ export function deleteRepositoryIcon(id: number) {
 export function getRepositorySecrets(id: number, signal?: AbortSignal) {
   return apiGet<RepositorySecrets>(`/api/repositories/${id}/secrets`, undefined, signal)
 }
+
+/** Coloca na fila de análise os commits dos últimos 3 ou 6 meses. Só pode ser feito uma vez. */
+export function importRepositoryHistory(id: number, months: number) {
+  return apiSend<Repository>('POST', `/api/repositories/${id}/history-import`, { months })
+}

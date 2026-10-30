@@ -85,7 +85,7 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("processed_at");
 
-                    b.Property<int>("PushEventId")
+                    b.Property<int?>("PushEventId")
                         .HasColumnType("integer")
                         .HasColumnName("push_event_id");
 
@@ -421,6 +421,18 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("github_repository_id");
 
+                    b.Property<int?>("HistoryImportMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("history_import_months");
+
+                    b.Property<DateTime?>("HistoryImportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("history_imported_at");
+
+                    b.Property<int?>("HistoryImportedCommits")
+                        .HasColumnType("integer")
+                        .HasColumnName("history_imported_commits");
+
                     b.Property<byte[]>("IconContent")
                         .HasColumnType("bytea")
                         .HasColumnName("icon_content");
@@ -626,7 +638,6 @@ namespace ChangeTrace.Api.Data.Migrations
                         .WithMany("Commits")
                         .HasForeignKey("PushEventId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
                         .HasConstraintName("fk_commits_push_events_push_event_id");
 
                     b.HasOne("ChangeTrace.Api.Domain.Entities.Repository", "Repository")

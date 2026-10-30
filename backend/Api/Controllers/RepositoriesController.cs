@@ -13,10 +13,12 @@ namespace ChangeTrace.Api.Api.Controllers;
 public class RepositoriesController : ControllerBase
 {
     private readonly IRepositoryService _repositoryService;
+    private readonly IHistoryImportService _historyImportService;
 
-    public RepositoriesController(IRepositoryService repositoryService)
+    public RepositoriesController(IRepositoryService repositoryService, IHistoryImportService historyImportService)
     {
         _repositoryService = repositoryService;
+        _historyImportService = historyImportService;
     }
 
     [HttpGet]
@@ -63,6 +65,16 @@ public class RepositoriesController : ControllerBase
         int id, UpdateRepositorySettingsRequest request, CancellationToken cancellationToken)
     {
         return await _repositoryService.UpdateSettingsAsync(id, request, cancellationToken);
+    }
+
+    /// <summary>
+    /// Coloca na fila de analise os commits dos ultimos 3 ou 6 meses. So pode ser feito uma vez.
+    /// </summary>
+    [HttpPost("{id:int}/history-import")]
+    public async Task<ActionResult<RepositoryResponse>> ImportHistory(
+        int id, ImportHistoryRequest request, CancellationToken cancellationToken)
+    {
+        return await _historyImportService.ImportAsync(id, request.Months, cancellationToken);
     }
 
     /// <summary>Token e secret em texto, pra tela de edicao mostrar e copiar.</summary>

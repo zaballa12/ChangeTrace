@@ -13,6 +13,10 @@ public interface IGitHubClient
     /// <summary>Dados do repositorio, ou null se ele nao existe ou o token nao tem acesso.</summary>
     Task<GitHubRepositoryResponse?> GetRepositoryAsync(
         string owner, string name, string? token, CancellationToken cancellationToken);
+
+    /// <summary>Commits da branch desde a data informada, do mais recente pro mais antigo.</summary>
+    Task<IReadOnlyList<GitHubCommitListItem>> ListCommitsAsync(
+        Repository repository, string branch, DateTime since, CancellationToken cancellationToken);
 }
 
 public sealed class GitHubClient : IGitHubClient
@@ -69,5 +73,52 @@ public sealed class GitHubClient : IGitHubClient
         response.EnsureSuccessStatusCode();
 
         return await response.Content.ReadFromJsonAsync<GitHubRepositoryResponse>(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<GitHubCommitListItem>> ListCommitsAsync(
+        Repository repository, string branch, DateTime since, CancellationToken cancellationToken)
+    {
+        const int pageSize = 100;
+
+        var commits = new List<GitHubCommitListItem>();
+        var page = 1;
+
+        // o GitHub devolve no maximo 100 por pagina: busca ate vir uma pagina incompleta
+        while (true)
+        {
+            var url = $"repos/{repository.Owner}/{repository.Name}/commits" +
+                      $"?sha={Uri.EscapeDataString(branch)}" +
+                      $"&since={since.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}" +
+                      $"&per_page={pageSize}&page={page}";
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+
+            var token = repository.Settings?.GitHubToken;
+            if (!string.IsNullOrEmpty(token))
+            {
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+
+            using var response = await _http.SendAsync(request, cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            var items = await response.Content.ReadFromJsonAsync<List<GitHubCommitListItem>>(cancellationToken);
+
+            if (items == null || items.Count == 0)
+            {
+                break;
+            }
+
+            commits.AddRange(items);
+
+            if (items.Count < pageSize)
+            {
+                break;
+            }
+
+            page++;
+        }
+
+        return commits;
     }
 }

@@ -18,6 +18,11 @@ public class Repository
 
     public DateTime CreatedAt { get; set; }
 
+    // importacao do historico: so pode ser feita uma vez; preenchido quando ela acontece
+    public DateTime? HistoryImportedAt { get; set; }
+    public int? HistoryImportMonths { get; set; }
+    public int? HistoryImportedCommits { get; set; }
+
     // icone do repositorio, servido por GET /api/repositories/{id}/icon
     public byte[]? IconContent { get; set; }
     public string? IconContentType { get; set; }

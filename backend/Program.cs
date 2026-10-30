@@ -41,6 +41,7 @@ builder.Services.AddScoped<ICommitService, CommitService>();
 builder.Services.AddScoped<IAnnotationService, AnnotationService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IPushEventService, PushEventService>();
+builder.Services.AddScoped<IHistoryImportService, HistoryImportService>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();
 builder.Services.AddHostedService<RepositoryMappingWorker>();

@@ -13,7 +13,8 @@ public class Commit
     public int RepositoryId { get; set; }
     public Repository? Repository { get; set; }
 
-    public int PushEventId { get; set; }
+    /// <summary>Push que trouxe o commit. Nulo quando o commit veio da importacao do historico.</summary>
+    public int? PushEventId { get; set; }
     public PushEvent? PushEvent { get; set; }
 
     public string CommitSha { get; set; } = string.Empty;

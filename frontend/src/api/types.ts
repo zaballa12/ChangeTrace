@@ -144,6 +144,10 @@ export type Repository = {
   /** caminho do icone, ou null quando nao ha imagem enviada */
   iconUrl: string | null
   settings: RepositorySettings | null
+  /** quando o histórico foi importado; null se ainda não foi (só pode ser feito uma vez) */
+  historyImportedAt: string | null
+  historyImportMonths: number | null
+  historyImportedCommits: number | null
 }
 
 export type RepositorySecrets = {

@@ -13,7 +13,11 @@ public sealed record RepositoryResponse(
     DateTime CreatedAt,
     /// <summary>Caminho do icone, ou nulo quando nao ha imagem enviada.</summary>
     string? IconUrl,
-    RepositorySettingsResponse? Settings)
+    RepositorySettingsResponse? Settings,
+    /// <summary>Quando o historico foi importado; nulo se ainda nao foi.</summary>
+    DateTime? HistoryImportedAt,
+    int? HistoryImportMonths,
+    int? HistoryImportedCommits)
 {
     public static RepositoryResponse From(Repository repository)
     {
@@ -40,7 +44,10 @@ public sealed record RepositoryResponse(
             repository.FullName,
             repository.CreatedAt,
             iconUrl,
-            settings);
+            settings,
+            repository.HistoryImportedAt,
+            repository.HistoryImportMonths,
+            repository.HistoryImportedCommits);
     }
 }
 
@@ -95,6 +102,9 @@ public sealed record UpdateRepositorySettingsRequest(
     [MaxLength(500)] string? GitHubWebhookSecret,
     [Required] AiProvider AiProvider,
     [MaxLength(100)] string? AiModel);
+
+/// <summary>Importacao do historico: quantos meses pra tras, 3 ou 6.</summary>
+public sealed record ImportHistoryRequest(int Months);
 
 /// <summary>
 /// Segredos do repositorio em texto. Endpoint proprio: so sai do servidor
