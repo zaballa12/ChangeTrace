@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import {
+  Database,
+  FlaskConical,
+  Package,
+  Plug,
+  Settings,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import { getCommit } from '@/api/commits'
-import type { CommitDetail } from '@/api/types'
+import type { CommitAnalysis, CommitDetail } from '@/api/types'
 import {
   BreakingChangeBadge,
   ChangeTypeBadge,
@@ -195,15 +204,20 @@ export function CommitDetailPage() {
                 )}
               </Campo>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Campo titulo="Impacto funcional">
-                  {commit.analysis.functionalImpact ?? '-'}
-                </Campo>
+              {/* analises antigas nao tem indicadores: mostram o texto corrido de antes */}
+              {commit.analysis.reviewEffort === null ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo titulo="Impacto funcional">
+                    {commit.analysis.functionalImpact ?? '-'}
+                  </Campo>
 
-                <Campo titulo="Impacto técnico">
-                  {commit.analysis.technicalImpact ?? '-'}
-                </Campo>
-              </div>
+                  <Campo titulo="Impacto técnico">
+                    {commit.analysis.technicalImpact ?? '-'}
+                  </Campo>
+                </div>
+              ) : (
+                <AnaliseEmTopicos analysis={commit.analysis} />
+              )}
 
               <p className="text-sm text-muted-foreground">
                 Analisado por {commit.analysis.provider}
@@ -273,6 +287,103 @@ export function CommitDetailPage() {
           )}
         </CardContent>
       </Card>
+    </div>
+  )
+}
+
+type Indicador = {
+  ativo: boolean | null
+  icone: LucideIcon
+  texto: string
+}
+
+/** O que muda pra quem usa, pontos de atencao e indicadores. */
+function AnaliseEmTopicos({ analysis }: { analysis: CommitAnalysis }) {
+  const indicadores: Indicador[] = [
+    { ativo: analysis.changesDatabase, icone: Database, texto: 'Altera banco' },
+    { ativo: analysis.changesApi, icone: Plug, texto: 'Altera API/contrato' },
+    { ativo: analysis.addsDependency, icone: Package, texto: 'Nova dependência' },
+    { ativo: analysis.changesConfig, icone: Settings, texto: 'Altera configuração' },
+    { ativo: analysis.hasTests, icone: FlaskConical, texto: 'Tem testes' },
+  ]
+
+  const ativos = indicadores.filter((x) => x.ativo === true)
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">Esforço de revisão</span>
+          <EsforcoRevisao value={analysis.reviewEffort ?? 1} />
+        </div>
+
+        {ativos.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {ativos.map((indicador) => (
+              <Badge
+                key={indicador.texto}
+                variant="outline"
+                className="h-6 gap-1.5 px-2.5 text-sm"
+              >
+                <indicador.icone className="size-3.5" />
+                {indicador.texto}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo titulo="O que muda pra quem usa">
+          {analysis.userChanges.length === 0 ? (
+            <span className="text-muted-foreground">Sem mudança visível para o usuário.</span>
+          ) : (
+            <ul className="list-disc space-y-1 pl-5">
+              {analysis.userChanges.map((topico) => (
+                <li key={topico}>{topico}</li>
+              ))}
+            </ul>
+          )}
+        </Campo>
+
+        <Campo titulo="Pontos de atenção">
+          {analysis.attentionPoints.length === 0 ? (
+            <span className="text-muted-foreground">Nenhum ponto de atenção.</span>
+          ) : (
+            <ul className="space-y-1">
+              {analysis.attentionPoints.map((topico) => (
+                <li key={topico} className="flex gap-2">
+                  <TriangleAlert className="mt-1 size-4 shrink-0 text-amber-500" />
+                  <span>{topico}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Campo>
+      </div>
+    </div>
+  )
+}
+
+const rotulosEsforco = ['Trivial', 'Baixo', 'Moderado', 'Alto', 'Muito alto']
+
+/** Cinco barrinhas, preenchidas ate o esforco. */
+function EsforcoRevisao({ value }: { value: number }) {
+  const barras = [1, 2, 3, 4, 5]
+
+  return (
+    <div className="flex items-center gap-2" title={`${value} de 5`}>
+      <div className="flex gap-0.5">
+        {barras.map((barra) => (
+          <span
+            key={barra}
+            className={
+              barra <= value ? 'h-3 w-2 rounded-sm bg-primary' : 'h-3 w-2 rounded-sm bg-muted'
+            }
+          />
+        ))}
+      </div>
+      <span className="text-sm font-medium">{rotulosEsforco[value - 1]}</span>
     </div>
   )
 }

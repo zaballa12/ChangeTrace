@@ -45,8 +45,11 @@ public static class RepositoryMapperAgent
           sistema faz e para quem; as funcionalidades principais; a stack; como o código
           está organizado.
         - modules: os módulos funcionais do sistema, entre 3 e 20. Pense em como a equipe
-          fala do sistema (Autenticação, Faturamento, Relatórios), não em camadas técnicas
-          (Controllers, Services). Para cada um:
+          e o usuário falam do sistema (Autenticação, Faturamento, Relatórios): áreas que
+          alguém reconhece usando o sistema. NUNCA crie módulo para camada técnica ou
+          infraestrutura: banco de dados, migrations, API, controllers, services, integrações
+          (GitHub, pagamentos, e-mail), interface/front-end, configuração, build ou testes.
+          Esse código pertence ao módulo da funcionalidade que ele serve. Para cada um:
           - name: nome curto, como o próprio sistema chama aquela área.
           - description: uma frase sobre o que o módulo cobre.
           - paths: as pastas ou arquivos principais do módulo, relativos à raiz do repositório.

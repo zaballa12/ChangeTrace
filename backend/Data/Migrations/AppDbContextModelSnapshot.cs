@@ -139,13 +139,34 @@ namespace ChangeTrace.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool?>("AddsDependency")
+                        .HasColumnType("boolean")
+                        .HasColumnName("adds_dependency");
+
                     b.Property<DateTime>("AnalyzedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("analyzed_at");
 
+                    b.PrimitiveCollection<List<string>>("AttentionPoints")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("attention_points");
+
                     b.Property<int>("ChangeType")
                         .HasColumnType("integer")
                         .HasColumnName("change_type");
+
+                    b.Property<bool?>("ChangesApi")
+                        .HasColumnType("boolean")
+                        .HasColumnName("changes_api");
+
+                    b.Property<bool?>("ChangesConfig")
+                        .HasColumnType("boolean")
+                        .HasColumnName("changes_config");
+
+                    b.Property<bool?>("ChangesDatabase")
+                        .HasColumnType("boolean")
+                        .HasColumnName("changes_database");
 
                     b.Property<int>("CommitId")
                         .HasColumnType("integer")
@@ -165,6 +186,10 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("functional_impact");
 
+                    b.Property<bool?>("HasTests")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_tests");
+
                     b.Property<bool>("IsBreakingChange")
                         .HasColumnType("boolean")
                         .HasColumnName("is_breaking_change");
@@ -178,6 +203,10 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("provider");
 
+                    b.Property<int?>("ReviewEffort")
+                        .HasColumnType("integer")
+                        .HasColumnName("review_effort");
+
                     b.Property<string>("Summary")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -188,6 +217,11 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("technical_impact");
+
+                    b.PrimitiveCollection<List<string>>("UserChanges")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("user_changes");
 
                     b.HasKey("Id")
                         .HasName("pk_commit_analyses");

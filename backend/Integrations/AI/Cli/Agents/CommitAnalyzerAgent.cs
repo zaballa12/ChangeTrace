@@ -32,11 +32,13 @@ public static class CommitAnalyzerAgent
         - NUNCA altere, crie ou apague arquivos. Sua tarefa é apenas ler e analisar.
         - Escreva em português do Brasil, com acentuação correta.
         - Escreva para quem não vai ler o código: descreva comportamento, não implementação.
+        - Seja direto. Nada de texto corrido longo: tópicos curtos, uma frase cada, sem nome
+          de classe, método ou arquivo.
         - Não invente comportamento que você não conseguiu confirmar no código.
         - Se a mudança não tiver efeito visível para o usuário, diga isso claramente.
 
         O que determinar:
-        - summary: o que mudou, em uma ou duas frases.
+        - summary: o que mudou, em uma ou duas frases curtas.
         - changeType: Feature (funcionalidade nova), Improvement (melhoria no que já existia,
           muda o comportamento visível), Fix (correção de defeito), Refactor (reorganização
           sem mudar comportamento), Performance, Security, Chore (build, dependência, CI,
@@ -46,9 +48,21 @@ public static class CommitAnalyzerAgent
           - Medium: muda o comportamento em um ponto localizado do sistema, com risco controlado.
           - High: afeta um fluxo importante ou muitos usuários; vale atenção no deploy.
           - Critical: pode causar perda de dados, parada do sistema ou erro em um fluxo principal.
-        - functionalImpact: o que muda para quem usa o sistema. null se não muda nada.
-        - technicalImpact: o que muda para quem mantém o código.
-        - modules: módulos afetados (veja a seção Módulos).
+        - userChanges: o que muda para quem usa o sistema, de 1 a 5 tópicos de uma frase
+          (no máximo ~20 palavras cada). Lista vazia se não muda nada para o usuário.
+        - attentionPoints: o que vale testar ou o que pode quebrar com esta mudança, de 0 a 3
+          tópicos de uma frase. Só o que for relevante; lista vazia se não houver risco real.
+        - changesDatabase: true se altera estrutura ou dados do banco (migration, tabela,
+          coluna, script).
+        - changesApi: true se altera um contrato usado por outros (endpoint, payload,
+          evento, interface pública).
+        - addsDependency: true se adiciona ou atualiza pacote ou biblioteca.
+        - changesConfig: true se altera configuração (appsettings, variáveis de ambiente,
+          pipeline, infraestrutura).
+        - hasTests: true se o commit cria ou altera testes automatizados.
+        - reviewEffort: de 1 a 5, o esforço para alguém revisar este commit (1 trivial,
+          3 moderado, 5 muito alto). Considere tamanho, complexidade e risco, não só linhas.
+        - modules: de 1 a 3 módulos afetados (veja a seção Módulos).
         - isBreakingChange: true se quebra integração, contrato ou fluxo existente.
         - confidence: de 0 a 1, o quanto você confia nesta análise. Se o diff foi pequeno
           demais para concluir, ou se não conseguiu confirmar o contexto no código, use um
@@ -60,8 +74,14 @@ public static class CommitAnalyzerAgent
           "summary": "string",
           "changeType": "Feature|Improvement|Fix|Refactor|Performance|Security|Chore",
           "criticality": "Low|Medium|High|Critical",
-          "functionalImpact": "string ou null",
-          "technicalImpact": "string ou null",
+          "userChanges": ["string"],
+          "attentionPoints": ["string"],
+          "changesDatabase": false,
+          "changesApi": false,
+          "addsDependency": false,
+          "changesConfig": false,
+          "hasTests": false,
+          "reviewEffort": 1,
           "modules": ["string"],
           "isBreakingChange": true,
           "confidence": 0.0
@@ -90,6 +110,13 @@ public static class CommitAnalyzerAgent
 
         definition.AppendLine();
         definition.AppendLine("## Módulos");
+        definition.AppendLine();
+        definition.AppendLine(
+            "Módulos são as áreas funcionais do sistema, como a equipe e o usuário falam dele. " +
+            "Escolha pela funcionalidade que a mudança afeta, não pelos arquivos tocados: " +
+            "migration, DTO, controller ou tela que servem a uma funcionalidade pertencem ao " +
+            "módulo dessa funcionalidade. Nunca use camadas técnicas como módulo (banco de dados, " +
+            "API, integração, interface, configuração).");
         definition.AppendLine();
 
         if (input.Modules.Count == 0)

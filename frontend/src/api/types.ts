@@ -87,8 +87,19 @@ export type CommitAnalysis = {
   summary: string
   changeType: ChangeType
   criticality: Criticality
+  /** texto corrido das analises antigas; as novas usam userChanges e attentionPoints */
   functionalImpact: string | null
   technicalImpact: string | null
+  userChanges: string[]
+  attentionPoints: string[]
+  /** indicadores: null nas analises antigas, que nao tinham */
+  changesDatabase: boolean | null
+  changesApi: boolean | null
+  addsDependency: boolean | null
+  changesConfig: boolean | null
+  hasTests: boolean | null
+  /** de 1 (trivial) a 5 (muito alto) */
+  reviewEffort: number | null
   isBreakingChange: boolean
   confidence: number
   provider: AiProvider

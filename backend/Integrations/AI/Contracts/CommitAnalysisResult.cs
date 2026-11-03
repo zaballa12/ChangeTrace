@@ -13,8 +13,20 @@ public sealed class CommitAnalysisResult
     public ChangeType ChangeType { get; init; }
     public Criticality Criticality { get; init; }
 
-    public string? FunctionalImpact { get; init; }
-    public string? TechnicalImpact { get; init; }
+    /// <summary>O que muda pra quem usa o sistema, em topicos curtos.</summary>
+    public IReadOnlyList<string> UserChanges { get; init; } = new List<string>();
+
+    /// <summary>O que testar ou o que pode quebrar, em topicos curtos.</summary>
+    public IReadOnlyList<string> AttentionPoints { get; init; } = new List<string>();
+
+    public bool ChangesDatabase { get; init; }
+    public bool ChangesApi { get; init; }
+    public bool AddsDependency { get; init; }
+    public bool ChangesConfig { get; init; }
+    public bool HasTests { get; init; }
+
+    /// <summary>Esforco pra revisar o commit, de 1 (trivial) a 5 (muito alto).</summary>
+    public int ReviewEffort { get; init; }
 
     public bool IsBreakingChange { get; init; }
 
