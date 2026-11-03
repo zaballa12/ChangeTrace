@@ -17,7 +17,11 @@ public interface IPushEventService
     Task<PushRegistration?> RegisterAsync(PushEventPayload payload, CancellationToken cancellationToken);
 }
 
-/// <summary>Regras de entrada dos pushes que chegam pelo webhook do GitHub.</summary>
+/// <summary>
+/// Regras de entrada dos pushes que chegam pelo webhook do GitHub.
+/// So interessa a branch de desenvolvimento (Settings.Branch): commits de outras branches
+/// chegam depois por ela, quando forem mergeados.
+/// </summary>
 public sealed class PushEventService : IPushEventService
 {
     private readonly AppDbContext _db;
@@ -74,7 +78,7 @@ public sealed class PushEventService : IPushEventService
             ReceivedAt = DateTime.UtcNow
         };
 
-        // commits que ja entraram na fila antes (reentrega do webhook, force push, branch nova)
+        // commits que ja entraram na fila antes (reentrega do webhook, force push, importacao do historico)
         var receivedShas = payload.Commits.Select(x => x.Id).ToList();
         var existingShas = await _db.Commits
             .Where(x => x.RepositoryId == repository.Id && receivedShas.Contains(x.CommitSha))

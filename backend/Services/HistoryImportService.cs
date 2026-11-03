@@ -76,8 +76,7 @@ public sealed class HistoryImportService : IHistoryImportService
 
         foreach (var githubCommit in githubCommits)
         {
-            // merge so junta mudancas que ja sao analisadas nos commits que ele traz
-            if (githubCommit.Parents.Count > 1)
+            if (GitHubCommitMapper.IsMerge(githubCommit))
             {
                 continue;
             }
@@ -87,25 +86,7 @@ public sealed class HistoryImportService : IHistoryImportService
                 continue;
             }
 
-            var author = githubCommit.Commit.Author;
-
-            var commit = new Commit
-            {
-                RepositoryId = repository.Id,
-                CommitSha = githubCommit.Sha,
-                Message = githubCommit.Commit.Message,
-                CommitUrl = githubCommit.HtmlUrl,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            if (author != null)
-            {
-                commit.AuthorName = author.Name;
-                commit.AuthorEmail = author.Email;
-                commit.CommitTimestamp = author.Date.UtcDateTime;
-            }
-
-            _db.Commits.Add(commit);
+            _db.Commits.Add(GitHubCommitMapper.ToCommit(repository.Id, githubCommit));
             imported++;
         }
 

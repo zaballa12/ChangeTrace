@@ -17,10 +17,6 @@ public class Commit
     public int? PushEventId { get; set; }
     public PushEvent? PushEvent { get; set; }
 
-    /// <summary>Versao em que o commit saiu. Nulo: ainda esta em desenvolvimento.</summary>
-    public int? ReleaseId { get; set; }
-    public Release? Release { get; set; }
-
     public string CommitSha { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
 

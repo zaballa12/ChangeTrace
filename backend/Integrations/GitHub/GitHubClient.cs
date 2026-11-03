@@ -17,6 +17,13 @@ public interface IGitHubClient
     /// <summary>Commits da branch desde a data informada, do mais recente pro mais antigo.</summary>
     Task<IReadOnlyList<GitHubCommitListItem>> ListCommitsAsync(
         Repository repository, string branch, DateTime since, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Commits que estao em head e nao estao em base (o "trecho" entre as duas),
+    /// do mais antigo pro mais recente. Null se alguma das duas nao existir.
+    /// </summary>
+    Task<IReadOnlyList<GitHubCommitListItem>?> CompareCommitsAsync(
+        Repository repository, string baseRef, string headRef, CancellationToken cancellationToken);
 }
 
 public sealed class GitHubClient : IGitHubClient
@@ -120,5 +127,65 @@ public sealed class GitHubClient : IGitHubClient
         }
 
         return commits;
+    }
+
+    public async Task<IReadOnlyList<GitHubCommitListItem>?> CompareCommitsAsync(
+        Repository repository, string baseRef, string headRef, CancellationToken cancellationToken)
+    {
+        const int pageSize = 100;
+
+        var commits = new List<GitHubCommitListItem>();
+        var page = 1;
+
+        // a lista de commits do compare tambem e paginada
+        while (true)
+        {
+            var url = $"repos/{repository.Owner}/{repository.Name}/compare/" +
+                      $"{Uri.EscapeDataString(baseRef)}...{Uri.EscapeDataString(headRef)}" +
+                      $"?per_page={pageSize}&page={page}";
+
+            using var request = CreateRequest(repository, url);
+            using var response = await _http.SendAsync(request, cancellationToken);
+
+            // branch apagada ou inexistente
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+
+            response.EnsureSuccessStatusCode();
+
+            var compare = await response.Content.ReadFromJsonAsync<GitHubCompareResponse>(cancellationToken);
+
+            if (compare == null || compare.Commits.Count == 0)
+            {
+                break;
+            }
+
+            commits.AddRange(compare.Commits);
+
+            if (compare.Commits.Count < pageSize)
+            {
+                break;
+            }
+
+            page++;
+        }
+
+        return commits;
+    }
+
+    /// <summary>GET autenticado com o token do repositorio, quando houver.</summary>
+    private static HttpRequestMessage CreateRequest(Repository repository, string url)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+
+        var token = repository.Settings?.GitHubToken;
+        if (!string.IsNullOrEmpty(token))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        return request;
     }
 }
