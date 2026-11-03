@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<RepositoryModule> RepositoryModules => Set<RepositoryModule>();
     public DbSet<PushEvent> PushEvents => Set<PushEvent>();
     public DbSet<Commit> Commits => Set<Commit>();
+    public DbSet<Release> Releases => Set<Release>();
     public DbSet<CommitFile> CommitFiles => Set<CommitFile>();
     public DbSet<CommitAnalysis> CommitAnalyses => Set<CommitAnalysis>();
     public DbSet<CommitModule> CommitModules => Set<CommitModule>();
@@ -125,6 +126,29 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.ReceivedAt);
         });
 
+        modelBuilder.Entity<Release>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.TagName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Target).HasMaxLength(400);
+            e.Property(x => x.Title).HasMaxLength(500);
+            e.Property(x => x.AuthorLogin).HasMaxLength(200);
+
+            // a convencao quebraria "GitHub" em git_hub
+            e.Property(x => x.GitHubReleaseId).HasColumnName("github_release_id");
+
+            e.HasOne(x => x.Repository)
+                .WithMany(r => r.Releases)
+                .HasForeignKey(x => x.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // uma release por tag no repositorio, como no GitHub
+            e.HasIndex(x => new { x.RepositoryId, x.TagName }).IsUnique();
+
+            // o webhook acha a release pelo id do GitHub; rascunhos (sem id) nao conflitam
+            e.HasIndex(x => x.GitHubReleaseId).IsUnique();
+        });
+
         modelBuilder.Entity<Commit>(e =>
         {
             e.HasKey(x => x.Id);
@@ -141,6 +165,12 @@ public class AppDbContext : DbContext
                 .WithMany(p => p.Commits)
                 .HasForeignKey(x => x.PushEventId)
                 .OnDelete(DeleteBehavior.NoAction);
+
+            // apagar a release devolve os commits pra "em desenvolvimento", sem apagar nada
+            e.HasOne(x => x.Release)
+                .WithMany(r => r.Commits)
+                .HasForeignKey(x => x.ReleaseId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             // um commit entra uma vez so por repositorio, venha de qual push vier
             e.HasIndex(x => new { x.RepositoryId, x.CommitSha }).IsUnique();

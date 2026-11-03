@@ -36,4 +36,5 @@ public class Repository
 
     public ICollection<PushEvent> PushEvents { get; set; } = new List<PushEvent>();
     public ICollection<Commit> Commits { get; set; } = new List<Commit>();
+    public ICollection<Release> Releases { get; set; } = new List<Release>();
 }
