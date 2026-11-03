@@ -508,6 +508,10 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("history_import_months");
 
+                    b.Property<int?>("HistoryImportReleases")
+                        .HasColumnType("integer")
+                        .HasColumnName("history_import_releases");
+
                     b.Property<DateTime?>("HistoryImportedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("history_imported_at");

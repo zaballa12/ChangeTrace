@@ -18,9 +18,12 @@ public class Repository
 
     public DateTime CreatedAt { get; set; }
 
-    // importacao do historico: so pode ser feita uma vez; preenchido quando ela acontece
+    // importacao inicial: so pode ser feita uma vez; preenchido quando ela acontece.
+    // Por versoes (HistoryImportReleases) quando o repositorio tem releases no GitHub;
+    // senao por meses (HistoryImportMonths)
     public DateTime? HistoryImportedAt { get; set; }
     public int? HistoryImportMonths { get; set; }
+    public int? HistoryImportReleases { get; set; }
     public int? HistoryImportedCommits { get; set; }
 
     // icone do repositorio, servido por GET /api/repositories/{id}/icon

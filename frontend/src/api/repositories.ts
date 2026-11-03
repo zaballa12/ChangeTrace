@@ -1,6 +1,8 @@
 import { apiGet, apiSend, apiUpload } from './client'
 import type {
   CreateRepositoryRequest,
+  HistoryImportOptions,
+  ImportHistoryRequest,
   Repository,
   RepositorySecrets,
   RepositorySettings,
@@ -36,7 +38,12 @@ export function getRepositorySecrets(id: number, signal?: AbortSignal) {
   return apiGet<RepositorySecrets>(`/api/repositories/${id}/secrets`, undefined, signal)
 }
 
-/** Coloca na fila de análise os commits dos últimos 3 ou 6 meses. Só pode ser feito uma vez. */
-export function importRepositoryHistory(id: number, months: number) {
-  return apiSend<Repository>('POST', `/api/repositories/${id}/history-import`, { months })
+/** Quantas releases publicadas o repositório tem no GitHub: decide como importar. */
+export function getHistoryImportOptions(id: number) {
+  return apiGet<HistoryImportOptions>(`/api/repositories/${id}/history-import/options`)
+}
+
+/** Importação inicial (por versões ou por meses). Só pode ser feita uma vez. */
+export function importRepositoryHistory(id: number, request: ImportHistoryRequest) {
+  return apiSend<Repository>('POST', `/api/repositories/${id}/history-import`, request)
 }

@@ -67,14 +67,23 @@ public class RepositoriesController : ControllerBase
         return await _repositoryService.UpdateSettingsAsync(id, request, cancellationToken);
     }
 
+    /// <summary>Quantas releases publicadas o repositorio tem no GitHub: decide como importar.</summary>
+    [HttpGet("{id:int}/history-import/options")]
+    public async Task<ActionResult<HistoryImportOptionsResponse>> GetHistoryImportOptions(
+        int id, CancellationToken cancellationToken)
+    {
+        return await _historyImportService.GetOptionsAsync(id, cancellationToken);
+    }
+
     /// <summary>
-    /// Coloca na fila de analise os commits dos ultimos 3 ou 6 meses. So pode ser feito uma vez.
+    /// Importacao inicial: as ultimas 3, 5 ou 10 versoes (com releases no GitHub)
+    /// ou os commits dos ultimos 3 ou 6 meses (sem releases). So pode ser feita uma vez.
     /// </summary>
     [HttpPost("{id:int}/history-import")]
     public async Task<ActionResult<RepositoryResponse>> ImportHistory(
         int id, ImportHistoryRequest request, CancellationToken cancellationToken)
     {
-        return await _historyImportService.ImportAsync(id, request.Months, cancellationToken);
+        return await _historyImportService.ImportAsync(id, request, cancellationToken);
     }
 
     /// <summary>Token e secret em texto, pra tela de edicao mostrar e copiar.</summary>

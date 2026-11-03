@@ -14,9 +14,12 @@ public sealed record RepositoryResponse(
     /// <summary>Caminho do icone, ou nulo quando nao ha imagem enviada.</summary>
     string? IconUrl,
     RepositorySettingsResponse? Settings,
-    /// <summary>Quando o historico foi importado; nulo se ainda nao foi.</summary>
+    /// <summary>Quando foi feita a importacao inicial; nulo se ainda nao foi.</summary>
     DateTime? HistoryImportedAt,
+    /// <summary>Importacao por meses: quantos. Nulo na importacao por versoes.</summary>
     int? HistoryImportMonths,
+    /// <summary>Importacao por versoes: quantas releases vieram. Nulo na importacao por meses.</summary>
+    int? HistoryImportReleases,
     int? HistoryImportedCommits)
 {
     public static RepositoryResponse From(Repository repository)
@@ -47,6 +50,7 @@ public sealed record RepositoryResponse(
             settings,
             repository.HistoryImportedAt,
             repository.HistoryImportMonths,
+            repository.HistoryImportReleases,
             repository.HistoryImportedCommits);
     }
 }
@@ -103,8 +107,16 @@ public sealed record UpdateRepositorySettingsRequest(
     [Required] AiProvider AiProvider,
     [MaxLength(100)] string? AiModel);
 
-/// <summary>Importacao do historico: quantos meses pra tras, 3 ou 6.</summary>
-public sealed record ImportHistoryRequest(int Months);
+/// <summary>
+/// Importacao inicial. Informe um dos dois: Releases (3, 5 ou 10 ultimas versoes), quando o
+/// repositorio tem releases publicadas no GitHub; ou Months (3 ou 6), quando nao tem.
+/// </summary>
+public sealed record ImportHistoryRequest(int? Releases, int? Months);
+
+/// <summary>O que a tela precisa pra oferecer a importacao inicial certa.</summary>
+public sealed record HistoryImportOptionsResponse(
+    /// <summary>Releases publicadas no GitHub. Zero: so da pra importar por meses.</summary>
+    int PublishedReleases);
 
 /// <summary>
 /// Segredos do repositorio em texto. Endpoint proprio: so sai do servidor

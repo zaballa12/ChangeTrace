@@ -147,6 +147,8 @@ export type Repository = {
   /** quando o histórico foi importado; null se ainda não foi (só pode ser feito uma vez) */
   historyImportedAt: string | null
   historyImportMonths: number | null
+  /** importação por versões: quantas releases vieram (null na importação por meses) */
+  historyImportReleases: number | null
   historyImportedCommits: number | null
 }
 
@@ -204,4 +206,18 @@ export type UpdateRepositoryContextRequest = {
   summary: string | null
   additionalInstructions: string | null
   modules: RepositoryModule[]
+}
+
+/** O que a tela precisa pra oferecer a importação inicial certa. */
+export type HistoryImportOptions = {
+  /** releases publicadas no GitHub; zero: só dá pra importar por meses */
+  publishedReleases: number
+}
+
+/** Importação inicial: um dos dois. */
+export type ImportHistoryRequest = {
+  /** últimas 3, 5 ou 10 versões (com releases no GitHub) */
+  releases?: number
+  /** últimos 3 ou 6 meses (sem releases no GitHub) */
+  months?: number
 }
