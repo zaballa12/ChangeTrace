@@ -38,16 +38,6 @@ public class AppDbContext : DbContext
             // a convencao quebraria "GitHub" em git_hub
             e.Property(x => x.GitHubRepositoryId).HasColumnName("github_repository_id");
             e.HasIndex(x => x.GitHubRepositoryId).IsUnique();
-
-            e.HasData(new Repository
-            {
-                Id = 1,
-                GitHubRepositoryId = 1054569213,
-                Owner = "zaballa12",
-                Name = "FileOrganizer",
-                FullName = "zaballa12/FileOrganizer",
-                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-            });
         });
 
         modelBuilder.Entity<RepositorySettings>(e =>
@@ -65,16 +55,6 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
 
             e.HasIndex(x => x.RepositoryId).IsUnique();
-
-            e.HasData(new RepositorySettings
-            {
-                Id = 1,
-                RepositoryId = 1,
-                Branch = "main",
-                IsActive = true,
-                AiProvider = AiProvider.ClaudeCli,
-                UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-            });
         });
 
         modelBuilder.Entity<RepositoryContext>(e =>

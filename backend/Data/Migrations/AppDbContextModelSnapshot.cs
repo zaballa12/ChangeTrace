@@ -587,17 +587,6 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasDatabaseName("ix_repositories_github_repository_id");
 
                     b.ToTable("repositories", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            FullName = "zaballa12/FileOrganizer",
-                            GitHubRepositoryId = 1054569213L,
-                            Name = "FileOrganizer",
-                            Owner = "zaballa12"
-                        });
                 });
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.RepositoryContext", b =>
@@ -740,17 +729,6 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasDatabaseName("ix_repository_settings_repository_id");
 
                     b.ToTable("repository_settings", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            AiProvider = 0,
-                            Branch = "main",
-                            IsActive = true,
-                            RepositoryId = 1,
-                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
-                        });
                 });
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.Commit", b =>
