@@ -1,4 +1,4 @@
-import { apiGet } from './client'
+import { apiGet, apiSend } from './client'
 import type { CountByAuthor, CountByChangeType, CountByCriticality, CountByModule } from './dashboard'
 import type { ChangeType, CommitStatus, Criticality, PagedResult } from './types'
 
@@ -57,6 +57,8 @@ export type ReleaseDetail = {
   id: number
   repositoryFullName: string
   tagName: string
+  /** branch ou commit onde a tag nasce; só importa no rascunho */
+  target: string | null
   title: string | null
   notes: string | null
   status: ReleaseStatus
@@ -106,4 +108,62 @@ export function getRelease(id: number) {
 
 export function getUnreleased(repositoryId: number) {
   return apiGet<UnreleasedSummary>('/api/releases/unreleased', { repositoryId })
+}
+
+/** Tags que já existem no GitHub, pra escolher ao criar a release. */
+export function listTags(repositoryId: number) {
+  return apiGet<string[]>('/api/releases/tags', { repositoryId })
+}
+
+export type ReleasePreviewCommit = {
+  commitSha: string
+  message: string
+  authorName: string | null
+  commitTimestamp: string
+  /** tipo, se o commit já foi analisado */
+  changeType: ChangeType | null
+  /** release em que o commit já está: ele não muda de release */
+  alreadyInReleaseTag: string | null
+}
+
+export type ReleasePreview = {
+  /** a tag já existe no GitHub: o target é ignorado */
+  tagExists: boolean
+  /** onde o intervalo termina: a tag, se existe; senão o target */
+  headRef: string
+  commits: ReleasePreviewCommit[]
+}
+
+/** Quais commits entrariam numa release com esta tag, antes de publicar. */
+export function previewRelease(repositoryId: number, tagName: string, target: string | null) {
+  return apiSend<ReleasePreview>('POST', '/api/releases/preview', { repositoryId, tagName, target })
+}
+
+export type SaveReleaseRequest = {
+  tagName: string
+  /** branch onde a tag nasce, se ela ainda não existir; vazio = branch de desenvolvimento */
+  target: string | null
+  title: string | null
+  notes: string | null
+  isPrerelease: boolean
+}
+
+/** Cria um rascunho: fica só no ChangeTrace até ser publicado. */
+export function createRelease(repositoryId: number, request: SaveReleaseRequest) {
+  return apiSend<ReleaseDetail>('POST', '/api/releases', { repositoryId, ...request })
+}
+
+/** Rascunho: tudo muda. Publicada: título, notas e pré-release vão pro GitHub. */
+export function updateRelease(id: number, request: SaveReleaseRequest) {
+  return apiSend<ReleaseDetail>('PUT', `/api/releases/${id}`, request)
+}
+
+/** Publica o rascunho no GitHub. */
+export function publishRelease(id: number) {
+  return apiSend<ReleaseDetail>('POST', `/api/releases/${id}/publish`)
+}
+
+/** Exclui a release, aqui e no GitHub. A tag continua existindo. */
+export function deleteRelease(id: number) {
+  return apiSend<void>('DELETE', `/api/releases/${id}`)
 }

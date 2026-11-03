@@ -78,6 +78,11 @@ public sealed class GitHubReleaseRequest
     [JsonPropertyName("prerelease")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Prerelease { get; set; }
+
+    /// <summary>false publica um rascunho que ja existe no GitHub (release despublicada la).</summary>
+    [JsonPropertyName("draft")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Draft { get; set; }
 }
 
 /// <summary>Item de GET /repos/{owner}/{repo}/tags.</summary>

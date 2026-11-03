@@ -4,6 +4,7 @@ import { CommitDetailPage } from './pages/CommitDetailPage'
 import { CommitsPage } from './pages/CommitsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ReleaseDetailPage } from './pages/ReleaseDetailPage'
+import { EditReleasePage, NewReleasePage } from './pages/ReleaseFormPage'
 import { ReleasesPage } from './pages/ReleasesPage'
 import { RepositoriesPage } from './pages/RepositoriesPage'
 import { EditRepositoryPage, NewRepositoryPage } from './pages/RepositoryFormPage'
@@ -25,7 +26,9 @@ function App() {
         <Route path="/commits/:id" element={<CommitDetailPage />} />
         <Route path="/timeline" element={<TimelinePage />} />
         <Route path="/releases" element={<ReleasesPage />} />
+        <Route path="/releases/nova" element={<NewReleasePage />} />
         <Route path="/releases/:id" element={<ReleaseDetailPage />} />
+        <Route path="/releases/:id/editar" element={<EditReleasePage />} />
         <Route path="/configuracoes/repositorios" element={<RepositoriesPage />} />
         <Route path="/configuracoes/repositorios/novo" element={<NewRepositoryPage />} />
         <Route path="/configuracoes/repositorios/:id" element={<EditRepositoryPage />} />

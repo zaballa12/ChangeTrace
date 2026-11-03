@@ -125,6 +125,7 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             release.Id,
             release.Repository.FullName,
             release.TagName,
+            release.Target,
             release.Title,
             release.Notes,
             release.Status,

@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { ExternalLink, List } from 'lucide-react'
-import { getRelease, type ReleaseCommit, type ReleaseDetail } from '@/api/releases'
+import { Link, useNavigate, useParams } from 'react-router'
+import { ExternalLink, List, Pencil, Rocket, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  deleteRelease,
+  getRelease,
+  publishRelease,
+  type ReleaseCommit,
+  type ReleaseDetail,
+} from '@/api/releases'
 import type { ChangeType } from '@/api/types'
 import { BackButton } from '@/components/BackButton'
 import { BarListCard, type BarListItem } from '@/components/BarListCard'
@@ -12,9 +19,10 @@ import {
   CriticalityBadge,
 } from '@/components/CommitBadges'
 import { PrereleaseBadge, ReleaseStatusBadge } from '@/components/ReleaseBadges'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useConfirm } from '@/context/confirm'
 
 /** Ordem dos grupos do changelog: o que mais interessa a quem le vem primeiro. */
 const ordemDosTipos: { type: ChangeType; title: string }[] = [
@@ -86,7 +94,7 @@ function DetalheRelease({ id }: { id: number }) {
 
   return (
     <div className="space-y-5">
-      <Cabecalho release={release} />
+      <Cabecalho release={release} onPublished={setRelease} />
 
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <Numero
@@ -172,7 +180,75 @@ function DetalheRelease({ id }: { id: number }) {
 }
 
 /** Voltar, versao, situacao, link pro GitHub e de onde o intervalo comeca. */
-function Cabecalho({ release }: { release: ReleaseDetail }) {
+type CabecalhoProps = {
+  release: ReleaseDetail
+  /** chamado com a release ja publicada, pra tela atualizar sem buscar de novo */
+  onPublished: (release: ReleaseDetail) => void
+}
+
+function Cabecalho({ release, onPublished }: CabecalhoProps) {
+  const navigate = useNavigate()
+  const confirmar = useConfirm()
+  const [executando, setExecutando] = useState(false)
+
+  const rascunho = release.status === 'Draft'
+
+  async function publicar() {
+    const confirmado = await confirmar({
+      title: `Publicar a versão ${release.tagName} no GitHub?`,
+      description:
+        'A release é criada no GitHub. Se a tag ainda não existir, ela é criada no último commit do target.',
+      confirmLabel: 'Publicar',
+    })
+
+    if (!confirmado) {
+      return
+    }
+
+    setExecutando(true)
+
+    try {
+      const publicada = await publishRelease(release.id)
+      onPublished(publicada)
+      toast.success('Release publicada no GitHub.')
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setExecutando(false)
+    }
+  }
+
+  async function excluir() {
+    let descricao = 'O rascunho é apagado do ChangeTrace. Os commits voltam pra Em desenvolvimento.'
+
+    if (!rascunho) {
+      descricao =
+        'A release é apagada aqui e no GitHub. A tag continua existindo no GitHub. Os commits voltam pra Em desenvolvimento.'
+    }
+
+    const confirmado = await confirmar({
+      title: `Excluir a release ${release.tagName}?`,
+      description: descricao,
+      confirmLabel: 'Excluir',
+      destructive: true,
+    })
+
+    if (!confirmado) {
+      return
+    }
+
+    setExecutando(true)
+
+    try {
+      await deleteRelease(release.id)
+      toast.success('Release excluída.')
+      navigate('/releases')
+    } catch (e) {
+      toast.error((e as Error).message)
+      setExecutando(false)
+    }
+  }
+
   return (
     <div className="flex items-start gap-3">
       <BackButton to="/releases" label="Releases" />
@@ -188,7 +264,7 @@ function Cabecalho({ release }: { release: ReleaseDetail }) {
             {release.isPrerelease && <PrereleaseBadge size="md" />}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link
               to={`/commits?releaseId=${release.id}&tag=${encodeURIComponent(release.tagName)}`}
               className={buttonVariants({ variant: 'outline', size: 'sm' })}
@@ -207,6 +283,31 @@ function Cabecalho({ release }: { release: ReleaseDetail }) {
                 <ExternalLink />
                 Ver no GitHub
               </a>
+            )}
+
+            <Link
+              to={`/releases/${release.id}/editar`}
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              <Pencil />
+              Editar
+            </Link>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={executando}
+              onClick={() => void excluir()}
+            >
+              <Trash2 />
+              Excluir
+            </Button>
+
+            {rascunho && (
+              <Button size="sm" disabled={executando} onClick={() => void publicar()}>
+                <Rocket />
+                Publicar
+              </Button>
             )}
           </div>
         </div>

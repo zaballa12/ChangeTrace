@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Filter, GitBranch, TriangleAlert, X } from 'lucide-react'
+import { Filter, GitBranch, Plus, TriangleAlert, X } from 'lucide-react'
 import {
   getUnreleased,
   listReleases,
@@ -115,11 +115,18 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">Releases</h2>
-        <p className="text-sm text-muted-foreground">
-          Versões do repositório, espelhadas das Releases do GitHub.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">Releases</h2>
+          <p className="text-sm text-muted-foreground">
+            Versões do repositório, espelhadas das Releases do GitHub.
+          </p>
+        </div>
+
+        <Button onClick={() => navigate('/releases/nova')}>
+          <Plus />
+          Nova release
+        </Button>
       </div>
 
       <CartaoEmDesenvolvimento repositoryId={repositoryId} />

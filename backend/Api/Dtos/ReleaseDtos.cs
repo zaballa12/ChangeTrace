@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using ChangeTrace.Api.Domain.Enums;
 
 namespace ChangeTrace.Api.Api.Dtos;
@@ -44,6 +45,8 @@ public sealed record ReleaseDetailResponse(
     int Id,
     string RepositoryFullName,
     string TagName,
+    /// <summary>Branch ou commit onde a tag nasce; so importa no rascunho.</summary>
+    string? Target,
     string? Title,
     string? Notes,
     ReleaseStatus Status,
@@ -99,3 +102,45 @@ public sealed record UnreleasedSummaryResponse(
     int BreakingChanges,
     int PendingCommits,
     DateTime? LatestCommitAt);
+
+/// <summary>Novo rascunho de release. Fica so no ChangeTrace ate ser publicado.</summary>
+public sealed record CreateReleaseRequest(
+    int RepositoryId,
+    [Required, MaxLength(200)] string TagName,
+    /// <summary>Branch onde a tag nasce, se ela ainda nao existir. Vazio: a branch de desenvolvimento.</summary>
+    [MaxLength(400)] string? Target,
+    [MaxLength(500)] string? Title,
+    string? Notes,
+    bool IsPrerelease);
+
+/// <summary>
+/// Alteracao da release. Rascunho: tudo muda. Publicada: so titulo, notas e pre-release
+/// (vao pro GitHub); tag e target sao ignorados, porque a tag publicada ja aponta pra um commit fixo.
+/// </summary>
+public sealed record UpdateReleaseRequest(
+    [Required, MaxLength(200)] string TagName,
+    [MaxLength(400)] string? Target,
+    [MaxLength(500)] string? Title,
+    string? Notes,
+    bool IsPrerelease);
+
+/// <summary>Pedido da previa: quais commits entrariam numa release com esta tag.</summary>
+public sealed record ReleasePreviewRequest(int RepositoryId, string TagName, string? Target);
+
+/// <summary>Previa dos commits de uma release ainda nao publicada.</summary>
+public sealed record ReleasePreviewResponse(
+    /// <summary>A tag ja existe no GitHub: a release usa o commit dela, e o target e ignorado.</summary>
+    bool TagExists,
+    /// <summary>Onde o intervalo termina: a tag, se existe; senao o target.</summary>
+    string HeadRef,
+    IReadOnlyList<ReleasePreviewCommitResponse> Commits);
+
+public sealed record ReleasePreviewCommitResponse(
+    string CommitSha,
+    string Message,
+    string? AuthorName,
+    DateTime CommitTimestamp,
+    /// <summary>Tipo, se o commit ja foi analisado no ChangeTrace.</summary>
+    ChangeType? ChangeType,
+    /// <summary>Tag da release em que o commit ja esta: ele nao muda de release.</summary>
+    string? AlreadyInReleaseTag);
