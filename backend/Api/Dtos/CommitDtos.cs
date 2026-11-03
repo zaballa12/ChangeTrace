@@ -19,6 +19,12 @@ public sealed class ListCommitsRequest
     /// <summary>Nome exato do modulo.</summary>
     public string? Module { get; init; }
 
+    /// <summary>So os commits desta release.</summary>
+    public int? ReleaseId { get; init; }
+
+    /// <summary>So os que ainda nao sairam em nenhuma versao ("em desenvolvimento").</summary>
+    public bool Unreleased { get; init; }
+
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
 }
@@ -38,7 +44,10 @@ public sealed record CommitListItemResponse(
     ChangeType? ChangeType,
     Criticality? Criticality,
     bool? IsBreakingChange,
-    string? Summary);
+    string? Summary,
+    /// <summary>Release em que o commit saiu. Nulo: em desenvolvimento.</summary>
+    int? ReleaseId,
+    string? ReleaseTag);
 
 /// <summary>Commit completo, com arquivos alterados, analise e anotacoes.</summary>
 public sealed record CommitDetailResponse(
@@ -58,6 +67,9 @@ public sealed record CommitDetailResponse(
     DateTime? ProcessedAt,
     string? ErrorMessage,
     string RepositoryFullName,
+    /// <summary>Release em que o commit saiu. Nulo: em desenvolvimento.</summary>
+    int? ReleaseId,
+    string? ReleaseTag,
     IReadOnlyList<CommitFileResponse> Files,
     CommitAnalysisResponse? Analysis,
     IReadOnlyList<CommitAnnotationResponse> Annotations);

@@ -69,6 +69,9 @@ export type CommitListItem = {
   criticality: Criticality | null
   isBreakingChange: boolean | null
   summary: string | null
+  /** release em que o commit saiu; null = em desenvolvimento */
+  releaseId: number | null
+  releaseTag: string | null
 }
 
 export type CommitFile = {
@@ -119,6 +122,9 @@ export type CommitDetail = {
   processedAt: string | null
   errorMessage: string | null
   repositoryFullName: string
+  /** release em que o commit saiu; null = em desenvolvimento */
+  releaseId: number | null
+  releaseTag: string | null
   files: CommitFile[]
   analysis: CommitAnalysis | null
   annotations: CommitAnnotation[]

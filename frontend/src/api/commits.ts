@@ -13,6 +13,10 @@ export type ListCommitsParams = {
   changeType?: string
   criticality?: string
   module?: string
+  /** só os commits desta release */
+  releaseId?: number
+  /** só os em desenvolvimento (sem release) */
+  unreleased?: 'true'
 }
 
 export function listCommits(params: ListCommitsParams, signal?: AbortSignal) {

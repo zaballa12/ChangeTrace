@@ -74,6 +74,16 @@ public sealed class CommitService : ICommitService
             query = query.Where(x => x.Analysis!.Modules.Any(m => m.ModuleName == request.Module));
         }
 
+        if (request.ReleaseId != null)
+        {
+            query = query.Where(x => x.ReleaseId == request.ReleaseId);
+        }
+
+        if (request.Unreleased)
+        {
+            query = query.Where(x => x.ReleaseId == null);
+        }
+
         var totalItems = await query.CountAsync(cancellationToken);
 
         var items = await query
@@ -94,7 +104,9 @@ public sealed class CommitService : ICommitService
                 x.Analysis != null ? x.Analysis.ChangeType : null,
                 x.Analysis != null ? x.Analysis.Criticality : null,
                 x.Analysis != null ? x.Analysis.IsBreakingChange : null,
-                x.Analysis != null ? x.Analysis.Summary : null))
+                x.Analysis != null ? x.Analysis.Summary : null,
+                x.ReleaseId,
+                x.Release != null ? x.Release.TagName : null))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<CommitListItemResponse>(items, page, pageSize, totalItems);
@@ -122,6 +134,8 @@ public sealed class CommitService : ICommitService
                 x.ProcessedAt,
                 x.ErrorMessage,
                 x.Repository!.FullName,
+                x.ReleaseId,
+                x.Release != null ? x.Release.TagName : null,
                 x.Files
                     .OrderBy(f => f.FileName)
                     .Select(f => new CommitFileResponse(

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
+import { X } from 'lucide-react'
 import { listCommits } from '@/api/commits'
 import type { CommitListItem, PagedResult } from '@/api/types'
 import {
@@ -10,6 +11,7 @@ import {
 } from '@/components/CommitBadges'
 import { CommitFilters } from '@/components/CommitFilters'
 import { CommitLegend } from '@/components/CommitLegend'
+import { ReleaseTagBadge } from '@/components/ReleaseBadges'
 import { RowActions } from '@/components/RowActions'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -43,6 +45,18 @@ export function CommitsPage() {
 function CommitsList({ repositoryId }: { repositoryId: number }) {
   const navigate = useNavigate()
 
+  // "Ver commits" da tela de releases chega com ?releaseId=&tag= ou ?unreleased=true
+  const [searchParams, setSearchParams] = useSearchParams()
+  const releaseIdParam = searchParams.get('releaseId')
+  const releaseTag = searchParams.get('tag')
+  const unreleased = searchParams.get('unreleased') === 'true'
+
+  let releaseId: number | undefined = undefined
+
+  if (releaseIdParam) {
+    releaseId = Number(releaseIdParam)
+  }
+
   const [resultado, setResultado] = useState<PagedResult<CommitListItem> | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
@@ -57,7 +71,14 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
     setCarregando(true)
     setErro(null)
 
-    listCommits({ repositoryId, page: pagina, pageSize: 20, ...toCommitQuery(filtros) })
+    listCommits({
+      repositoryId,
+      page: pagina,
+      pageSize: 20,
+      ...toCommitQuery(filtros),
+      releaseId,
+      unreleased: unreleased ? 'true' : undefined,
+    })
       .then((resultado) => {
         if (!ignorar) setResultado(resultado)
       })
@@ -71,7 +92,12 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
     return () => {
       ignorar = true
     }
-  }, [repositoryId, pagina, filtros])
+  }, [repositoryId, pagina, filtros, releaseId, unreleased])
+
+  function limparFiltroDeVersao() {
+    setSearchParams({})
+    setPagina(1)
+  }
 
   return (
     <div className="space-y-5">
@@ -95,6 +121,21 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
         }}
       />
 
+      {(releaseId !== undefined || unreleased) && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Mostrando só:</span>
+          {unreleased ? (
+            <span className="font-medium">commits em desenvolvimento</span>
+          ) : (
+            <ReleaseTagBadge tag={releaseTag ?? `release ${releaseId}`} />
+          )}
+          <Button variant="ghost" size="sm" onClick={limparFiltroDeVersao}>
+            <X />
+            Mostrar todos
+          </Button>
+        </div>
+      )}
+
       {carregando && <Skeleton className="h-64 w-full rounded-xl" />}
 
       {erro && (
@@ -113,6 +154,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-px" />
                   <TableHead className="w-[90px]">SHA</TableHead>
+                  <TableHead>Versão</TableHead>
                   <TableHead>Mensagem</TableHead>
                   <TableHead>Autor</TableHead>
                   <TableHead>Data</TableHead>
@@ -126,7 +168,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
               <TableBody>
                 {resultado.items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
                       Nenhum commit encontrado.
                     </TableCell>
                   </TableRow>
@@ -144,6 +186,14 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
 
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {commit.commitSha.slice(0, 7)}
+                    </TableCell>
+
+                    <TableCell className="whitespace-nowrap">
+                      {commit.releaseTag ? (
+                        <ReleaseTagBadge tag={commit.releaseTag} />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">em desenvolvimento</span>
+                      )}
                     </TableCell>
 
                     <TableCell className="max-w-md truncate font-medium">

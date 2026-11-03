@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { getCommit } from '@/api/commits'
 import type { CommitDetail } from '@/api/types'
 import {
@@ -10,6 +10,7 @@ import {
   CriticalityBadge,
 } from '@/components/CommitBadges'
 import { BackButton } from '@/components/BackButton'
+import { ReleaseTagBadge } from '@/components/ReleaseBadges'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -99,6 +100,14 @@ export function CommitDetailPage() {
             <span>{commit.authorName ?? 'autor desconhecido'}</span>
             <span>·</span>
             <span>{new Date(commit.commitTimestamp).toLocaleString('pt-BR')}</span>
+            <span>·</span>
+            {commit.releaseId && commit.releaseTag ? (
+              <Link to={`/releases/${commit.releaseId}`} title="Abrir a release">
+                <ReleaseTagBadge tag={commit.releaseTag} />
+              </Link>
+            ) : (
+              <span>em desenvolvimento</span>
+            )}
           </div>
         </div>
       </div>
