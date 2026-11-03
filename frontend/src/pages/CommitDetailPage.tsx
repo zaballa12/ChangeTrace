@@ -21,7 +21,7 @@ import {
   CriticalityBadge,
 } from '@/components/CommitBadges'
 import { BackButton } from '@/components/BackButton'
-import { ReleaseTagBadge } from '@/components/ReleaseBadges'
+import { DevelopmentBadge, ReleaseTagBadge } from '@/components/ReleaseBadges'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -121,7 +121,7 @@ export function CommitDetailPage() {
                 <ReleaseTagBadge tag={commit.releaseTag} />
               </Link>
             ) : (
-              <span>em desenvolvimento</span>
+              <DevelopmentBadge />
             )}
           </div>
         </div>
@@ -179,50 +179,64 @@ export function CommitDetailPage() {
               Este commit ainda não foi analisado.
             </p>
           ) : (
-            <div className="space-y-5">
-              <p className="text-lg leading-relaxed">{commit.analysis.summary}</p>
+            <div className="space-y-6">
+              <p className="text-xl leading-relaxed">{commit.analysis.summary}</p>
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Campo titulo="Tipo">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Bloco titulo="Tipo">
                   <ChangeTypeBadge value={commit.analysis.changeType} size="md" />
-                </Campo>
+                </Bloco>
 
-                <Campo titulo="Criticidade">
+                <Bloco titulo="Criticidade">
                   <CriticalityBadge value={commit.analysis.criticality} size="md" />
-                </Campo>
+                </Bloco>
 
-                <Campo titulo="Confiança">
+                <Bloco titulo="Confiança">
                   <ConfidenceIndicator value={commit.analysis.confidence} />
-                </Campo>
+                </Bloco>
+
+                {commit.analysis.reviewEffort !== null && (
+                  <Bloco titulo="Esforço de revisão">
+                    <EsforcoRevisao value={commit.analysis.reviewEffort} />
+                  </Bloco>
+                )}
               </div>
 
-              <Campo titulo="Módulos afetados">
-                {commit.analysis.modules.length === 0 ? (
-                  <span className="text-muted-foreground">-</span>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {commit.analysis.modules.map((modulo) => (
-                      <Badge key={modulo} variant="secondary" className="h-6 px-2.5 text-sm">
-                        {modulo}
-                      </Badge>
-                    ))}
-                  </div>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Bloco titulo="Módulos afetados">
+                  {commit.analysis.modules.length === 0 ? (
+                    <span className="text-muted-foreground">-</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {commit.analysis.modules.map((modulo) => (
+                        <Badge key={modulo} variant="secondary" className="h-7 px-3 text-sm">
+                          {modulo}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </Bloco>
+
+                {commit.analysis.reviewEffort !== null && (
+                  <Bloco titulo="Indicadores">
+                    <Indicadores analysis={commit.analysis} />
+                  </Bloco>
                 )}
-              </Campo>
+              </div>
 
-              {/* analises antigas nao tem indicadores: mostram o texto corrido de antes */}
+              {/* analises antigas nao tem topicos: mostram o texto corrido de antes */}
               {commit.analysis.reviewEffort === null ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Campo titulo="Impacto funcional">
-                    {commit.analysis.functionalImpact ?? '-'}
-                  </Campo>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <Bloco titulo="Impacto funcional">
+                    <p className="leading-relaxed">{commit.analysis.functionalImpact ?? '-'}</p>
+                  </Bloco>
 
-                  <Campo titulo="Impacto técnico">
-                    {commit.analysis.technicalImpact ?? '-'}
-                  </Campo>
+                  <Bloco titulo="Impacto técnico">
+                    <p className="leading-relaxed">{commit.analysis.technicalImpact ?? '-'}</p>
+                  </Bloco>
                 </div>
               ) : (
-                <AnaliseEmTopicos analysis={commit.analysis} />
+                <Topicos analysis={commit.analysis} />
               )}
 
               <p className="text-sm text-muted-foreground">
@@ -297,14 +311,24 @@ export function CommitDetailPage() {
   )
 }
 
+/** Caixa com titulo: separa cada informacao da analise. */
+function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+      <p className="text-sm font-medium text-muted-foreground">{titulo}</p>
+      <div className="text-base">{children}</div>
+    </div>
+  )
+}
+
 type Indicador = {
   ativo: boolean | null
   icone: LucideIcon
   texto: string
 }
 
-/** O que muda pra quem usa, pontos de atencao e indicadores. */
-function AnaliseEmTopicos({ analysis }: { analysis: CommitAnalysis }) {
+/** Etiquetas do que o commit mexe: banco, API, dependencia, configuracao, testes. */
+function Indicadores({ analysis }: { analysis: CommitAnalysis }) {
   const indicadores: Indicador[] = [
     { ativo: analysis.changesDatabase, icone: Database, texto: 'Altera banco' },
     { ativo: analysis.changesApi, icone: Plug, texto: 'Altera API/contrato' },
@@ -315,58 +339,52 @@ function AnaliseEmTopicos({ analysis }: { analysis: CommitAnalysis }) {
 
   const ativos = indicadores.filter((x) => x.ativo === true)
 
+  if (ativos.length === 0) {
+    return <span className="text-muted-foreground">Nenhum.</span>
+  }
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Esforço de revisão</span>
-          <EsforcoRevisao value={analysis.reviewEffort ?? 1} />
-        </div>
+    <div className="flex flex-wrap gap-2">
+      {ativos.map((indicador) => (
+        <Badge key={indicador.texto} variant="outline" className="h-7 gap-1.5 px-3 text-sm">
+          <indicador.icone className="size-4" />
+          {indicador.texto}
+        </Badge>
+      ))}
+    </div>
+  )
+}
 
-        {ativos.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {ativos.map((indicador) => (
-              <Badge
-                key={indicador.texto}
-                variant="outline"
-                className="h-6 gap-1.5 px-2.5 text-sm"
-              >
-                <indicador.icone className="size-3.5" />
-                {indicador.texto}
-              </Badge>
+/** O que muda pra quem usa e pontos de atencao, em topicos. */
+function Topicos({ analysis }: { analysis: CommitAnalysis }) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Bloco titulo="Mudanças funcionais">
+        {analysis.userChanges.length === 0 ? (
+          <span className="text-muted-foreground">Nenhuma mudança funcional.</span>
+        ) : (
+          <ul className="list-disc space-y-2 pl-5 leading-relaxed">
+            {analysis.userChanges.map((topico) => (
+              <li key={topico}>{topico}</li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </Bloco>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo titulo="O que muda pra quem usa">
-          {analysis.userChanges.length === 0 ? (
-            <span className="text-muted-foreground">Sem mudança visível para o usuário.</span>
-          ) : (
-            <ul className="list-disc space-y-1 pl-5">
-              {analysis.userChanges.map((topico) => (
-                <li key={topico}>{topico}</li>
-              ))}
-            </ul>
-          )}
-        </Campo>
-
-        <Campo titulo="Pontos de atenção">
-          {analysis.attentionPoints.length === 0 ? (
-            <span className="text-muted-foreground">Nenhum ponto de atenção.</span>
-          ) : (
-            <ul className="space-y-1">
-              {analysis.attentionPoints.map((topico) => (
-                <li key={topico} className="flex gap-2">
-                  <TriangleAlert className="mt-1 size-4 shrink-0 text-amber-500" />
-                  <span>{topico}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Campo>
-      </div>
+      <Bloco titulo="Pontos de atenção">
+        {analysis.attentionPoints.length === 0 ? (
+          <span className="text-muted-foreground">Nenhum ponto de atenção.</span>
+        ) : (
+          <ul className="space-y-2 leading-relaxed">
+            {analysis.attentionPoints.map((topico) => (
+              <li key={topico} className="flex gap-2">
+                <TriangleAlert className="mt-1 size-4 shrink-0 text-amber-500" />
+                <span>{topico}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Bloco>
     </div>
   )
 }
@@ -384,12 +402,12 @@ function EsforcoRevisao({ value }: { value: number }) {
           <span
             key={barra}
             className={
-              barra <= value ? 'h-3 w-2 rounded-sm bg-primary' : 'h-3 w-2 rounded-sm bg-muted'
+              barra <= value ? 'h-4 w-2.5 rounded-sm bg-primary' : 'h-4 w-2.5 rounded-sm bg-muted'
             }
           />
         ))}
       </div>
-      <span className="text-sm font-medium">{rotulosEsforco[value - 1]}</span>
+      <span className="font-medium">{rotulosEsforco[value - 1]}</span>
     </div>
   )
 }
@@ -404,8 +422,8 @@ type BotaoAnalisarProps = {
 function BotaoAnalisar({ commit, onAnalisado }: BotaoAnalisarProps) {
   const [enviando, setEnviando] = useState(false)
 
-  // na fila ou analisando: mandar de novo nao muda nada
-  const naFila = commit.status === 'Pending' || commit.status === 'Processing'
+  // so na fila bloqueia: "analisando" pode ter travado (backend parado no meio) e o botao destrava
+  const naFila = commit.status === 'Pending'
 
   let texto = 'Analisar'
 

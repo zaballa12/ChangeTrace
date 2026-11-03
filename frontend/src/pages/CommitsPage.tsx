@@ -11,7 +11,7 @@ import {
 } from '@/components/CommitBadges'
 import { CommitFilters } from '@/components/CommitFilters'
 import { CommitLegend } from '@/components/CommitLegend'
-import { ReleaseTagBadge } from '@/components/ReleaseBadges'
+import { DevelopmentBadge, ReleaseTagBadge } from '@/components/ReleaseBadges'
 import { RowActions } from '@/components/RowActions'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -192,7 +192,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                       {commit.releaseTag ? (
                         <ReleaseTagBadge tag={commit.releaseTag} />
                       ) : (
-                        <span className="text-xs text-muted-foreground">em desenvolvimento</span>
+                        <DevelopmentBadge />
                       )}
                     </TableCell>
 

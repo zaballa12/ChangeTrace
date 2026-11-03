@@ -486,7 +486,14 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
     let descricao = `Os ${previa.commits} commits entram como "não analisado". Você manda pra análise quando quiser, por release, pelos em desenvolvimento ou commit a commit.`
 
     if (analisarDesenvolvimento) {
-      descricao = `Os ${previa.developmentCommits} commits em desenvolvimento vão pra fila de análise; os outros entram como "não analisado" e você manda pra análise quando quiser.`
+      // os das releases: so existem quando o repositorio tem release
+      const dasReleases = previa.commits - previa.developmentCommits
+
+      descricao = `Os ${previa.developmentCommits} commits em desenvolvimento vão pra fila de análise.`
+
+      if (dasReleases > 0) {
+        descricao += ` Os ${dasReleases} das releases entram como "não analisado" e você manda pra análise quando quiser, pelo botão de cada release.`
+      }
     }
 
     const confirmado = await confirmar({

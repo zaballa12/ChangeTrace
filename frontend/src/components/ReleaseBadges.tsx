@@ -1,4 +1,4 @@
-import { CircleCheck, FilePen, FlaskConical, Tag } from 'lucide-react'
+import { CircleCheck, FilePen, FlaskConical, GitBranch, Tag } from 'lucide-react'
 import type { ReleaseStatus } from '@/api/releases'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -45,6 +45,16 @@ export function ReleaseTagBadge({ tag }: { tag: string }) {
     <Badge variant="outline" className="h-6 gap-1 px-2 font-mono text-xs">
       <Tag className="size-3" />
       {tag}
+    </Badge>
+  )
+}
+
+/** No lugar da tag, quando o commit ainda nao saiu em nenhuma versao. */
+export function DevelopmentBadge() {
+  return (
+    <Badge variant="outline" className="h-6 gap-1 border-primary/40 px-2 text-xs text-primary">
+      <GitBranch className="size-3" />
+      Desenvolvimento
     </Badge>
   )
 }

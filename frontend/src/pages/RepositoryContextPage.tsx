@@ -171,7 +171,8 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
 
   // vazio no banco, nao no formulario: o rotulo do botao so muda depois de salvar
   const vazio = !contexto.summary && contexto.modules.length === 0
-  const mapeando = contexto.mappingStatus === 'Pending' || contexto.mappingStatus === 'Running'
+  // so na fila bloqueia: "rodando" pode ter travado (backend parado no meio) e o botao destrava
+  const naFila = contexto.mappingStatus === 'Pending'
 
   return (
     <form className="space-y-5" onSubmit={(e) => void salvar(e)}>
@@ -184,11 +185,11 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
         </div>
 
         <div className="flex gap-2">
-          {/* ja na fila ou rodando: clicar de novo so reiniciaria o mapeamento */}
+          {/* ja na fila: clicar de novo nao muda nada */}
           <Button
             type="button"
             variant="outline"
-            disabled={mapeando}
+            disabled={naFila}
             onClick={() => void mapear()}
           >
             <RotateCcw />

@@ -8,9 +8,11 @@ namespace ChangeTrace.Api.Services;
 
 public interface ICommitQueueService
 {
-    /// <summary>Manda o commit pra fila, mesmo que ja tenha sido analisado: a analise nova substitui a antiga.</summary>
+    /// <summary>
+    /// Manda o commit pra fila, mesmo que ja tenha sido analisado: a analise nova substitui a antiga.
+    /// Aceita tambem o que esta "analisando": destrava o commit que ficou preso quando o backend parou no meio.
+    /// </summary>
     /// <exception cref="NotFoundException">Commit nao encontrado.</exception>
-    /// <exception cref="ConflictException">O commit esta sendo analisado agora.</exception>
     Task QueueCommitAsync(int commitId, CancellationToken cancellationToken);
 
     /// <summary>Manda pra fila os commits da release que nao foram analisados ou falharam.</summary>
@@ -43,11 +45,6 @@ public sealed class CommitQueueService : ICommitQueueService
         if (commit == null)
         {
             throw new NotFoundException($"Commit {commitId} não encontrado.");
-        }
-
-        if (commit.Status == CommitStatus.Processing)
-        {
-            throw new ConflictException("Este commit está sendo analisado agora.");
         }
 
         commit.Status = CommitStatus.Pending;
