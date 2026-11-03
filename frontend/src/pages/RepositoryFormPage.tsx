@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import {
   createRepository,
   deleteRepositoryIcon,
-  getHistoryImportOptions,
+  getHistoryImportPreview,
   getRepositorySecrets,
   importRepositoryHistory,
   updateRepositorySettings,
@@ -14,8 +14,7 @@ import {
 import { aiProviders, exigeToken } from '@/api/types'
 import type {
   AiProvider,
-  HistoryImportOptions,
-  ImportHistoryRequest,
+  HistoryImportPreview,
   Repository,
 } from '@/api/types'
 import { BackButton } from '@/components/BackButton'
@@ -435,22 +434,21 @@ type ImportarHistoricoProps = {
 }
 
 /**
- * Importacao inicial, uma vez por repositorio. Com releases publicadas no GitHub, traz as
- * ultimas N versoes (cada uma completa) e o que ainda esta em desenvolvimento; sem releases,
- * os commits dos ultimos meses. Depois de importado, o bloco so mostra o resultado.
+ * Importacao inicial, uma vez por repositorio: todos os commits e todas as releases do GitHub.
+ * Tudo entra como "nao analisado"; so os em desenvolvimento podem ir pra fila na hora.
+ * Antes de confirmar mostra os numeros. Depois de importado, o bloco so mostra o resultado.
  */
 function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps) {
   const confirmar = useConfirm()
   const jaImportado = repositorio.historyImportedAt !== null
 
-  const [opcoes, setOpcoes] = useState<HistoryImportOptions | null>(null)
-  const [carregandoOpcoes, setCarregandoOpcoes] = useState(!jaImportado)
-  const [versoes, setVersoes] = useState('3')
-  const [meses, setMeses] = useState('3')
+  const [previa, setPrevia] = useState<HistoryImportPreview | null>(null)
+  const [carregandoPrevia, setCarregandoPrevia] = useState(!jaImportado)
+  const [analisarDesenvolvimento, setAnalisarDesenvolvimento] = useState(true)
   const [importando, setImportando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
-  // pergunta ao GitHub se o repositorio tem releases: decide entre versoes e meses
+  // conta no GitHub o que vem: releases, commits e quantos estao em desenvolvimento
   useEffect(() => {
     if (jaImportado) {
       return
@@ -458,15 +456,21 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
 
     let ignorar = false
 
-    getHistoryImportOptions(repositorio.id)
+    getHistoryImportPreview(repositorio.id)
       .then((resposta) => {
-        if (!ignorar) setOpcoes(resposta)
+        if (ignorar) {
+          return
+        }
+
+        setPrevia(resposta)
+        // sem release, todo o historico conta como desenvolvimento: analisar tudo lotaria a fila
+        setAnalisarDesenvolvimento(resposta.releases > 0)
       })
       .catch((e: Error) => {
         if (!ignorar) setErro(e.message)
       })
       .finally(() => {
-        if (!ignorar) setCarregandoOpcoes(false)
+        if (!ignorar) setCarregandoPrevia(false)
       })
 
     return () => {
@@ -474,20 +478,22 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
     }
   }, [repositorio.id, jaImportado])
 
-  const porVersoes = opcoes !== null && opcoes.publishedReleases > 0
-
   async function importar() {
-    let titulo = `Importar os commits dos últimos ${meses} meses?`
-    let descricao =
-      'Os commits entram na fila de análise como "em desenvolvimento". A importação só pode ser feita uma vez por repositório.'
-
-    if (porVersoes) {
-      titulo = `Importar as últimas ${versoes} versões?`
-      descricao =
-        'Cada versão vem com todos os commits dela, e o que veio depois da última entra como "em desenvolvimento". Tudo entra na fila de análise. A importação só pode ser feita uma vez por repositório.'
+    if (!previa) {
+      return
     }
 
-    const confirmado = await confirmar({ title: titulo, description: descricao, confirmLabel: 'Importar' })
+    let descricao = `Os ${previa.commits} commits entram como "não analisado". Você manda pra análise quando quiser, por release, pelos em desenvolvimento ou commit a commit.`
+
+    if (analisarDesenvolvimento) {
+      descricao = `Os ${previa.developmentCommits} commits em desenvolvimento vão pra fila de análise; os outros entram como "não analisado" e você manda pra análise quando quiser.`
+    }
+
+    const confirmado = await confirmar({
+      title: `Importar ${previa.releases} release(s) e ${previa.commits} commit(s)?`,
+      description: `${descricao} A importação só pode ser feita uma vez por repositório.`,
+      confirmLabel: 'Importar',
+    })
 
     if (!confirmado) {
       return
@@ -497,14 +503,10 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
     setErro(null)
 
     try {
-      let pedido: ImportHistoryRequest = { months: Number(meses) }
-
-      if (porVersoes) {
-        pedido = { releases: Number(versoes) }
-      }
-
-      const atualizado = await importRepositoryHistory(repositorio.id, pedido)
-      toast.success(`${atualizado.historyImportedCommits ?? 0} commit(s) na fila de análise.`)
+      const atualizado = await importRepositoryHistory(repositorio.id, {
+        analyzeDevelopment: analisarDesenvolvimento,
+      })
+      toast.success(`${atualizado.historyImportedCommits ?? 0} commit(s) importado(s).`)
       onImportado()
     } catch (e) {
       setErro((e as Error).message)
@@ -518,8 +520,8 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
       <CardHeader>
         <CardTitle className="text-base">Importação inicial</CardTitle>
         <CardDescription>
-          Traz o passado do repositório pra fila de análise. Pode ser feita uma vez por
-          repositório.
+          Traz o histórico do repositório: todos os commits e todas as releases do GitHub. Pode ser
+          feita uma vez por repositório.
         </CardDescription>
         {jaImportado && (
           <CardAction>
@@ -531,57 +533,46 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
       <CardContent>
         {jaImportado ? (
           <ResultadoImportacao repositorio={repositorio} />
-        ) : carregandoOpcoes ? (
-          <p className="text-sm text-muted-foreground">Verificando as releases no GitHub...</p>
+        ) : carregandoPrevia ? (
+          <p className="text-sm text-muted-foreground">Contando releases e commits no GitHub...</p>
         ) : (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {porVersoes
-                ? `O repositório tem ${opcoes?.publishedReleases} release(s) publicada(s) no GitHub: cada versão importada vem com todos os commits dela.`
-                : 'O repositório não tem releases publicadas no GitHub: os commits do período entram como "em desenvolvimento".'}
-            </p>
+          previa && (
+            <div className="space-y-4">
+              <p className="text-sm">
+                <span className="font-medium">{previa.releases}</span> release(s) ·{' '}
+                <span className="font-medium">{previa.commits}</span> commit(s) ·{' '}
+                <span className="font-medium">{previa.developmentCommits}</span> em desenvolvimento
+                {previa.releases > 0 && ' (depois da última release)'}
+              </p>
 
-            <div className="flex flex-wrap items-end gap-3">
-              {porVersoes ? (
-                <div className="w-52 space-y-1.5">
-                  <Label htmlFor="versoesHistorico">Versões</Label>
-                  <Select value={versoes} onValueChange={(v) => setVersoes(v as string)}>
-                    <SelectTrigger id="versoesHistorico" className="w-full">
-                      <SelectValue>{(v: string) => `Últimas ${v} versões`}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="3">Últimas 3 versões</SelectItem>
-                      <SelectItem value="5">Últimas 5 versões</SelectItem>
-                      <SelectItem value="10">Últimas 10 versões</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              ) : (
-                <div className="w-52 space-y-1.5">
-                  <Label htmlFor="periodoHistorico">Período</Label>
-                  <Select value={meses} onValueChange={(v) => setMeses(v as string)}>
-                    <SelectTrigger id="periodoHistorico" className="w-full">
-                      <SelectValue>{(v: string) => `Últimos ${v} meses`}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="3">Últimos 3 meses</SelectItem>
-                      <SelectItem value="6">Últimos 6 meses</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-primary"
+                  checked={analisarDesenvolvimento}
+                  onChange={(e) => setAnalisarDesenvolvimento(e.target.checked)}
+                />
+                <span>
+                  Analisar agora os {previa.developmentCommits} commit(s) em desenvolvimento
+                  {previa.releases === 0 && (
+                    <span className="block text-muted-foreground">
+                      O repositório não tem releases: todo o histórico conta como desenvolvimento.
+                    </span>
+                  )}
+                </span>
+              </label>
 
               <Button
                 type="button"
                 variant="outline"
-                disabled={importando || (erro !== null && opcoes === null)}
+                disabled={importando}
                 onClick={() => void importar()}
               >
                 <History />
-                {importando ? 'Importando...' : 'Importar'}
+                {importando ? 'Importando...' : 'Importar histórico'}
               </Button>
             </div>
-          </div>
+          )
         )}
 
         {erro && <p className="mt-3 text-sm text-destructive">{erro}</p>}
@@ -590,18 +581,13 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
   )
 }
 
-/** O que foi importado: por versoes ou por meses. */
+/** O que foi importado. */
 function ResultadoImportacao({ repositorio }: { repositorio: Repository }) {
-  let origem = `dos últimos ${repositorio.historyImportMonths} meses`
-
-  if (repositorio.historyImportReleases !== null) {
-    origem = `das últimas ${repositorio.historyImportReleases} versões`
-  }
-
   return (
     <p className="text-sm">
       Importado em {new Date(repositorio.historyImportedAt!).toLocaleString('pt-BR')}:{' '}
-      <span className="font-medium">{repositorio.historyImportedCommits} commit(s)</span> {origem}.
+      <span className="font-medium">{repositorio.historyImportedCommits} commit(s)</span> e{' '}
+      <span className="font-medium">{repositorio.historyImportReleases ?? 0} release(s)</span>.
     </p>
   )
 }

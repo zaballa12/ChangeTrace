@@ -1,6 +1,7 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Exceptions;
 using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
@@ -10,57 +11,79 @@ namespace ChangeTrace.Api.Services;
 
 public interface IHistoryImportService
 {
-    /// <summary>Quantas releases publicadas o repositorio tem no GitHub, pra tela oferecer a importacao certa.</summary>
-    Task<HistoryImportOptionsResponse> GetOptionsAsync(int repositoryId, CancellationToken cancellationToken);
+    /// <summary>Quantas releases e commits a importacao vai trazer, pra tela mostrar antes de confirmar.</summary>
+    Task<HistoryImportPreviewResponse> GetPreviewAsync(int repositoryId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Importacao inicial: coloca na fila de analise o passado do repositorio. So pode ser feita uma vez.
+    /// Importacao inicial: todos os commits da branch e todas as releases do GitHub. So pode ser feita uma vez.
     /// </summary>
-    /// <exception cref="BusinessException">Pedido invalido, ou por versoes sem releases no GitHub.</exception>
     /// <exception cref="ConflictException">Ja importado.</exception>
     Task<RepositoryResponse> ImportAsync(
         int repositoryId, ImportHistoryRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Importacao inicial do repositorio. So lista e grava: a analise de cada commit fica com o
-/// CommitQueueWorker, como os que chegam pelo webhook. Roda na propria requisicao: leva segundos.
+/// Importacao inicial do repositorio. Trazer e barato (so mensagem, autor e data); analisar e caro.
+/// Por isso tudo entra como "nao analisado" e cada um manda pra fila quando quiser (release,
+/// em desenvolvimento ou commit). So os em desenvolvimento podem ir pra fila ja na importacao.
 ///
-/// Por versoes (o repositorio tem releases no GitHub): as ultimas N releases, cada uma completa
-/// (intervalo entre ela e a anterior), mais o que veio depois da ultima, "em desenvolvimento".
-/// O banco ja comeca coerente: nenhuma versao fica pela metade.
-///
-/// Por meses (sem releases no GitHub): os commits do periodo, todos "em desenvolvimento".
+/// 1. Todos os commits da branch monitorada.
+/// 2. Todas as releases publicadas, da menor versao pra maior, cada uma com o intervalo dela;
+///    a mais antiga, sem anterior, fica com todos os commits ate a tag dela.
+/// 3. O que sobrou sem release e o "em desenvolvimento".
+/// Roda na propria requisicao.
 /// </summary>
 public sealed class HistoryImportService : IHistoryImportService
 {
-    private static readonly int[] VersoesAceitas = { 3, 5, 10 };
-    private static readonly int[] MesesAceitos = { 3, 6 };
-
     private readonly AppDbContext _db;
     private readonly IGitHubClient _github;
     private readonly IReleaseSyncService _releaseSyncService;
+    private readonly ICommitQueueService _commitQueueService;
     private readonly ILogger<HistoryImportService> _logger;
 
     public HistoryImportService(
         AppDbContext db,
         IGitHubClient github,
         IReleaseSyncService releaseSyncService,
+        ICommitQueueService commitQueueService,
         ILogger<HistoryImportService> logger)
     {
         _db = db;
         _github = github;
         _releaseSyncService = releaseSyncService;
+        _commitQueueService = commitQueueService;
         _logger = logger;
     }
 
-    public async Task<HistoryImportOptionsResponse> GetOptionsAsync(
+    public async Task<HistoryImportPreviewResponse> GetPreviewAsync(
         int repositoryId, CancellationToken cancellationToken)
     {
         var repository = await FindRepositoryAsync(repositoryId, cancellationToken);
-        var releases = await ListPublishedReleasesAsync(repository, cancellationToken);
+        var branch = repository.Settings!.Branch;
 
-        return new HistoryImportOptionsResponse(releases.Count);
+        var releases = await ListPublishedReleasesAsync(repository, cancellationToken);
+        var branchCommits = await _github.ListCommitsAsync(repository, branch, null, cancellationToken);
+        var commits = CountWithoutMerges(branchCommits);
+
+        // sem release nenhuma, todo o historico esta "em desenvolvimento"
+        var developmentCommits = commits;
+
+        if (releases.Count > 0)
+        {
+            var lastTag = releases[releases.Count - 1].TagName;
+            var compared = await _github.CompareCommitsAsync(repository, lastTag, branch, cancellationToken);
+
+            if (compared == null)
+            {
+                developmentCommits = 0;
+            }
+            else
+            {
+                developmentCommits = CountWithoutMerges(compared);
+            }
+        }
+
+        return new HistoryImportPreviewResponse(releases.Count, commits, developmentCommits);
     }
 
     public async Task<RepositoryResponse> ImportAsync(
@@ -75,117 +98,56 @@ public sealed class HistoryImportService : IHistoryImportService
 
         var commitsAntes = await CountCommitsAsync(repository, cancellationToken);
 
-        if (request.Releases != null)
+        // 1. a branch inteira: a release mais antiga usa esses commits como "ja conhecidos"
+        var branchCommits = await _github.ListCommitsAsync(
+            repository, repository.Settings!.Branch, null, cancellationToken);
+
+        await AddNewCommitsAsync(repository, branchCommits, cancellationToken);
+
+        // 2. releases da menor versao pra maior: cada uma pega so o intervalo dela.
+        // Cada release e gravada na hora: se algo falhar no meio, nada fica duplicado
+        var releases = await ListPublishedReleasesAsync(repository, cancellationToken);
+
+        foreach (var githubRelease in releases)
         {
-            await ImportByReleasesAsync(repository, request.Releases.Value, cancellationToken);
+            await _releaseSyncService.SavePublishedAsync(
+                repository, githubRelease, CommitStatus.NotAnalyzed, cancellationToken);
         }
-        else if (request.Months != null)
+
+        // 3. o que sobrou sem release e o desenvolvimento atual
+        var queued = 0;
+
+        if (request.AnalyzeDevelopment)
         {
-            await ImportByMonthsAsync(repository, request.Months.Value, cancellationToken);
-        }
-        else
-        {
-            throw new BusinessException("Informe quantas versões ou quantos meses importar.");
+            queued = await _commitQueueService.QueueUnreleasedAsync(repository.Id, cancellationToken);
         }
 
         var commitsDepois = await CountCommitsAsync(repository, cancellationToken);
 
         repository.HistoryImportedAt = DateTime.UtcNow;
+        repository.HistoryImportReleases = releases.Count;
         repository.HistoryImportedCommits = commitsDepois - commitsAntes;
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Importacao inicial de {Repository}: {Count} commit(s) na fila",
-            repository.FullName, repository.HistoryImportedCommits);
+        _logger.LogInformation(
+            "Importacao inicial de {Repository}: {Releases} release(s), {Count} commit(s), {Queued} na fila",
+            repository.FullName, releases.Count, repository.HistoryImportedCommits, queued);
 
         return RepositoryResponse.From(repository);
     }
 
-    /// <summary>
-    /// As ultimas N releases, da mais antiga pra mais nova, cada uma com os commits do intervalo dela
-    /// (ReleaseSyncService, o mesmo caminho do webhook). Depois, o que veio depois da ultima release.
-    /// Cada release e gravada na hora: se algo falhar no meio, da pra importar de novo sem duplicar.
-    /// </summary>
-    private async Task ImportByReleasesAsync(Repository repository, int versions, CancellationToken cancellationToken)
-    {
-        if (!VersoesAceitas.Contains(versions))
-        {
-            throw new BusinessException("Escolha as últimas 3, 5 ou 10 versões.");
-        }
-
-        var published = await ListPublishedReleasesAsync(repository, cancellationToken);
-
-        if (published.Count == 0)
-        {
-            throw new BusinessException(
-                "Este repositório não tem releases publicadas no GitHub. Importe pelos últimos meses.");
-        }
-
-        // da maior versao pra menor: as N primeiras sao as mais recentes
-        var maisRecentes = published
-            .OrderByDescending(x => x.TagName, Comparer<string>.Create(ReleaseVersion.Compare))
-            .Take(versions)
-            .ToList();
-
-        // a mais antiga primeiro: cada uma pega so o intervalo dela
-        maisRecentes.Reverse();
-
-        foreach (var githubRelease in maisRecentes)
-        {
-            await _releaseSyncService.SavePublishedAsync(repository, githubRelease, cancellationToken);
-        }
-
-        var ultima = maisRecentes[maisRecentes.Count - 1];
-        await ImportUnreleasedAsync(repository, ultima.TagName, cancellationToken);
-
-        repository.HistoryImportReleases = maisRecentes.Count;
-    }
-
-    /// <summary>
-    /// Commits da branch de desenvolvimento depois da ultima release: ainda nao lancados,
-    /// entram sem release ("em desenvolvimento").
-    /// </summary>
-    private async Task ImportUnreleasedAsync(Repository repository, string lastTag, CancellationToken cancellationToken)
-    {
-        var branch = repository.Settings!.Branch;
-        var commits = await _github.CompareCommitsAsync(repository, lastTag, branch, cancellationToken);
-
-        if (commits == null)
-        {
-            _logger.LogWarning("Compare {Tag}...{Branch} de {Repository} nao encontrado; em desenvolvimento nao importado",
-                lastTag, branch, repository.FullName);
-            return;
-        }
-
-        await AddNewCommitsAsync(repository, commits, cancellationToken);
-    }
-
-    /// <summary>Sem releases no GitHub: os commits dos ultimos meses, todos "em desenvolvimento".</summary>
-    private async Task ImportByMonthsAsync(Repository repository, int months, CancellationToken cancellationToken)
-    {
-        if (!MesesAceitos.Contains(months))
-        {
-            throw new BusinessException("O período deve ser de 3 ou 6 meses.");
-        }
-
-        var since = DateTime.UtcNow.AddMonths(-months);
-        var commits = await _github.ListCommitsAsync(repository, repository.Settings!.Branch, since, cancellationToken);
-
-        await AddNewCommitsAsync(repository, commits, cancellationToken);
-
-        repository.HistoryImportMonths = months;
-    }
-
-    /// <summary>Grava como Pending os commits que ainda nao estao no banco. Merges sao ignorados.</summary>
+    /// <summary>Grava como "nao analisado" os commits que ainda nao estao no banco. Merges sao ignorados.</summary>
     private async Task AddNewCommitsAsync(
         Repository repository, IReadOnlyList<GitHubCommitListItem> githubCommits, CancellationToken cancellationToken)
     {
-        // commits que ja estao no banco (vieram pelo webhook ou por uma release) nao entram de novo
-        var receivedShas = githubCommits.Select(x => x.Sha).ToList();
+        // commits que ja estao no banco (vieram pelo webhook) nao entram de novo
         var existingShas = await _db.Commits
-            .Where(x => x.RepositoryId == repository.Id && receivedShas.Contains(x.CommitSha))
+            .Where(x => x.RepositoryId == repository.Id)
             .Select(x => x.CommitSha)
             .ToListAsync(cancellationToken);
+
+        var existing = new HashSet<string>(existingShas);
 
         foreach (var githubCommit in githubCommits)
         {
@@ -194,18 +156,18 @@ public sealed class HistoryImportService : IHistoryImportService
                 continue;
             }
 
-            if (existingShas.Contains(githubCommit.Sha))
+            if (existing.Contains(githubCommit.Sha))
             {
                 continue;
             }
 
-            _db.Commits.Add(GitHubCommitMapper.ToCommit(repository.Id, githubCommit));
+            _db.Commits.Add(GitHubCommitMapper.ToCommit(repository.Id, githubCommit, CommitStatus.NotAnalyzed));
         }
 
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Releases publicadas no GitHub. Rascunhos de la ficam de fora.</summary>
+    /// <summary>Releases publicadas no GitHub, da menor versao pra maior. Rascunhos de la ficam de fora.</summary>
     private async Task<List<GitHubReleaseResponse>> ListPublishedReleasesAsync(
         Repository repository, CancellationToken cancellationToken)
     {
@@ -220,7 +182,24 @@ public sealed class HistoryImportService : IHistoryImportService
             }
         }
 
+        published.Sort((a, b) => ReleaseVersion.Compare(a.TagName, b.TagName));
+
         return published;
+    }
+
+    private static int CountWithoutMerges(IReadOnlyList<GitHubCommitListItem> commits)
+    {
+        var count = 0;
+
+        foreach (var commit in commits)
+        {
+            if (!GitHubCommitMapper.IsMerge(commit))
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private async Task<int> CountCommitsAsync(Repository repository, CancellationToken cancellationToken)

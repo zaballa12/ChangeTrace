@@ -1,5 +1,6 @@
 using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
@@ -10,10 +11,12 @@ public interface IReleaseCommitService
 {
     /// <summary>
     /// Vincula a release os commits do intervalo entre a release anterior e a tag dela.
-    /// Os que ainda nao estao no ChangeTrace entram na fila de analise, ja vinculados.
+    /// Os que ainda nao estao no ChangeTrace entram ja vinculados, com newCommitStatus
+    /// (Pending vai pra fila; NotAnalyzed na importacao do historico).
     /// </summary>
     /// <returns>Quantos commits ficaram na release.</returns>
-    Task<int> LinkCommitsAsync(Repository repository, Release release, CancellationToken cancellationToken);
+    Task<int> LinkCommitsAsync(
+        Repository repository, Release release, CommitStatus newCommitStatus, CancellationToken cancellationToken);
 
     /// <summary>
     /// Commits que entram numa release de tag tagName, terminando em headRef.
@@ -44,10 +47,10 @@ public sealed class ReleaseCommitService : IReleaseCommitService
     }
 
     public async Task<int> LinkCommitsAsync(
-        Repository repository, Release release, CancellationToken cancellationToken)
+        Repository repository, Release release, CommitStatus newCommitStatus, CancellationToken cancellationToken)
     {
         var candidates = await FindCommitsAsync(repository, release.TagName, release.TagName, cancellationToken);
-        var linked = await LinkAsync(repository, release, candidates, cancellationToken);
+        var linked = await LinkAsync(repository, release, candidates, newCommitStatus, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -113,7 +116,7 @@ public sealed class ReleaseCommitService : IReleaseCommitService
 
     /// <summary>
     /// Primeira release do repositorio: commits ate headRef que ja estao no ChangeTrace
-    /// (webhook e importacao do historico). Nao traz nada novo do GitHub.
+    /// (webhook e importacao do historico, que traz a branch inteira). Nao traz nada novo do GitHub.
     /// </summary>
     private async Task<IReadOnlyList<GitHubCommitListItem>> FindKnownCommitsAsync(
         Repository repository, string headRef, CancellationToken cancellationToken)
@@ -150,13 +153,14 @@ public sealed class ReleaseCommitService : IReleaseCommitService
 
     /// <summary>
     /// Os que ja estao no banco sem release ganham a release; os que ja tem release nao mudam;
-    /// os que nao estao entram como Pending, ja vinculados. Merges sao ignorados.
+    /// os que nao estao entram com newCommitStatus, ja vinculados. Merges sao ignorados.
     /// </summary>
     /// <returns>Quantos commits ficaram na release.</returns>
     private async Task<int> LinkAsync(
         Repository repository,
         Release release,
         IReadOnlyList<GitHubCommitListItem> candidates,
+        CommitStatus newCommitStatus,
         CancellationToken cancellationToken)
     {
         var shas = candidates.Select(x => x.Sha).ToList();
@@ -192,7 +196,7 @@ public sealed class ReleaseCommitService : IReleaseCommitService
                 continue;
             }
 
-            var novo = GitHubCommitMapper.ToCommit(repository.Id, candidate);
+            var novo = GitHubCommitMapper.ToCommit(repository.Id, candidate, newCommitStatus);
             novo.Release = release;
             _db.Commits.Add(novo);
             linked++;

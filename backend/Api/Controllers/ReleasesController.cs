@@ -14,11 +14,16 @@ public class ReleasesController : ControllerBase
 {
     private readonly IReleaseQueryService _releaseQueryService;
     private readonly IReleaseService _releaseService;
+    private readonly ICommitQueueService _commitQueueService;
 
-    public ReleasesController(IReleaseQueryService releaseQueryService, IReleaseService releaseService)
+    public ReleasesController(
+        IReleaseQueryService releaseQueryService,
+        IReleaseService releaseService,
+        ICommitQueueService commitQueueService)
     {
         _releaseQueryService = releaseQueryService;
         _releaseService = releaseService;
+        _commitQueueService = commitQueueService;
     }
 
     /// <summary>Releases com filtros: rascunhos primeiro, depois da mais recente pra mais antiga.</summary>
@@ -35,6 +40,16 @@ public class ReleasesController : ControllerBase
         [FromQuery] int repositoryId, CancellationToken cancellationToken)
     {
         return await _releaseQueryService.GetUnreleasedAsync(repositoryId, cancellationToken);
+    }
+
+    /// <summary>Manda pra fila os commits em desenvolvimento que nao foram analisados (ou falharam).</summary>
+    [HttpPost("unreleased/analyze")]
+    public async Task<ActionResult<QueueAnalysisResponse>> AnalyzeUnreleased(
+        [FromQuery] int repositoryId, CancellationToken cancellationToken)
+    {
+        var queued = await _commitQueueService.QueueUnreleasedAsync(repositoryId, cancellationToken);
+
+        return new QueueAnalysisResponse(queued);
     }
 
     /// <summary>Tags que ja existem no GitHub, pra escolher ao criar a release.</summary>
@@ -90,6 +105,15 @@ public class ReleasesController : ControllerBase
         await _releaseService.PublishAsync(id, cancellationToken);
 
         return await _releaseQueryService.GetAsync(id, cancellationToken);
+    }
+
+    /// <summary>Manda pra fila os commits da release que nao foram analisados (ou falharam).</summary>
+    [HttpPost("{id:int}/analyze")]
+    public async Task<ActionResult<QueueAnalysisResponse>> Analyze(int id, CancellationToken cancellationToken)
+    {
+        var queued = await _commitQueueService.QueueReleaseAsync(id, cancellationToken);
+
+        return new QueueAnalysisResponse(queued);
     }
 
     /// <summary>Exclui a release, aqui e no GitHub. A tag continua existindo.</summary>

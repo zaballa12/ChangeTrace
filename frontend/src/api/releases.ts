@@ -1,6 +1,12 @@
 import { apiGet, apiSend } from './client'
 import type { CountByAuthor, CountByChangeType, CountByCriticality, CountByModule } from './dashboard'
-import type { ChangeType, CommitStatus, Criticality, PagedResult } from './types'
+import type {
+  ChangeType,
+  CommitStatus,
+  Criticality,
+  PagedResult,
+  QueueAnalysisResponse,
+} from './types'
 
 /** Rascunho existe só no ChangeTrace; publicada existe no GitHub. */
 export type ReleaseStatus = 'Draft' | 'Published'
@@ -27,6 +33,8 @@ export type ReleaseSummary = {
   analyzedCommits: number
   pendingCommits: number
   failedCommits: number
+  /** vieram da importação e ainda não foram pra fila */
+  notAnalyzedCommits: number
   breakingChanges: number
   additions: number
   deletions: number
@@ -82,6 +90,8 @@ export type UnreleasedSummary = {
   fixes: number
   breakingChanges: number
   pendingCommits: number
+  /** vieram da importação e ainda não foram pra fila */
+  notAnalyzedCommits: number
   latestCommitAt: string | null
 }
 
@@ -166,4 +176,17 @@ export function publishRelease(id: number) {
 /** Exclui a release, aqui e no GitHub. A tag continua existindo. */
 export function deleteRelease(id: number) {
   return apiSend<void>('DELETE', `/api/releases/${id}`)
+}
+
+/** Manda pra fila os commits da release não analisados ou que falharam. */
+export function analyzeRelease(id: number) {
+  return apiSend<QueueAnalysisResponse>('POST', `/api/releases/${id}/analyze`)
+}
+
+/** Manda pra fila os commits em desenvolvimento não analisados ou que falharam. */
+export function analyzeUnreleased(repositoryId: number) {
+  return apiSend<QueueAnalysisResponse>(
+    'POST',
+    `/api/releases/unreleased/analyze?repositoryId=${repositoryId}`,
+  )
 }

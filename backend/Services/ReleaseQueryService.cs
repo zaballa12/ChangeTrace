@@ -157,13 +157,14 @@ public sealed class ReleaseQueryService : IReleaseQueryService
                 Fixes = g.Count(c => c.Analysis != null && c.Analysis.ChangeType == ChangeType.Fix),
                 Breaking = g.Count(c => c.Analysis != null && c.Analysis.IsBreakingChange),
                 Pending = g.Count(c => c.Status == CommitStatus.Pending || c.Status == CommitStatus.Processing),
+                NotAnalyzed = g.Count(c => c.Status == CommitStatus.NotAnalyzed),
                 Latest = g.Max(c => (DateTime?)c.CommitTimestamp)
             })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (totais == null)
         {
-            return new UnreleasedSummaryResponse(0, 0, 0, 0, 0, 0, null);
+            return new UnreleasedSummaryResponse(0, 0, 0, 0, 0, 0, 0, null);
         }
 
         return new UnreleasedSummaryResponse(
@@ -173,6 +174,7 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             totais.Fixes,
             totais.Breaking,
             totais.Pending,
+            totais.NotAnalyzed,
             totais.Latest);
     }
 
@@ -217,6 +219,7 @@ public sealed class ReleaseQueryService : IReleaseQueryService
                 Analyzed = g.Count(c => c.Status == CommitStatus.Analyzed),
                 Pending = g.Count(c => c.Status == CommitStatus.Pending || c.Status == CommitStatus.Processing),
                 Failed = g.Count(c => c.Status == CommitStatus.Failed),
+                NotAnalyzed = g.Count(c => c.Status == CommitStatus.NotAnalyzed),
                 Breaking = g.Count(c => c.Analysis != null && c.Analysis.IsBreakingChange),
                 Additions = g.Sum(c => c.Additions),
                 Deletions = g.Sum(c => c.Deletions),
@@ -279,7 +282,7 @@ public sealed class ReleaseQueryService : IReleaseQueryService
         if (totais == null)
         {
             return new ReleaseSummaryResponse(
-                0, 0, 0, 0, 0, 0, 0, 0, null, null,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, null, null,
                 tiposOrdenados, criticidadesOrdenadas, topModules, topAuthors);
         }
 
@@ -303,6 +306,7 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             totais.Analyzed,
             totais.Pending,
             totais.Failed,
+            totais.NotAnalyzed,
             totais.Breaking,
             totais.Additions,
             totais.Deletions,

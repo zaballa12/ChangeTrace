@@ -67,6 +67,8 @@ public sealed record ReleaseSummaryResponse(
     int AnalyzedCommits,
     int PendingCommits,
     int FailedCommits,
+    /// <summary>Vieram da importacao e ainda nao foram pra fila.</summary>
+    int NotAnalyzedCommits,
     int BreakingChanges,
     int Additions,
     int Deletions,
@@ -101,6 +103,8 @@ public sealed record UnreleasedSummaryResponse(
     int Fixes,
     int BreakingChanges,
     int PendingCommits,
+    /// <summary>Vieram da importacao e ainda nao foram pra fila.</summary>
+    int NotAnalyzedCommits,
     DateTime? LatestCommitAt);
 
 /// <summary>Novo rascunho de release. Fica so no ChangeTrace ate ser publicado.</summary>

@@ -128,7 +128,7 @@ public sealed class ReleaseService : IReleaseService
                 releaseTag = conhecido.ReleaseTag;
             }
 
-            var mapped = GitHubCommitMapper.ToCommit(repository.Id, candidate);
+            var mapped = GitHubCommitMapper.ToCommit(repository.Id, candidate, CommitStatus.Pending);
 
             commits.Add(new ReleasePreviewCommitResponse(
                 candidate.Sha,
@@ -201,7 +201,7 @@ public sealed class ReleaseService : IReleaseService
         var githubRelease = await CallGitHubAsync(
             () => _github.UpdateReleaseAsync(repository, release.GitHubReleaseId!.Value, githubRequest, cancellationToken));
 
-        await _releaseSyncService.SavePublishedAsync(repository, githubRelease, cancellationToken);
+        await _releaseSyncService.SavePublishedAsync(repository, githubRelease, CommitStatus.Pending, cancellationToken);
     }
 
     public async Task PublishAsync(int id, CancellationToken cancellationToken)
@@ -242,7 +242,7 @@ public sealed class ReleaseService : IReleaseService
             await _db.SaveChangesAsync(cancellationToken);
         }
 
-        await _releaseSyncService.SavePublishedAsync(repository, githubRelease, cancellationToken);
+        await _releaseSyncService.SavePublishedAsync(repository, githubRelease, CommitStatus.Pending, cancellationToken);
 
         _logger.LogInformation("Release {Tag} de {Repository} publicada pelo ChangeTrace",
             release.TagName, repository.FullName);

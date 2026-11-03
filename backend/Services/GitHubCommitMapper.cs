@@ -1,4 +1,5 @@
 using ChangeTrace.Api.Domain.Entities;
+using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 
 namespace ChangeTrace.Api.Services;
@@ -15,12 +16,16 @@ public static class GitHubCommitMapper
         return githubCommit.Parents.Count > 1;
     }
 
-    /// <summary>Commit novo, em Pending. Linhas e arquivos a analise busca depois, commit a commit.</summary>
-    public static Commit ToCommit(int repositoryId, GitHubCommitListItem githubCommit)
+    /// <summary>
+    /// Commit novo. Pending vai pra fila; NotAnalyzed (historico importado) espera alguem pedir.
+    /// Linhas e arquivos a analise busca depois, commit a commit.
+    /// </summary>
+    public static Commit ToCommit(int repositoryId, GitHubCommitListItem githubCommit, CommitStatus status)
     {
         var commit = new Commit
         {
             RepositoryId = repositoryId,
+            Status = status,
             CommitSha = githubCommit.Sha,
             Message = githubCommit.Commit.Message,
             CommitUrl = githubCommit.HtmlUrl,

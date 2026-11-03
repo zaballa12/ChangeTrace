@@ -16,7 +16,7 @@ public interface IGitHubClient
 
     /// <summary>Commits da branch desde a data informada, do mais recente pro mais antigo.</summary>
     Task<IReadOnlyList<GitHubCommitListItem>> ListCommitsAsync(
-        Repository repository, string branch, DateTime since, CancellationToken cancellationToken);
+        Repository repository, string branch, DateTime? since, CancellationToken cancellationToken);
 
     /// <summary>
     /// Commits que estao em head e nao estao em base (o "trecho" entre as duas),
@@ -105,7 +105,7 @@ public sealed class GitHubClient : IGitHubClient
     }
 
     public async Task<IReadOnlyList<GitHubCommitListItem>> ListCommitsAsync(
-        Repository repository, string branch, DateTime since, CancellationToken cancellationToken)
+        Repository repository, string branch, DateTime? since, CancellationToken cancellationToken)
     {
         const int pageSize = 100;
 
@@ -117,8 +117,13 @@ public sealed class GitHubClient : IGitHubClient
         {
             var url = $"repos/{repository.Owner}/{repository.Name}/commits" +
                       $"?sha={Uri.EscapeDataString(branch)}" +
-                      $"&since={since.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}" +
                       $"&per_page={pageSize}&page={page}";
+
+            // sem since: o historico inteiro da branch
+            if (since != null)
+            {
+                url += $"&since={since.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}";
+            }
 
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
 

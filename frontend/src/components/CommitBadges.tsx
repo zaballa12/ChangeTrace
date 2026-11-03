@@ -1,5 +1,6 @@
 import {
   CircleCheck,
+  CircleDashed,
   CircleSlash,
   CircleX,
   Clock,
@@ -120,6 +121,11 @@ const statusStyles: Record<CommitStatus, StatusStyle> = {
     label: 'Falhou',
     icon: CircleX,
     className: 'bg-red-600 text-white',
+  },
+  NotAnalyzed: {
+    label: 'Não analisado',
+    icon: CircleDashed,
+    className: 'bg-zinc-700 text-zinc-200',
   },
 }
 

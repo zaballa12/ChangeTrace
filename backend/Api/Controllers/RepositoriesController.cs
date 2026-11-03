@@ -67,17 +67,17 @@ public class RepositoriesController : ControllerBase
         return await _repositoryService.UpdateSettingsAsync(id, request, cancellationToken);
     }
 
-    /// <summary>Quantas releases publicadas o repositorio tem no GitHub: decide como importar.</summary>
-    [HttpGet("{id:int}/history-import/options")]
-    public async Task<ActionResult<HistoryImportOptionsResponse>> GetHistoryImportOptions(
+    /// <summary>Quantas releases e commits a importacao vai trazer.</summary>
+    [HttpGet("{id:int}/history-import/preview")]
+    public async Task<ActionResult<HistoryImportPreviewResponse>> GetHistoryImportPreview(
         int id, CancellationToken cancellationToken)
     {
-        return await _historyImportService.GetOptionsAsync(id, cancellationToken);
+        return await _historyImportService.GetPreviewAsync(id, cancellationToken);
     }
 
     /// <summary>
-    /// Importacao inicial: as ultimas 3, 5 ou 10 versoes (com releases no GitHub)
-    /// ou os commits dos ultimos 3 ou 6 meses (sem releases). So pode ser feita uma vez.
+    /// Importacao inicial: todos os commits da branch e todas as releases do GitHub.
+    /// So os em desenvolvimento podem ir pra fila; o resto fica "nao analisado". Uma vez so.
     /// </summary>
     [HttpPost("{id:int}/history-import")]
     public async Task<ActionResult<RepositoryResponse>> ImportHistory(

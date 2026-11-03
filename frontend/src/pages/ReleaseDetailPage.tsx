@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ExternalLink, List, Pencil, Rocket, Trash2 } from 'lucide-react'
+import { ExternalLink, List, Pencil, RefreshCw, Rocket, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
+  analyzeRelease,
   deleteRelease,
   getRelease,
   publishRelease,
   type ReleaseCommit,
   type ReleaseDetail,
+  type ReleaseSummary,
 } from '@/api/releases'
 import type { ChangeType } from '@/api/types'
 import { BackButton } from '@/components/BackButton'
@@ -94,17 +96,13 @@ function DetalheRelease({ id }: { id: number }) {
 
   return (
     <div className="space-y-5">
-      <Cabecalho release={release} onPublished={setRelease} />
+      <Cabecalho release={release} onAtualizada={setRelease} />
 
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <Numero
           titulo="Commits"
           valor={summary.commits}
-          detalhe={
-            summary.pendingCommits > 0
-              ? `${summary.analyzedCommits} analisados · ${summary.pendingCommits} na fila`
-              : `${summary.analyzedCommits} analisados`
-          }
+          detalhe={detalharCommits(summary)}
         />
         <Numero titulo="Funcionalidades" valor={contar('Feature')} />
         <Numero titulo="Melhorias" valor={contar('Improvement')} />
@@ -182,11 +180,11 @@ function DetalheRelease({ id }: { id: number }) {
 /** Voltar, versao, situacao, link pro GitHub e de onde o intervalo comeca. */
 type CabecalhoProps = {
   release: ReleaseDetail
-  /** chamado com a release ja publicada, pra tela atualizar sem buscar de novo */
-  onPublished: (release: ReleaseDetail) => void
+  /** chamado com a release ja alterada (publicada, commits na fila), pra tela atualizar */
+  onAtualizada: (release: ReleaseDetail) => void
 }
 
-function Cabecalho({ release, onPublished }: CabecalhoProps) {
+function Cabecalho({ release, onAtualizada }: CabecalhoProps) {
   const navigate = useNavigate()
   const confirmar = useConfirm()
   const [executando, setExecutando] = useState(false)
@@ -209,8 +207,36 @@ function Cabecalho({ release, onPublished }: CabecalhoProps) {
 
     try {
       const publicada = await publishRelease(release.id)
-      onPublished(publicada)
+      onAtualizada(publicada)
       toast.success('Release publicada no GitHub.')
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setExecutando(false)
+    }
+  }
+
+  // nao analisados (importacao) e os que falharam
+  const paraAnalisar = release.summary.notAnalyzedCommits + release.summary.failedCommits
+
+  async function analisar() {
+    const confirmado = await confirmar({
+      title: `Analisar ${paraAnalisar} commit(s) da versão ${release.tagName}?`,
+      description:
+        'Os commits que ainda não foram analisados, ou que falharam, entram na fila de análise. Cada um leva de 1 a 3 minutos.',
+      confirmLabel: 'Analisar',
+    })
+
+    if (!confirmado) {
+      return
+    }
+
+    setExecutando(true)
+
+    try {
+      const resposta = await analyzeRelease(release.id)
+      onAtualizada(await getRelease(release.id))
+      toast.success(`${resposta.queued} commit(s) na fila de análise.`)
     } catch (e) {
       toast.error((e as Error).message)
     } finally {
@@ -283,6 +309,18 @@ function Cabecalho({ release, onPublished }: CabecalhoProps) {
                 <ExternalLink />
                 Ver no GitHub
               </a>
+            )}
+
+            {paraAnalisar > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={executando}
+                onClick={() => void analisar()}
+              >
+                <RefreshCw />
+                Analisar {paraAnalisar} commit(s)
+              </Button>
             )}
 
             <Link
@@ -451,4 +489,23 @@ function formatarDias(dias: number | null) {
   }
 
   return `${inteiro} dias`
+}
+
+/** Linha de baixo do cartao de commits: analisados, na fila, nao analisados e falhas. */
+function detalharCommits(summary: ReleaseSummary) {
+  const partes = [`${summary.analyzedCommits} analisados`]
+
+  if (summary.pendingCommits > 0) {
+    partes.push(`${summary.pendingCommits} na fila`)
+  }
+
+  if (summary.notAnalyzedCommits > 0) {
+    partes.push(`${summary.notAnalyzedCommits} não analisados`)
+  }
+
+  if (summary.failedCommits > 0) {
+    partes.push(`${summary.failedCommits} com falha`)
+  }
+
+  return partes.join(' · ')
 }

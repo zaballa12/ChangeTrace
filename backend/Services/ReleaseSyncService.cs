@@ -16,10 +16,15 @@ public interface IReleaseSyncService
 
     /// <summary>
     /// Cria ou atualiza a copia de uma release publicada no GitHub e vincula os commits dela.
-    /// Usado pelo webhook e pela importacao inicial.
+    /// Usado pelo webhook, pela publicacao no ChangeTrace e pela importacao inicial.
+    /// newCommitStatus: como entram os commits que ainda nao estao no ChangeTrace
+    /// (Pending vai pra fila; NotAnalyzed na importacao do historico).
     /// </summary>
     Task<Release> SavePublishedAsync(
-        Repository repository, GitHubReleaseResponse githubRelease, CancellationToken cancellationToken);
+        Repository repository,
+        GitHubReleaseResponse githubRelease,
+        CommitStatus newCommitStatus,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -76,7 +81,7 @@ public sealed class ReleaseSyncService : IReleaseSyncService
                 return null;
             }
 
-            var release = await SavePublishedAsync(repository, githubRelease, cancellationToken);
+            var release = await SavePublishedAsync(repository, githubRelease, CommitStatus.Pending, cancellationToken);
             return release.Id;
         }
 
@@ -94,7 +99,10 @@ public sealed class ReleaseSyncService : IReleaseSyncService
     }
 
     public async Task<Release> SavePublishedAsync(
-        Repository repository, GitHubReleaseResponse githubRelease, CancellationToken cancellationToken)
+        Repository repository,
+        GitHubReleaseResponse githubRelease,
+        CommitStatus newCommitStatus,
+        CancellationToken cancellationToken)
     {
         var release = await FindAsync(repository, githubRelease, cancellationToken);
         var isNew = release == null;
@@ -139,7 +147,7 @@ public sealed class ReleaseSyncService : IReleaseSyncService
                 await UnlinkCommitsAsync(release, cancellationToken);
             }
 
-            await _releaseCommitService.LinkCommitsAsync(repository, release, cancellationToken);
+            await _releaseCommitService.LinkCommitsAsync(repository, release, newCommitStatus, cancellationToken);
         }
 
         _logger.LogInformation("Release {Tag} de {Repository} sincronizada (nova: {IsNew})",

@@ -120,3 +120,6 @@ public sealed record CommitAnnotationResponse(
             annotation.UpdatedAt);
     }
 }
+
+/// <summary>Quantos commits foram pra fila de analise.</summary>
+public sealed record QueueAnalysisResponse(int Queued);

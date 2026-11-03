@@ -3,13 +3,15 @@ import { Link, useParams } from 'react-router'
 import {
   Database,
   FlaskConical,
+  RefreshCw,
   Package,
   Plug,
   Settings,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
-import { getCommit } from '@/api/commits'
+import { toast } from 'sonner'
+import { analyzeCommit, getCommit } from '@/api/commits'
 import type { CommitAnalysis, CommitDetail } from '@/api/types'
 import {
   BreakingChangeBadge,
@@ -21,6 +23,7 @@ import {
 import { BackButton } from '@/components/BackButton'
 import { ReleaseTagBadge } from '@/components/ReleaseBadges'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -98,7 +101,10 @@ export function CommitDetailPage() {
             <h2 className="text-2xl font-semibold tracking-tight">
               {commit.message.split('\n')[0]}
             </h2>
-            <CommitStatusBadge value={commit.status} size="md" />
+            <div className="flex shrink-0 items-center gap-2">
+              <CommitStatusBadge value={commit.status} size="md" />
+              <BotaoAnalisar commit={commit} onAnalisado={setCommit} />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -385,5 +391,51 @@ function EsforcoRevisao({ value }: { value: number }) {
       </div>
       <span className="text-sm font-medium">{rotulosEsforco[value - 1]}</span>
     </div>
+  )
+}
+
+type BotaoAnalisarProps = {
+  commit: CommitDetail
+  /** chamado com o commit ja na fila, pra tela atualizar o status */
+  onAnalisado: (commit: CommitDetail) => void
+}
+
+/** Manda o commit pra fila, mesmo ja analisado: a analise nova substitui a antiga. */
+function BotaoAnalisar({ commit, onAnalisado }: BotaoAnalisarProps) {
+  const [enviando, setEnviando] = useState(false)
+
+  // na fila ou analisando: mandar de novo nao muda nada
+  const naFila = commit.status === 'Pending' || commit.status === 'Processing'
+
+  let texto = 'Analisar'
+
+  if (commit.analysis !== null) {
+    texto = 'Analisar de novo'
+  }
+
+  async function analisar() {
+    setEnviando(true)
+
+    try {
+      const atualizado = await analyzeCommit(commit.id)
+      onAnalisado(atualizado)
+      toast.success('Commit na fila de análise.')
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={enviando || naFila}
+      onClick={() => void analisar()}
+    >
+      <RefreshCw />
+      {texto}
+    </Button>
   )
 }

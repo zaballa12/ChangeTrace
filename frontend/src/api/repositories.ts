@@ -1,7 +1,7 @@
 import { apiGet, apiSend, apiUpload } from './client'
 import type {
   CreateRepositoryRequest,
-  HistoryImportOptions,
+  HistoryImportPreview,
   ImportHistoryRequest,
   Repository,
   RepositorySecrets,
@@ -38,12 +38,12 @@ export function getRepositorySecrets(id: number, signal?: AbortSignal) {
   return apiGet<RepositorySecrets>(`/api/repositories/${id}/secrets`, undefined, signal)
 }
 
-/** Quantas releases publicadas o repositório tem no GitHub: decide como importar. */
-export function getHistoryImportOptions(id: number) {
-  return apiGet<HistoryImportOptions>(`/api/repositories/${id}/history-import/options`)
+/** Quantas releases e commits a importação vai trazer. */
+export function getHistoryImportPreview(id: number) {
+  return apiGet<HistoryImportPreview>(`/api/repositories/${id}/history-import/preview`)
 }
 
-/** Importação inicial (por versões ou por meses). Só pode ser feita uma vez. */
+/** Importação inicial: todos os commits e todas as releases. Só pode ser feita uma vez. */
 export function importRepositoryHistory(id: number, request: ImportHistoryRequest) {
   return apiSend<Repository>('POST', `/api/repositories/${id}/history-import`, request)
 }

@@ -1,6 +1,13 @@
 // Espelha os DTOs do backend. Se mudar lá, muda aqui.
 
-export type CommitStatus = 'Pending' | 'Processing' | 'Analyzed' | 'Skipped' | 'Failed'
+/** NotAnalyzed: veio da importacao do historico e so vai pra fila quando alguem pedir */
+export type CommitStatus =
+  | 'Pending'
+  | 'Processing'
+  | 'Analyzed'
+  | 'Skipped'
+  | 'Failed'
+  | 'NotAnalyzed'
 
 export type ChangeType =
   | 'Feature'
@@ -163,8 +170,7 @@ export type Repository = {
   settings: RepositorySettings | null
   /** quando o histórico foi importado; null se ainda não foi (só pode ser feito uma vez) */
   historyImportedAt: string | null
-  historyImportMonths: number | null
-  /** importação por versões: quantas releases vieram (null na importação por meses) */
+  /** quantas releases vieram na importação */
   historyImportReleases: number | null
   historyImportedCommits: number | null
 }
@@ -225,16 +231,22 @@ export type UpdateRepositoryContextRequest = {
   modules: RepositoryModule[]
 }
 
-/** O que a tela precisa pra oferecer a importação inicial certa. */
-export type HistoryImportOptions = {
-  /** releases publicadas no GitHub; zero: só dá pra importar por meses */
-  publishedReleases: number
+/** O que a importação vai trazer, pra mostrar antes de confirmar. */
+export type HistoryImportPreview = {
+  /** releases publicadas no GitHub */
+  releases: number
+  /** commits da branch monitorada, sem merges */
+  commits: number
+  /** commits depois da última release (sem release nenhuma: todos) */
+  developmentCommits: number
 }
 
-/** Importação inicial: um dos dois. */
 export type ImportHistoryRequest = {
-  /** últimas 3, 5 ou 10 versões (com releases no GitHub) */
-  releases?: number
-  /** últimos 3 ou 6 meses (sem releases no GitHub) */
-  months?: number
+  /** manda pra fila os commits em desenvolvimento; o resto fica "não analisado" */
+  analyzeDevelopment: boolean
+}
+
+/** Quantos commits foram pra fila de análise. */
+export type QueueAnalysisResponse = {
+  queued: number
 }

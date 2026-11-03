@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Filter, GitBranch, Plus, TriangleAlert, X } from 'lucide-react'
+import { Filter, GitBranch, Plus, RefreshCw, TriangleAlert, X } from 'lucide-react'
+import { toast } from 'sonner'
 import {
+  analyzeUnreleased,
   getUnreleased,
   listReleases,
   type ReleaseListItem,
@@ -31,6 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
 
 const TODAS = 'all'
@@ -266,7 +269,9 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
 /** Cartao fixo no topo: o que ainda nao saiu em nenhuma versao. */
 function CartaoEmDesenvolvimento({ repositoryId }: { repositoryId: number }) {
   const navigate = useNavigate()
+  const confirmar = useConfirm()
   const [resumo, setResumo] = useState<UnreleasedSummary | null>(null)
+  const [enviando, setEnviando] = useState(false)
 
   useEffect(() => {
     let ignorar = false
@@ -288,6 +293,33 @@ function CartaoEmDesenvolvimento({ repositoryId }: { repositoryId: number }) {
     return null
   }
 
+  const naoAnalisados = resumo.notAnalyzedCommits
+
+  async function analisar() {
+    const confirmado = await confirmar({
+      title: `Analisar ${naoAnalisados} commit(s) em desenvolvimento?`,
+      description:
+        'Os commits em desenvolvimento que ainda não foram analisados, ou que falharam, entram na fila de análise. Cada um leva de 1 a 3 minutos.',
+      confirmLabel: 'Analisar',
+    })
+
+    if (!confirmado) {
+      return
+    }
+
+    setEnviando(true)
+
+    try {
+      const resposta = await analyzeUnreleased(repositoryId)
+      setResumo(await getUnreleased(repositoryId))
+      toast.success(`${resposta.queued} commit(s) na fila de análise.`)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   return (
     <Card className="border-primary/40">
       <CardContent className="flex flex-wrap items-center justify-between gap-4">
@@ -302,13 +334,23 @@ function CartaoEmDesenvolvimento({ repositoryId }: { repositoryId: number }) {
               {resumo.breakingChanges > 0 && ` · ${resumo.breakingChanges} breaking change(s)`}
               {resumo.latestCommitAt &&
                 ` · último em ${new Date(resumo.latestCommitAt).toLocaleDateString('pt-BR')}`}
+              {naoAnalisados > 0 && ` · ${naoAnalisados} não analisado(s)`}
             </p>
           </div>
         </div>
 
-        <Button variant="outline" size="sm" onClick={() => navigate('/commits?unreleased=true')}>
-          Ver commits
-        </Button>
+        <div className="flex gap-2">
+          {naoAnalisados > 0 && (
+            <Button variant="outline" size="sm" disabled={enviando} onClick={() => void analisar()}>
+              <RefreshCw />
+              Analisar
+            </Button>
+          )}
+
+          <Button variant="outline" size="sm" onClick={() => navigate('/commits?unreleased=true')}>
+            Ver commits
+          </Button>
+        </div>
       </CardContent>
     </Card>
   )

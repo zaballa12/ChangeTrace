@@ -538,10 +538,6 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("github_repository_id");
 
-                    b.Property<int?>("HistoryImportMonths")
-                        .HasColumnType("integer")
-                        .HasColumnName("history_import_months");
-
                     b.Property<int?>("HistoryImportReleases")
                         .HasColumnType("integer")
                         .HasColumnName("history_import_releases");

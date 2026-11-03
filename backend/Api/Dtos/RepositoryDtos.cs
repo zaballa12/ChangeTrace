@@ -16,9 +16,7 @@ public sealed record RepositoryResponse(
     RepositorySettingsResponse? Settings,
     /// <summary>Quando foi feita a importacao inicial; nulo se ainda nao foi.</summary>
     DateTime? HistoryImportedAt,
-    /// <summary>Importacao por meses: quantos. Nulo na importacao por versoes.</summary>
-    int? HistoryImportMonths,
-    /// <summary>Importacao por versoes: quantas releases vieram. Nulo na importacao por meses.</summary>
+    /// <summary>Quantas releases vieram na importacao.</summary>
     int? HistoryImportReleases,
     int? HistoryImportedCommits)
 {
@@ -49,7 +47,6 @@ public sealed record RepositoryResponse(
             iconUrl,
             settings,
             repository.HistoryImportedAt,
-            repository.HistoryImportMonths,
             repository.HistoryImportReleases,
             repository.HistoryImportedCommits);
     }
@@ -108,15 +105,19 @@ public sealed record UpdateRepositorySettingsRequest(
     [MaxLength(100)] string? AiModel);
 
 /// <summary>
-/// Importacao inicial. Informe um dos dois: Releases (3, 5 ou 10 ultimas versoes), quando o
-/// repositorio tem releases publicadas no GitHub; ou Months (3 ou 6), quando nao tem.
+/// Importacao inicial. AnalyzeDevelopment: manda pra fila os commits em desenvolvimento
+/// (sem release); o resto fica "nao analisado".
 /// </summary>
-public sealed record ImportHistoryRequest(int? Releases, int? Months);
+public sealed record ImportHistoryRequest(bool AnalyzeDevelopment);
 
-/// <summary>O que a tela precisa pra oferecer a importacao inicial certa.</summary>
-public sealed record HistoryImportOptionsResponse(
-    /// <summary>Releases publicadas no GitHub. Zero: so da pra importar por meses.</summary>
-    int PublishedReleases);
+/// <summary>O que a importacao vai trazer, pra tela mostrar antes de confirmar.</summary>
+public sealed record HistoryImportPreviewResponse(
+    /// <summary>Releases publicadas no GitHub.</summary>
+    int Releases,
+    /// <summary>Commits da branch monitorada, sem merges.</summary>
+    int Commits,
+    /// <summary>Commits depois da ultima release (sem release nenhuma: todos).</summary>
+    int DevelopmentCommits);
 
 /// <summary>
 /// Segredos do repositorio em texto. Endpoint proprio: so sai do servidor

@@ -1,4 +1,4 @@
-import { apiGet } from './client'
+import { apiGet, apiSend } from './client'
 import type { CommitDetail, CommitListItem, PagedResult } from './types'
 
 export type ListCommitsParams = {
@@ -25,4 +25,9 @@ export function listCommits(params: ListCommitsParams, signal?: AbortSignal) {
 
 export function getCommit(id: number, signal?: AbortSignal) {
   return apiGet<CommitDetail>(`/api/commits/${id}`, undefined, signal)
+}
+
+/** Manda o commit pra fila de análise, mesmo que já tenha sido analisado. */
+export function analyzeCommit(id: number) {
+  return apiSend<CommitDetail>('POST', `/api/commits/${id}/analyze`)
 }
