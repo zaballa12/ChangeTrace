@@ -11,7 +11,7 @@ namespace ChangeTrace.Api.Api.Controllers;
 /// Recebe o webhook do GitHub. A assinatura e conferida pelo GitHubSignatureFilter antes de chegar aqui.
 /// O mesmo endereco recebe todos os eventos; o cabecalho X-GitHub-Event diz qual e:
 ///   - push: commits na branch de desenvolvimento (PushEventService);
-///   - release: release publicada, editada, excluida ou despublicada (ReleaseSyncService).
+///   - release: release publicada, editada, excluida ou despublicada (ReleaseEventService).
 /// Outros eventos (ping...) sao ignorados.
 /// </summary>
 [ApiController]
@@ -22,12 +22,12 @@ public class GitHubWebhookController : ControllerBase
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly IPushEventService _pushEventService;
-    private readonly IReleaseSyncService _releaseSyncService;
+    private readonly IReleaseEventService _releaseEventService;
 
-    public GitHubWebhookController(IPushEventService pushEventService, IReleaseSyncService releaseSyncService)
+    public GitHubWebhookController(IPushEventService pushEventService, IReleaseEventService releaseEventService)
     {
         _pushEventService = pushEventService;
-        _releaseSyncService = releaseSyncService;
+        _releaseEventService = releaseEventService;
     }
 
     /// <summary>
@@ -82,7 +82,7 @@ public class GitHubWebhookController : ControllerBase
             return BadRequest();
         }
 
-        var releaseId = await _releaseSyncService.HandleEventAsync(payload, cancellationToken);
+        var releaseId = await _releaseEventService.HandleEventAsync(payload, cancellationToken);
 
         // evento ignorado (repositorio nao cadastrado, rascunho do GitHub, acao que nao interessa)
         if (releaseId == null)

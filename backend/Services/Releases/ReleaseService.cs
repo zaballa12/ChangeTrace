@@ -35,27 +35,27 @@ public interface IReleaseService
 /// <summary>
 /// Releases criadas e alteradas pelo ChangeTrace. O GitHub e a fonte da verdade: toda escrita
 /// numa release publicada vai primeiro pra la, e a copia daqui e atualizada com o que o GitHub
-/// devolveu, pelo mesmo caminho do webhook (ReleaseSyncService). Rascunho fica so aqui.
+/// devolveu, pelo mesmo caminho do webhook (ReleaseMirrorService). Rascunho fica so aqui.
 /// </summary>
 public sealed class ReleaseService : IReleaseService
 {
     private readonly AppDbContext _db;
     private readonly IGitHubClient _github;
     private readonly IReleaseCommitService _releaseCommitService;
-    private readonly IReleaseSyncService _releaseSyncService;
+    private readonly IReleaseMirrorService _releaseMirrorService;
     private readonly ILogger<ReleaseService> _logger;
 
     public ReleaseService(
         AppDbContext db,
         IGitHubClient github,
         IReleaseCommitService releaseCommitService,
-        IReleaseSyncService releaseSyncService,
+        IReleaseMirrorService releaseMirrorService,
         ILogger<ReleaseService> logger)
     {
         _db = db;
         _github = github;
         _releaseCommitService = releaseCommitService;
-        _releaseSyncService = releaseSyncService;
+        _releaseMirrorService = releaseMirrorService;
         _logger = logger;
     }
 
@@ -201,7 +201,7 @@ public sealed class ReleaseService : IReleaseService
         var githubRelease = await CallGitHubAsync(
             () => _github.UpdateReleaseAsync(repository, release.GitHubReleaseId!.Value, githubRequest, cancellationToken));
 
-        await _releaseSyncService.SavePublishedAsync(repository, githubRelease, CommitStatus.Pending, cancellationToken);
+        await _releaseMirrorService.SavePublishedAsync(repository, githubRelease, CommitStatus.Pending, cancellationToken);
     }
 
     public async Task PublishAsync(int id, CancellationToken cancellationToken)
@@ -242,7 +242,7 @@ public sealed class ReleaseService : IReleaseService
             await _db.SaveChangesAsync(cancellationToken);
         }
 
-        await _releaseSyncService.SavePublishedAsync(repository, githubRelease, CommitStatus.Pending, cancellationToken);
+        await _releaseMirrorService.SavePublishedAsync(repository, githubRelease, CommitStatus.Pending, cancellationToken);
 
         _logger.LogInformation("Release {Tag} de {Repository} publicada pelo ChangeTrace",
             release.TagName, repository.FullName);

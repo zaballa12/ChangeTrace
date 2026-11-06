@@ -40,20 +40,20 @@ public sealed class HistoryImportService : IHistoryImportService
 {
     private readonly AppDbContext _db;
     private readonly IGitHubClient _github;
-    private readonly IReleaseSyncService _releaseSyncService;
+    private readonly IReleaseMirrorService _releaseMirrorService;
     private readonly ICommitQueueService _commitQueueService;
     private readonly ILogger<HistoryImportService> _logger;
 
     public HistoryImportService(
         AppDbContext db,
         IGitHubClient github,
-        IReleaseSyncService releaseSyncService,
+        IReleaseMirrorService releaseMirrorService,
         ICommitQueueService commitQueueService,
         ILogger<HistoryImportService> logger)
     {
         _db = db;
         _github = github;
-        _releaseSyncService = releaseSyncService;
+        _releaseMirrorService = releaseMirrorService;
         _commitQueueService = commitQueueService;
         _logger = logger;
     }
@@ -113,7 +113,7 @@ public sealed class HistoryImportService : IHistoryImportService
 
         foreach (var githubRelease in releases)
         {
-            await _releaseSyncService.SavePublishedAsync(
+            await _releaseMirrorService.SavePublishedAsync(
                 repository, githubRelease, CommitStatus.NotAnalyzed, cancellationToken);
         }
 
