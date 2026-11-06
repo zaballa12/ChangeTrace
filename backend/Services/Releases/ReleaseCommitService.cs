@@ -165,7 +165,7 @@ public sealed class ReleaseCommitService : IReleaseCommitService
 
         foreach (var candidate in candidates)
         {
-            if (GitHubCommitMapper.IsMerge(candidate))
+            if (candidate.IsMerge())
             {
                 continue;
             }
@@ -182,8 +182,26 @@ public sealed class ReleaseCommitService : IReleaseCommitService
                 continue;
             }
 
-            var novo = GitHubCommitMapper.ToCommit(repository.Id, candidate, newCommitStatus);
-            novo.Release = release;
+            var novo = new Commit
+            {
+                RepositoryId = repository.Id,
+                Status = newCommitStatus,
+                CommitSha = candidate.Sha,
+                Message = candidate.Commit.Message,
+                CommitUrl = candidate.HtmlUrl,
+                CreatedAt = DateTime.UtcNow,
+                Release = release
+            };
+
+            var author = candidate.Commit.Author;
+
+            if (author != null)
+            {
+                novo.AuthorName = author.Name;
+                novo.AuthorEmail = author.Email;
+                novo.CommitTimestamp = author.Date.UtcDateTime;
+            }
+
             _db.Commits.Add(novo);
             linked++;
         }

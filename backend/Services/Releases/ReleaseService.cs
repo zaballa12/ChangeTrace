@@ -108,7 +108,7 @@ public sealed class ReleaseService : IReleaseService
 
         foreach (var candidate in candidates)
         {
-            if (GitHubCommitMapper.IsMerge(candidate))
+            if (candidate.IsMerge())
             {
                 continue;
             }
@@ -123,13 +123,21 @@ public sealed class ReleaseService : IReleaseService
                 releaseTag = conhecido.ReleaseTag;
             }
 
-            var mapped = GitHubCommitMapper.ToCommit(repository.Id, candidate, CommitStatus.Pending);
+            string? authorName = null;
+            DateTime commitTimestamp = default;
+            var author = candidate.Commit.Author;
+
+            if (author != null)
+            {
+                authorName = author.Name;
+                commitTimestamp = author.Date.UtcDateTime;
+            }
 
             commits.Add(new ReleasePreviewCommitResponse(
                 candidate.Sha,
-                mapped.Message,
-                mapped.AuthorName,
-                mapped.CommitTimestamp,
+                candidate.Commit.Message,
+                authorName,
+                commitTimestamp,
                 changeType,
                 releaseTag));
         }

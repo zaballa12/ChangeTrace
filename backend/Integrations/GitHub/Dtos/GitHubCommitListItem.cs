@@ -19,6 +19,12 @@ public sealed class GitHubCommitListItem
 
     [JsonPropertyName("parents")]
     public List<GitHubCommitParent> Parents { get; set; } = new();
+
+    // merge so junta mudancas que ja sao analisadas nos commits que ele traz
+    public bool IsMerge()
+    {
+        return Parents.Count > 1;
+    }
 }
 
 public sealed class GitHubCommitData

@@ -148,7 +148,7 @@ public sealed class HistoryImportService : IHistoryImportService
 
         foreach (var githubCommit in githubCommits)
         {
-            if (GitHubCommitMapper.IsMerge(githubCommit))
+            if (githubCommit.IsMerge())
             {
                 continue;
             }
@@ -158,7 +158,26 @@ public sealed class HistoryImportService : IHistoryImportService
                 continue;
             }
 
-            _db.Commits.Add(GitHubCommitMapper.ToCommit(repository.Id, githubCommit, CommitStatus.NotAnalyzed));
+            var commit = new Commit
+            {
+                RepositoryId = repository.Id,
+                Status = CommitStatus.NotAnalyzed,
+                CommitSha = githubCommit.Sha,
+                Message = githubCommit.Commit.Message,
+                CommitUrl = githubCommit.HtmlUrl,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var author = githubCommit.Commit.Author;
+
+            if (author != null)
+            {
+                commit.AuthorName = author.Name;
+                commit.AuthorEmail = author.Email;
+                commit.CommitTimestamp = author.Date.UtcDateTime;
+            }
+
+            _db.Commits.Add(commit);
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -189,7 +208,7 @@ public sealed class HistoryImportService : IHistoryImportService
 
         foreach (var commit in commits)
         {
-            if (!GitHubCommitMapper.IsMerge(commit))
+            if (!commit.IsMerge())
             {
                 count++;
             }
