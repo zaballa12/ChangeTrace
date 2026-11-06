@@ -696,13 +696,13 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnName("branch");
 
                     b.Property<string>("GitHubToken")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
                         .HasColumnName("github_token");
 
                     b.Property<string>("GitHubWebhookSecret")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
                         .HasColumnName("github_webhook_secret");
 
                     b.Property<bool>("IsActive")

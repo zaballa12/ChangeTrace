@@ -9,6 +9,7 @@ using ChangeTrace.Api.Services.Dashboard;
 using ChangeTrace.Api.Services.Releases;
 using ChangeTrace.Api.Services.Repositories;
 using ChangeTrace.Api.Workers;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using Scalar.AspNetCore;
@@ -55,6 +56,21 @@ builder.Services.AddScoped<ICommitQueueService, CommitQueueService>();
 builder.Services.AddHostedService<CommitQueueWorker>();
 builder.Services.AddHostedService<RepositoryMappingWorker>();
 
+// chaves que cifram os segredos no banco: perder a pasta significa cadastrar os tokens de novo.
+// ficam fora do banco de proposito, para um dump do banco nao levar segredo e chave juntos
+var keysPath = builder.Configuration["DataProtection:KeysPath"]
+    ?? Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChangeTrace", "keys");
+
+var dataProtection = builder.Services.AddDataProtection()
+    .SetApplicationName("ChangeTrace")
+    .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+
+if (OperatingSystem.IsWindows())
+{
+    dataProtection.ProtectKeysWithDpapi();
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
         // tabelas e colunas em snake_case (commit_analyses, commit_sha): no Postgres
@@ -70,6 +86,9 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
+
+    SecretEncryptionMigrator.EncryptPlainSecrets(
+        db, scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
 }
 
 // Configure the HTTP request pipeline.

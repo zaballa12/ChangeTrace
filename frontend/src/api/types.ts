@@ -159,11 +159,6 @@ export type Repository = {
   historyImportedCommits: number | null
 }
 
-export type RepositorySecrets = {
-  gitHubToken: string | null
-  gitHubWebhookSecret: string | null
-}
-
 export type CreateRepositoryRequest = {
   repository: string
   branch?: string

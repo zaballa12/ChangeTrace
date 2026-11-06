@@ -102,17 +102,3 @@ public sealed record HistoryImportPreviewResponse(
     int Releases,
     int Commits,
     int DevelopmentCommits);
-
-/// <summary>
-/// Segredos do repositorio em texto. Endpoint proprio: so sai do servidor
-/// quando a tela de edicao pede, nunca na listagem.
-/// </summary>
-public sealed record RepositorySecretsResponse(
-    string? GitHubToken,
-    string? GitHubWebhookSecret)
-{
-    public static RepositorySecretsResponse From(RepositorySettings settings)
-    {
-        return new RepositorySecretsResponse(settings.GitHubToken, settings.GitHubWebhookSecret);
-    }
-}

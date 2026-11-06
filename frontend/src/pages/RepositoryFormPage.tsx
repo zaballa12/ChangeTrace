@@ -6,7 +6,6 @@ import {
   createRepository,
   deleteRepositoryIcon,
   getHistoryImportPreview,
-  getRepositorySecrets,
   importRepositoryHistory,
   updateRepositorySettings,
   uploadRepositoryIcon,
@@ -279,37 +278,11 @@ function FormEdicao({ repositorio, onSalvo, onIconeAlterado }: FormEdicaoProps) 
   const [branch, setBranch] = useState(settings?.branch ?? 'main')
   const [isActive, setIsActive] = useState(settings?.isActive ?? true)
   const [aiProvider, setAiProvider] = useState<AiProvider>(settings?.aiProvider ?? 'ClaudeCli')
+  // os segredos nunca voltam do servidor: o campo comeca vazio e so troca o que for digitado
   const [gitHubToken, setGitHubToken] = useState('')
   const [gitHubWebhookSecret, setGitHubWebhookSecret] = useState('')
-  const [carregandoSegredos, setCarregandoSegredos] = useState(true)
-  // so envia os segredos se eles foram carregados: senao, campo vazio apagaria o que esta salvo
-  const [segredosCarregados, setSegredosCarregados] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
-
-  // os segredos nao vem na listagem: busca so quando a tela abre
-  useEffect(() => {
-    // so ignora a resposta se a tela fechou; cancelar gerava excecao no backend
-    let ignorar = false
-
-    getRepositorySecrets(repositorio.id)
-      .then((secrets) => {
-        if (ignorar) return
-        setGitHubToken(secrets.gitHubToken ?? '')
-        setGitHubWebhookSecret(secrets.gitHubWebhookSecret ?? '')
-        setSegredosCarregados(true)
-      })
-      .catch((e: Error) => {
-        if (!ignorar) setErro(e.message)
-      })
-      .finally(() => {
-        if (!ignorar) setCarregandoSegredos(false)
-      })
-
-    return () => {
-      ignorar = true
-    }
-  }, [repositorio.id])
 
   async function salvar(evento: React.FormEvent) {
     evento.preventDefault()
@@ -322,10 +295,9 @@ function FormEdicao({ repositorio, onSalvo, onIconeAlterado }: FormEdicaoProps) 
         branch,
         isActive,
         aiProvider,
-        // o campo tem o valor real: o que estiver nele e o que fica (vazio limpa).
-        // se a busca falhou, undefined faz a API manter o que ja esta gravado
-        gitHubToken: segredosCarregados ? gitHubToken : undefined,
-        gitHubWebhookSecret: segredosCarregados ? gitHubWebhookSecret : undefined,
+        // campo vazio vai como undefined: a API mantem o que ja esta gravado
+        gitHubToken: gitHubToken || undefined,
+        gitHubWebhookSecret: gitHubWebhookSecret || undefined,
       })
       onSalvo()
     } catch (e) {
@@ -398,9 +370,8 @@ function FormEdicao({ repositorio, onSalvo, onIconeAlterado }: FormEdicaoProps) 
             id="tokenEdit"
             value={gitHubToken}
             onChange={setGitHubToken}
-            disabled={carregandoSegredos}
-            required={exigeToken(aiProvider)}
-            placeholder={carregandoSegredos ? 'Carregando...' : 'Não configurado'}
+            required={exigeToken(aiProvider) && !settings?.hasGitHubToken}
+            placeholder={placeholderSegredo(settings?.hasGitHubToken)}
           />
         </div>
 
@@ -412,8 +383,7 @@ function FormEdicao({ repositorio, onSalvo, onIconeAlterado }: FormEdicaoProps) 
             id="secretEdit"
             value={gitHubWebhookSecret}
             onChange={setGitHubWebhookSecret}
-            disabled={carregandoSegredos}
-            placeholder={carregandoSegredos ? 'Carregando...' : 'Não configurado'}
+            placeholder={placeholderSegredo(settings?.hasGitHubWebhookSecret)}
           />
         </div>
       </Secao>
@@ -421,6 +391,10 @@ function FormEdicao({ repositorio, onSalvo, onIconeAlterado }: FormEdicaoProps) 
       <ImportarHistorico repositorio={repositorio} onImportado={onIconeAlterado} />
     </form>
   )
+}
+
+function placeholderSegredo(configurado: boolean | undefined) {
+  return configurado ? 'Configurado. Digite para trocar' : 'Não configurado'
 }
 
 type ImportarHistoricoProps = {

@@ -4,7 +4,6 @@ import type {
   HistoryImportPreview,
   ImportHistoryRequest,
   Repository,
-  RepositorySecrets,
   RepositorySettings,
   UpdateRepositorySettingsRequest,
 } from './types'
@@ -31,11 +30,6 @@ export function uploadRepositoryIcon(id: number, file: File) {
 
 export function deleteRepositoryIcon(id: number) {
   return apiSend<void>('DELETE', `/api/repositories/${id}/icon`)
-}
-
-/** Segredos em texto. So a tela de edicao chama, pra mostrar e copiar. */
-export function getRepositorySecrets(id: number, signal?: AbortSignal) {
-  return apiGet<RepositorySecrets>(`/api/repositories/${id}/secrets`, undefined, signal)
 }
 
 export function getHistoryImportPreview(id: number) {

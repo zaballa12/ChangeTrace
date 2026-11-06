@@ -28,7 +28,6 @@ public interface IRepositoryService
         int id, UpdateRepositorySettingsRequest request, CancellationToken cancellationToken);
 
     /// <summary>Token e secret em texto, pra tela de edicao mostrar e copiar.</summary>
-    Task<RepositorySecretsResponse> GetSecretsAsync(int id, CancellationToken cancellationToken);
 
     Task<string?> GetWebhookSecretAsync(long gitHubRepositoryId, CancellationToken cancellationToken);
 
@@ -224,13 +223,6 @@ public sealed class RepositoryService : IRepositoryService
         await _db.SaveChangesAsync(cancellationToken);
 
         return RepositorySettingsResponse.From(settings);
-    }
-
-    public async Task<RepositorySecretsResponse> GetSecretsAsync(int id, CancellationToken cancellationToken)
-    {
-        var settings = await FindSettingsAsync(id, tracking: false, cancellationToken);
-
-        return RepositorySecretsResponse.From(settings);
     }
 
     public async Task<string?> GetWebhookSecretAsync(long gitHubRepositoryId, CancellationToken cancellationToken)

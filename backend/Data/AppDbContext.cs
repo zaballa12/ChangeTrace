@@ -1,13 +1,23 @@
 ﻿using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Data;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    private readonly IDataProtectionProvider _dataProtection;
+    private readonly ILogger<AppDbContext> _logger;
+
+    public AppDbContext(
+        DbContextOptions<AppDbContext> options,
+        IDataProtectionProvider dataProtection,
+        ILogger<AppDbContext> logger)
+        : base(options)
     {
+        _dataProtection = dataProtection;
+        _logger = logger;
     }
 
     public DbSet<Repository> Repositories => Set<Repository>();
@@ -44,8 +54,18 @@ public class AppDbContext : DbContext
         {
             e.HasKey(x => x.Id);
             e.Property(x => x.Branch).HasMaxLength(200).IsRequired();
-            e.Property(x => x.GitHubToken).HasMaxLength(500).HasColumnName("github_token");
-            e.Property(x => x.GitHubWebhookSecret).HasMaxLength(500).HasColumnName("github_webhook_secret");
+            // segredos cifrados no banco: o texto cifrado e maior que o original
+            var secretConverter = new SecretConverter(
+                _dataProtection.CreateProtector("ChangeTrace.RepositorySettings.Secrets"), _logger);
+
+            e.Property(x => x.GitHubToken)
+                .HasMaxLength(2000)
+                .HasColumnName("github_token")
+                .HasConversion(secretConverter);
+            e.Property(x => x.GitHubWebhookSecret)
+                .HasMaxLength(2000)
+                .HasColumnName("github_webhook_secret")
+                .HasConversion(secretConverter);
             e.Property(x => x.AiModel).HasMaxLength(100);
 
             // uma configuracao por repositorio

@@ -81,14 +81,6 @@ public class RepositoriesController : ControllerBase
         return await _historyImportService.ImportAsync(id, request, cancellationToken);
     }
 
-    /// <summary>Token e secret em texto, pra tela de edicao mostrar e copiar.</summary>
-    [HttpGet("{id:int}/secrets")]
-    public async Task<ActionResult<RepositorySecretsResponse>> GetSecrets(
-        int id, CancellationToken cancellationToken)
-    {
-        return await _repositoryService.GetSecretsAsync(id, cancellationToken);
-    }
-
     [HttpPost("{id:int}/icon")]
     public async Task<ActionResult<RepositoryResponse>> UploadIcon(
         int id, IFormFile file, CancellationToken cancellationToken)
