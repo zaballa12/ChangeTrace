@@ -6,7 +6,7 @@ using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using ChangeTrace.Api.Integrations.AI.Contracts;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Repositories;
 
 public interface IRepositoryContextService
 {

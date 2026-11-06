@@ -1,10 +1,11 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Releases;
 
 public interface IReleaseQueryService
 {

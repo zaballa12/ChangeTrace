@@ -2,7 +2,7 @@ using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Integrations.GitHub;
 
 /// <summary>
 /// Converte um commit listado pela API do GitHub em commit do ChangeTrace, pronto pra fila de analise.

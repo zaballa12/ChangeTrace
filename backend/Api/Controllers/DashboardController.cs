@@ -1,5 +1,5 @@
 using ChangeTrace.Api.Api.Dtos;
-using ChangeTrace.Api.Services;
+using ChangeTrace.Api.Services.Dashboard;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ChangeTrace.Api.Api.Controllers;

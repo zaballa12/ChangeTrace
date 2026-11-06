@@ -1,7 +1,8 @@
 using System.Text.Json;
 using ChangeTrace.Api.Api.Filters;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
-using ChangeTrace.Api.Services;
+using ChangeTrace.Api.Services.Commits;
+using ChangeTrace.Api.Services.Releases;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ChangeTrace.Api.Api.Controllers;

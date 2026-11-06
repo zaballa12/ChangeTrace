@@ -1,7 +1,7 @@
 using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
-using ChangeTrace.Api.Services;
+using ChangeTrace.Api.Services.Commits;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Workers;

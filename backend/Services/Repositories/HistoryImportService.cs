@@ -1,13 +1,16 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Exceptions;
 using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
+using ChangeTrace.Api.Services.Commits;
+using ChangeTrace.Api.Services.Releases;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Repositories;
 
 public interface IHistoryImportService
 {

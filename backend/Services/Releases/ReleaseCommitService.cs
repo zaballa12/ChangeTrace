@@ -1,11 +1,12 @@
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Releases;
 
 public interface IReleaseCommitService
 {

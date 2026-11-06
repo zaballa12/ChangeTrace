@@ -2,7 +2,7 @@ using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Integrations.AI;
 using ChangeTrace.Api.Integrations.AI.Contracts;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Repositories;
 
 public interface IRepositoryMapper
 {

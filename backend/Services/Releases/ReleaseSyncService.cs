@@ -4,7 +4,7 @@ using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Releases;
 
 public interface IReleaseSyncService
 {

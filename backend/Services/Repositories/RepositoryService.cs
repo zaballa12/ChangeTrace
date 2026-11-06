@@ -7,7 +7,7 @@ using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Repositories;
 
 /// <summary>Imagem do icone do repositorio, como esta gravada.</summary>
 public sealed record RepositoryIcon(byte[] Content, string ContentType);

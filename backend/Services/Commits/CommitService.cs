@@ -3,7 +3,7 @@ using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Commits;
 
 public interface ICommitService
 {

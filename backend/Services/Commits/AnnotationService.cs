@@ -4,7 +4,7 @@ using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Commits;
 
 public interface IAnnotationService
 {

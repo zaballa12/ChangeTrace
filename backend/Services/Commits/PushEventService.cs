@@ -3,7 +3,7 @@ using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
 
-namespace ChangeTrace.Api.Services;
+namespace ChangeTrace.Api.Services.Commits;
 
 /// <summary>Push registrado: o evento gravado e quantos commits entraram na fila.</summary>
 public sealed record PushRegistration(int PushEventId, int QueuedCommits);
