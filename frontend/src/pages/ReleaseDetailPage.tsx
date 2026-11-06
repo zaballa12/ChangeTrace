@@ -352,7 +352,6 @@ function Cabecalho({ release, onAtualizada }: CabecalhoProps) {
             ? `Publicada em ${new Date(release.publishedAt).toLocaleString('pt-BR')}`
             : `Rascunho criado em ${new Date(release.createdAt).toLocaleString('pt-BR')}`}
           {release.authorLogin && ` por ${release.authorLogin}`}
-          {release.previousTagName && ` · desde ${release.previousTagName}`}
         </p>
       </div>
     </div>

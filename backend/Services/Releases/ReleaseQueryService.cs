@@ -1,6 +1,5 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
-using ChangeTrace.Api.Domain;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -115,7 +114,6 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             gitHubUrl = $"https://github.com/{release.Repository.FullName}/releases/tag/{Uri.EscapeDataString(release.TagName)}";
         }
 
-        var previousTag = await FindPreviousTagAsync(release.RepositoryId, release.TagName, cancellationToken);
         var summary = await BuildSummaryAsync(release.Id, release.PublishedAt, cancellationToken);
         var commits = await ListCommitsAsync(release.Id, cancellationToken);
 
@@ -132,7 +130,6 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             release.CreatedAt,
             release.PublishedAt,
             gitHubUrl,
-            previousTag,
             summary,
             commits);
     }
@@ -174,33 +171,6 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             totais.Pending,
             totais.NotAnalyzed,
             totais.Latest);
-    }
-
-    private async Task<string?> FindPreviousTagAsync(
-        int repositoryId, string tagName, CancellationToken cancellationToken)
-    {
-        var tags = await _db.Releases
-            .AsNoTracking()
-            .Where(x => x.RepositoryId == repositoryId && x.Status == ReleaseStatus.Published && x.TagName != tagName)
-            .Select(x => x.TagName)
-            .ToListAsync(cancellationToken);
-
-        string? previous = null;
-
-        foreach (var tag in tags)
-        {
-            if (ReleaseVersion.Compare(tag, tagName) >= 0)
-            {
-                continue;
-            }
-
-            if (previous == null || ReleaseVersion.Compare(tag, previous) > 0)
-            {
-                previous = tag;
-            }
-        }
-
-        return previous;
     }
 
     private async Task<ReleaseSummaryResponse> BuildSummaryAsync(

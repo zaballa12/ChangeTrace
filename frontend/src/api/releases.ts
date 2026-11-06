@@ -67,7 +67,6 @@ export type ReleaseDetail = {
   createdAt: string
   publishedAt: string | null
   gitHubUrl: string | null
-  previousTagName: string | null
   summary: ReleaseSummary
   commits: ReleaseCommit[]
 }

@@ -48,7 +48,6 @@ public sealed record ReleaseDetailResponse(
     DateTime CreatedAt,
     DateTime? PublishedAt,
     string? GitHubUrl,
-    string? PreviousTagName,
     ReleaseSummaryResponse Summary,
     IReadOnlyList<ReleaseCommitResponse> Commits);
 
