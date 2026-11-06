@@ -26,7 +26,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConfirm } from '@/context/confirm'
 
-/** Ordem dos grupos do changelog: o que mais interessa a quem le vem primeiro. */
 const ordemDosTipos: { type: ChangeType; title: string }[] = [
   { type: 'Feature', title: 'Funcionalidades' },
   { type: 'Improvement', title: 'Melhorias' },
@@ -177,10 +176,8 @@ function DetalheRelease({ id }: { id: number }) {
   )
 }
 
-/** Voltar, versao, situacao, link pro GitHub e de onde o intervalo comeca. */
 type CabecalhoProps = {
   release: ReleaseDetail
-  /** chamado com a release ja alterada (publicada, commits na fila), pra tela atualizar */
   onAtualizada: (release: ReleaseDetail) => void
 }
 
@@ -366,11 +363,9 @@ type NumeroProps = {
   titulo: string
   valor: number | string
   detalhe?: string
-  /** pinta o valor de vermelho, como um alerta */
   destaque?: boolean
 }
 
-/** Cartao de um numero do mini dashboard. */
 function Numero({ titulo, valor, detalhe, destaque }: NumeroProps) {
   return (
     <Card>
@@ -385,7 +380,6 @@ function Numero({ titulo, valor, detalhe, destaque }: NumeroProps) {
   )
 }
 
-/** Commits agrupados: breaking primeiro, depois por tipo, por ultimo os que esperam analise. */
 function Changelog({ release }: { release: ReleaseDetail }) {
   const breaking: ReleaseCommit[] = []
   const aguardando: ReleaseCommit[] = []
@@ -472,7 +466,6 @@ function GrupoChangelog({ titulo, commits }: { titulo: string; commits: ReleaseC
   )
 }
 
-/** "34 dias", "1 dia", "menos de 1 dia". */
 function formatarDias(dias: number | null) {
   if (dias === null) {
     return '-'
@@ -491,7 +484,6 @@ function formatarDias(dias: number | null) {
   return `${inteiro} dias`
 }
 
-/** Linha de baixo do cartao de commits: analisados, na fila, nao analisados e falhas. */
 function detalharCommits(summary: ReleaseSummary) {
   const partes = [`${summary.analyzedCommits} analisados`]
 

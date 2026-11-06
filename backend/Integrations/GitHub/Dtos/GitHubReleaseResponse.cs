@@ -2,10 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace ChangeTrace.Api.Integrations.GitHub.Dtos;
 
-/// <summary>
-/// Uma Release do GitHub, como vem da API (GET/POST/PATCH /repos/{owner}/{repo}/releases)
-/// e do webhook "release". So os campos que usamos.
-/// </summary>
 public sealed class GitHubReleaseResponse
 {
     [JsonPropertyName("id")]
@@ -14,15 +10,12 @@ public sealed class GitHubReleaseResponse
     [JsonPropertyName("tag_name")]
     public string TagName { get; set; } = string.Empty;
 
-    /// <summary>Branch ou commit onde a tag foi criada.</summary>
     [JsonPropertyName("target_commitish")]
     public string? TargetCommitish { get; set; }
 
-    /// <summary>Titulo da release.</summary>
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 
-    /// <summary>Notas, em Markdown.</summary>
     [JsonPropertyName("body")]
     public string? Body { get; set; }
 
@@ -35,7 +28,6 @@ public sealed class GitHubReleaseResponse
     [JsonPropertyName("created_at")]
     public DateTimeOffset CreatedAt { get; set; }
 
-    /// <summary>Nulo enquanto for rascunho no GitHub.</summary>
     [JsonPropertyName("published_at")]
     public DateTimeOffset? PublishedAt { get; set; }
 
@@ -85,7 +77,6 @@ public sealed class GitHubReleaseRequest
     public bool? Draft { get; set; }
 }
 
-/// <summary>Item de GET /repos/{owner}/{repo}/tags.</summary>
 public sealed class GitHubTagResponse
 {
     [JsonPropertyName("name")]

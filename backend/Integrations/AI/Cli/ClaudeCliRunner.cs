@@ -5,10 +5,6 @@ using System.Text.Json.Serialization;
 
 namespace ChangeTrace.Api.Integrations.AI.Cli;
 
-/// <summary>
-/// Executa o Claude Code CLI em modo nao interativo e devolve a resposta ja desserializada.
-/// Usado pela analise de commit e pelo mapeamento do repositorio.
-/// </summary>
 public sealed class ClaudeCliRunner
 {
     // Task permite delegar ao subagent; sem Edit/Write o CLI nao altera arquivo nenhum
@@ -33,9 +29,6 @@ public sealed class ClaudeCliRunner
         _logger = logger;
     }
 
-    /// <summary>
-    /// Roda o CLI com o codigo em workingDirectory e converte a resposta em T.
-    /// </summary>
     public async Task<T> RunAsync<T>(
         string prompt, string workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {

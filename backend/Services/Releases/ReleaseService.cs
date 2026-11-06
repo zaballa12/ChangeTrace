@@ -12,17 +12,12 @@ namespace ChangeTrace.Api.Services.Releases;
 
 public interface IReleaseService
 {
-    /// <summary>Tags que ja existem no GitHub, pra escolher ao criar a release.</summary>
     Task<IReadOnlyList<string>> ListTagsAsync(int repositoryId, CancellationToken cancellationToken);
 
-    /// <summary>Quais commits entrariam numa release com esta tag, antes de publicar.</summary>
     Task<ReleasePreviewResponse> PreviewAsync(ReleasePreviewRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Cria um rascunho. Fica so no ChangeTrace ate ser publicado.</summary>
-    /// <returns>Id da release.</returns>
     Task<int> CreateDraftAsync(CreateReleaseRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Altera a release. Publicada: a alteracao vai pro GitHub.</summary>
     Task UpdateAsync(int id, UpdateReleaseRequest request, CancellationToken cancellationToken);
 
     /// <summary>Publica o rascunho no GitHub, que cria a tag no target se ela nao existir.</summary>
@@ -311,7 +306,6 @@ public sealed class ReleaseService : IReleaseService
         return false;
     }
 
-    /// <summary>Target vazio: a tag nasce na branch de desenvolvimento.</summary>
     private static string ResolveTarget(Repository repository, string? target)
     {
         if (!string.IsNullOrWhiteSpace(target))
@@ -322,7 +316,6 @@ public sealed class ReleaseService : IReleaseService
         return repository.Settings!.Branch;
     }
 
-    /// <summary>Chama o GitHub e troca a recusa dele por uma mensagem pra tela.</summary>
     private static async Task<GitHubReleaseResponse> CallGitHubAsync(Func<Task<GitHubReleaseResponse>> call)
     {
         try
@@ -351,7 +344,6 @@ public sealed class ReleaseService : IReleaseService
         return new BusinessException($"O GitHub recusou: {ex.Message}");
     }
 
-    /// <exception cref="NotFoundException">Repositorio nao cadastrado.</exception>
     private async Task<Repository> FindRepositoryAsync(int repositoryId, CancellationToken cancellationToken)
     {
         var repository = await _db.Repositories
@@ -366,7 +358,6 @@ public sealed class ReleaseService : IReleaseService
         return repository;
     }
 
-    /// <exception cref="NotFoundException">Release inexistente.</exception>
     private async Task<Release> FindReleaseAsync(int id, CancellationToken cancellationToken)
     {
         var release = await _db.Releases

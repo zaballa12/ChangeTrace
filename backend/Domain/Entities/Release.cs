@@ -27,18 +27,14 @@ public class Release
     /// </summary>
     public string? Target { get; set; }
 
-    /// <summary>Nome de exibicao, ex: "Versao Setembro-26". Pode ser diferente da tag.</summary>
     public string? Title { get; set; }
 
-    /// <summary>Notas da versao, em Markdown.</summary>
     public string? Notes { get; set; }
 
-    /// <summary>Versao de teste, que nao e de producao (ex: 2.0.0-beta.1).</summary>
     public bool IsPrerelease { get; set; }
 
     public ReleaseStatus Status { get; set; } = ReleaseStatus.Draft;
 
-    /// <summary>Quem publicou, pelo login do GitHub.</summary>
     public string? AuthorLogin { get; set; }
 
     public DateTime CreatedAt { get; set; }

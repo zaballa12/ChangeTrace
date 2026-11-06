@@ -1,6 +1,5 @@
 ﻿namespace ChangeTrace.Api.Api.Dtos;
 
-/// <summary>Pagina de resultados de uma listagem.</summary>
 public sealed record PagedResult<T>(
     IReadOnlyList<T> Items,
     int Page,

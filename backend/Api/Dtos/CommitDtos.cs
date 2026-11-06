@@ -3,33 +3,27 @@ using ChangeTrace.Api.Domain.Enums;
 
 namespace ChangeTrace.Api.Api.Dtos;
 
-/// <summary>Filtros da listagem de commits. Vem da query string; todos opcionais.</summary>
 public sealed class ListCommitsRequest
 {
     public int? RepositoryId { get; init; }
     public DateTime? From { get; init; }
     public DateTime? To { get; init; }
 
-    /// <summary>Parte do nome do autor.</summary>
     public string? Author { get; init; }
 
     public Criticality? Criticality { get; init; }
     public ChangeType? ChangeType { get; init; }
 
-    /// <summary>Nome exato do modulo.</summary>
     public string? Module { get; init; }
 
-    /// <summary>So os commits desta release.</summary>
     public int? ReleaseId { get; init; }
 
-    /// <summary>So os que ainda nao sairam em nenhuma versao ("em desenvolvimento").</summary>
     public bool Unreleased { get; init; }
 
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
 }
 
-/// <summary>Commit na listagem: o suficiente pra montar a linha da tabela.</summary>
 public sealed record CommitListItemResponse(
     int Id,
     string CommitSha,
@@ -45,11 +39,9 @@ public sealed record CommitListItemResponse(
     Criticality? Criticality,
     bool? IsBreakingChange,
     string? Summary,
-    /// <summary>Release em que o commit saiu. Nulo: em desenvolvimento.</summary>
     int? ReleaseId,
     string? ReleaseTag);
 
-/// <summary>Commit completo, com arquivos alterados, analise e anotacoes.</summary>
 public sealed record CommitDetailResponse(
     int Id,
     string CommitSha,
@@ -67,7 +59,6 @@ public sealed record CommitDetailResponse(
     DateTime? ProcessedAt,
     string? ErrorMessage,
     string RepositoryFullName,
-    /// <summary>Release em que o commit saiu. Nulo: em desenvolvimento.</summary>
     int? ReleaseId,
     string? ReleaseTag,
     IReadOnlyList<CommitFileResponse> Files,
@@ -121,5 +112,4 @@ public sealed record CommitAnnotationResponse(
     }
 }
 
-/// <summary>Quantos commits foram pra fila de analise.</summary>
 public sealed record QueueAnalysisResponse(int Queued);

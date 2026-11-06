@@ -10,10 +10,8 @@ public sealed record RepositoryContextResponse(
     IReadOnlyList<RepositoryModuleDto> Modules,
     DateTime UpdatedAt,
     MappingStatus MappingStatus,
-    /// <summary>Motivo da falha quando MappingStatus e Failed.</summary>
     string? MappingError)
 {
-    /// <summary>Monta a resposta a partir da entidade. Modulos em ordem alfabetica.</summary>
     public static RepositoryContextResponse From(RepositoryContext context)
     {
         var modules = new List<RepositoryModuleDto>();

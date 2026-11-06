@@ -4,7 +4,6 @@ namespace ChangeTrace.Api.Integrations.AI;
 
 public interface IAIProviderFactory
 {
-    /// <summary>Devolve o provider configurado em RepositorySettings.AiProvider.</summary>
     IAIProvider Get(AiProvider provider);
 }
 

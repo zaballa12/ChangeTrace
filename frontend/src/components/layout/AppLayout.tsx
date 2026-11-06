@@ -2,12 +2,6 @@ import { Outlet } from 'react-router'
 import { Header } from './Header'
 import { Sidebar } from './Sidebar'
 
-/**
- * Estrutura fixa da aplicacao: cabecalho em cima, menu a esquerda
- * e o conteudo da tela atual no centro.
- *
- * O Outlet e onde o roteador encaixa a pagina da rota atual.
- */
 export function AppLayout() {
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">

@@ -12,16 +12,10 @@ public interface ICommitQueueService
     /// Manda o commit pra fila, mesmo que ja tenha sido analisado: a analise nova substitui a antiga.
     /// Aceita tambem o que esta "analisando": destrava o commit que ficou preso quando o backend parou no meio.
     /// </summary>
-    /// <exception cref="NotFoundException">Commit nao encontrado.</exception>
     Task QueueCommitAsync(int commitId, CancellationToken cancellationToken);
 
-    /// <summary>Manda pra fila os commits da release que nao foram analisados ou falharam.</summary>
-    /// <returns>Quantos foram pra fila.</returns>
-    /// <exception cref="NotFoundException">Release nao encontrada.</exception>
     Task<int> QueueReleaseAsync(int releaseId, CancellationToken cancellationToken);
 
-    /// <summary>Manda pra fila os commits em desenvolvimento (sem release) que nao foram analisados ou falharam.</summary>
-    /// <returns>Quantos foram pra fila.</returns>
     Task<int> QueueUnreleasedAsync(int repositoryId, CancellationToken cancellationToken);
 }
 
@@ -74,7 +68,6 @@ public sealed class CommitQueueService : ICommitQueueService
         return await QueueAsync(commits, cancellationToken);
     }
 
-    /// <summary>Os nao analisados e os que falharam vao pra fila. Analisados e os que ja estao na fila ficam como estao.</summary>
     private static async Task<int> QueueAsync(IQueryable<Commit> commits, CancellationToken cancellationToken)
     {
         return await commits

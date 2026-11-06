@@ -10,11 +10,9 @@ public interface IGitHubClient
 {
     Task<CommitResponse?> GetCommitAsync(Repository repository, string sha, CancellationToken cancellationToken);
 
-    /// <summary>Dados do repositorio, ou null se ele nao existe ou o token nao tem acesso.</summary>
     Task<GitHubRepositoryResponse?> GetRepositoryAsync(
         string owner, string name, string? token, CancellationToken cancellationToken);
 
-    /// <summary>Commits da branch desde a data informada, do mais recente pro mais antigo.</summary>
     Task<IReadOnlyList<GitHubCommitListItem>> ListCommitsAsync(
         Repository repository, string branch, DateTime? since, CancellationToken cancellationToken);
 
@@ -25,26 +23,21 @@ public interface IGitHubClient
     Task<IReadOnlyList<GitHubCommitListItem>?> CompareCommitsAsync(
         Repository repository, string baseRef, string headRef, CancellationToken cancellationToken);
 
-    /// <summary>Releases do repositorio, da mais recente pra mais antiga.</summary>
     Task<IReadOnlyList<GitHubReleaseResponse>> ListReleasesAsync(
         Repository repository, CancellationToken cancellationToken);
 
-    /// <summary>Tags do repositorio, pra escolher uma existente ao criar a release.</summary>
     Task<IReadOnlyList<GitHubTagResponse>> ListTagsAsync(
         Repository repository, CancellationToken cancellationToken);
 
     /// <summary>Publica a release no GitHub. Se a tag nao existe, ela e criada no TargetCommitish.</summary>
-    /// <exception cref="GitHubApiException">O GitHub recusou (ex: tag ja tem release, sem permissao).</exception>
     Task<GitHubReleaseResponse> CreateReleaseAsync(
         Repository repository, GitHubReleaseRequest request, CancellationToken cancellationToken);
 
     /// <summary>Altera a release no GitHub. Campo nulo na requisicao fica como esta.</summary>
-    /// <exception cref="GitHubApiException">O GitHub recusou.</exception>
     Task<GitHubReleaseResponse> UpdateReleaseAsync(
         Repository repository, long gitHubReleaseId, GitHubReleaseRequest request, CancellationToken cancellationToken);
 
     /// <summary>Exclui a release no GitHub. A tag continua existindo, como quando se exclui pela tela de la.</summary>
-    /// <exception cref="GitHubApiException">O GitHub recusou.</exception>
     Task DeleteReleaseAsync(Repository repository, long gitHubReleaseId, CancellationToken cancellationToken);
 }
 
@@ -62,7 +55,6 @@ public sealed class GitHubClient : IGitHubClient
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }
 
-    /// <summary>Traz o commit com os arquivos alterados e o patch de cada um.</summary>
     public async Task<CommitResponse?> GetCommitAsync(
         Repository repository, string sha, CancellationToken cancellationToken)
     {
@@ -254,7 +246,6 @@ public sealed class GitHubClient : IGitHubClient
         }
     }
 
-    /// <summary>Envia criacao ou edicao de release e devolve a release como ficou no GitHub.</summary>
     private async Task<GitHubReleaseResponse> SendReleaseWriteAsync(
         HttpRequestMessage message, CancellationToken cancellationToken)
     {
@@ -275,7 +266,6 @@ public sealed class GitHubClient : IGitHubClient
         return release;
     }
 
-    /// <summary>GET de uma lista paginada: busca de 100 em 100 ate vir uma pagina incompleta.</summary>
     private async Task<IReadOnlyList<T>> GetAllPagesAsync<T>(
         Repository repository, string url, CancellationToken cancellationToken)
     {
@@ -310,13 +300,11 @@ public sealed class GitHubClient : IGitHubClient
         return all;
     }
 
-    /// <summary>GET autenticado com o token do repositorio, quando houver.</summary>
     private static HttpRequestMessage CreateRequest(Repository repository, string url)
     {
         return CreateRequest(repository, HttpMethod.Get, url);
     }
 
-    /// <summary>Requisicao autenticada com o token do repositorio, quando houver.</summary>
     private static HttpRequestMessage CreateRequest(Repository repository, HttpMethod method, string url)
     {
         var request = new HttpRequestMessage(method, url);

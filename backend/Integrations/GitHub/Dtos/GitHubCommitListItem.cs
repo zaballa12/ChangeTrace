@@ -17,7 +17,6 @@ public sealed class GitHubCommitListItem
     [JsonPropertyName("commit")]
     public GitHubCommitData Commit { get; set; } = new();
 
-    /// <summary>Commits pai. Mais de um pai indica merge.</summary>
     [JsonPropertyName("parents")]
     public List<GitHubCommitParent> Parents { get; set; } = new();
 }

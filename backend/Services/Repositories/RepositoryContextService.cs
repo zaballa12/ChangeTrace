@@ -13,14 +13,11 @@ public interface IRepositoryContextService
     Task<RepositoryContextResponse> GetAsync(int repositoryId, CancellationToken cancellationToken);
 
     /// <summary>Grava o que o usuario editou na tela. Substitui o contexto inteiro.</summary>
-    /// <exception cref="BusinessException">Modulo sem nome ou com nome repetido.</exception>
     Task<RepositoryContextResponse> UpdateAsync(
         int repositoryId, UpdateRepositoryContextRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Apaga resumo e modulos e coloca o repositorio na fila de mapeamento.</summary>
     Task<RepositoryContextResponse> RemapAsync(int repositoryId, CancellationToken cancellationToken);
 
-    /// <summary>Grava o resultado do mapeamento. As instrucoes adicionais do usuario ficam.</summary>
     Task SaveMappingAsync(int repositoryId, RepositoryMappingResult result, CancellationToken cancellationToken);
 }
 
@@ -111,8 +108,6 @@ public sealed class RepositoryContextService : IRepositoryContextService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <param name="tracking">false pra so leitura: o EF nao acompanha mudancas.</param>
-    /// <exception cref="NotFoundException">Repositorio sem contexto.</exception>
     private async Task<RepositoryContext> FindAsync(
         int repositoryId, bool tracking, CancellationToken cancellationToken)
     {

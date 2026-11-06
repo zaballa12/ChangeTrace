@@ -1,10 +1,5 @@
 ﻿namespace ChangeTrace.Api.Domain.Entities;
 
-/// <summary>
-/// Repositorio do GitHub acompanhado pelo ChangeTrace.
-/// E o eixo principal de navegacao: commits, analises e changelog pertencem a um repositorio.
-/// Guarda so o cadastro; a configuracao fica em RepositorySettings.
-/// </summary>
 public class Repository
 {
     public int Id { get; set; }
@@ -28,10 +23,8 @@ public class Repository
     public string? IconContentType { get; set; }
     public DateTime? IconUpdatedAt { get; set; }
 
-    /// <summary>Como esse repositorio deve ser processado.</summary>
     public RepositorySettings? Settings { get; set; }
 
-    /// <summary>O que a IA sabe do repositorio: resumo, modulos e instrucoes.</summary>
     public RepositoryContext? Context { get; set; }
 
     public ICollection<PushEvent> PushEvents { get; set; } = new List<PushEvent>();

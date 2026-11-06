@@ -19,7 +19,6 @@ import {
 import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
 
-/** Lista de repositorios. Cadastro e edicao abrem em tela propria (RepositoryFormPage). */
 export function RepositoriesPage() {
   const navigate = useNavigate()
   const confirmar = useConfirm()

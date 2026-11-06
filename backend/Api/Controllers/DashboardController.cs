@@ -4,10 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ChangeTrace.Api.Api.Controllers;
 
-/// <summary>
-/// Consultas agregadas do dashboard. So HTTP: as consultas ficam no DashboardService.
-/// Todas aceitam o mesmo recorte (repositoryId, from, to) na query string.
-/// </summary>
 [ApiController]
 [Route("api/dashboard")]
 public class DashboardController : ControllerBase
@@ -69,7 +65,6 @@ public class DashboardController : ControllerBase
         return Ok(contagens);
     }
 
-    /// <summary>Commits por dia, no fuso de quem consulta (timeZone, ex: America/Sao_Paulo).</summary>
     [HttpGet("by-day")]
     public async Task<ActionResult<IReadOnlyList<CountByDayResponse>>> ByDay(
         [FromQuery] DashboardFilterRequest filter,

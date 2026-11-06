@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ChangeTrace.Api.Api.Controllers;
 
-/// <summary>Anotacoes nos commits. So HTTP: as regras ficam no AnnotationService.</summary>
 [ApiController]
 [Route("api")]
 public class AnnotationsController : ControllerBase

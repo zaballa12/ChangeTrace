@@ -3,11 +3,9 @@ import { cn } from '@/lib/utils'
 
 type RepositoryIconProps = {
   repository: Repository
-  /** classes de tamanho do Tailwind, ex: "size-7" */
   size?: string
 }
 
-/** Mostra o icone enviado ou, sem ele, as duas primeiras letras do nome. */
 export function RepositoryIcon({ repository, size = 'size-7' }: RepositoryIconProps) {
   if (repository.iconUrl) {
     return (

@@ -38,7 +38,6 @@ export function getRepositorySecrets(id: number, signal?: AbortSignal) {
   return apiGet<RepositorySecrets>(`/api/repositories/${id}/secrets`, undefined, signal)
 }
 
-/** Quantas releases e commits a importação vai trazer. */
 export function getHistoryImportPreview(id: number) {
   return apiGet<HistoryImportPreview>(`/api/repositories/${id}/history-import/preview`)
 }

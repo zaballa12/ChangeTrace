@@ -3,7 +3,6 @@ import { listRepositories } from '@/api/repositories'
 import type { Repository } from '@/api/types'
 import { CurrentRepositoryContext } from './current-repository'
 
-/** chave no localStorage: o repositorio escolhido continua o mesmo ao recarregar a pagina */
 const STORAGE_KEY = 'changetrace:currentRepositoryId'
 
 function readStoredId() {
@@ -15,10 +14,6 @@ function readStoredId() {
   }
 }
 
-/**
- * Guarda qual repositorio esta "logado". Tudo que fica abaixo dele
- * (cabecalho, telas) le o mesmo valor pelo useCurrentRepository().
- */
 export function CurrentRepositoryProvider({ children }: { children: ReactNode }) {
   const [repositories, setRepositories] = useState<Repository[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(readStoredId)

@@ -3,11 +3,6 @@ using Microsoft.AspNetCore.Diagnostics;
 
 namespace ChangeTrace.Api.Api.ErrorHandling;
 
-/// <summary>
-/// Converte as excecoes dos services em resposta HTTP, no mesmo formato { error } dos controllers.
-/// Assim o service avisa o problema sem conhecer HTTP, e todo endpoint responde erro igual.
-/// Outras excecoes seguem adiante e viram 500.
-/// </summary>
 public sealed class AppExceptionHandler : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(

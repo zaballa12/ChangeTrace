@@ -14,13 +14,8 @@ namespace ChangeTrace.Api.Services.Repositories;
 
 public interface IHistoryImportService
 {
-    /// <summary>Quantas releases e commits a importacao vai trazer, pra tela mostrar antes de confirmar.</summary>
     Task<HistoryImportPreviewResponse> GetPreviewAsync(int repositoryId, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Importacao inicial: todos os commits da branch e todas as releases do GitHub. So pode ser feita uma vez.
-    /// </summary>
-    /// <exception cref="ConflictException">Ja importado.</exception>
     Task<RepositoryResponse> ImportAsync(
         int repositoryId, ImportHistoryRequest request, CancellationToken cancellationToken);
 }
@@ -140,7 +135,6 @@ public sealed class HistoryImportService : IHistoryImportService
         return RepositoryResponse.From(repository);
     }
 
-    /// <summary>Grava como "nao analisado" os commits que ainda nao estao no banco. Merges sao ignorados.</summary>
     private async Task AddNewCommitsAsync(
         Repository repository, IReadOnlyList<GitHubCommitListItem> githubCommits, CancellationToken cancellationToken)
     {
@@ -170,7 +164,6 @@ public sealed class HistoryImportService : IHistoryImportService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Releases publicadas no GitHub, da menor versao pra maior. Rascunhos de la ficam de fora.</summary>
     private async Task<List<GitHubReleaseResponse>> ListPublishedReleasesAsync(
         Repository repository, CancellationToken cancellationToken)
     {
@@ -210,7 +203,6 @@ public sealed class HistoryImportService : IHistoryImportService
         return await _db.Commits.CountAsync(x => x.RepositoryId == repository.Id, cancellationToken);
     }
 
-    /// <exception cref="NotFoundException">Repositorio nao cadastrado.</exception>
     private async Task<Repository> FindRepositoryAsync(int repositoryId, CancellationToken cancellationToken)
     {
         var repository = await _db.Repositories

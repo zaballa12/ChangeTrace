@@ -13,7 +13,6 @@ type SecretInputProps = {
   placeholder?: string
 }
 
-/** Campo de segredo: aparece com pontinhos, com botoes de visualizar e copiar. */
 export function SecretInput({
   id,
   value,

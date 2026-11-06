@@ -26,10 +26,6 @@ export async function apiGet<T>(
   return (await response.json()) as T
 }
 
-/**
- * Texto do erro da API: { error } das validações do controller, title do ProblemDetails
- * ou o corpo cru quando não é JSON.
- */
 async function errorMessage(response: Response, fallback: string) {
   const texto = await response.text()
 

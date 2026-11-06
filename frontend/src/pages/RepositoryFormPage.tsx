@@ -60,7 +60,6 @@ const hints = {
   icon: 'Imagem que identifica o repositório no cabeçalho e nas listagens.',
 }
 
-/** /configuracoes/repositorios/novo */
 export function NewRepositoryPage() {
   const navigate = useNavigate()
   const { reload } = useCurrentRepository()
@@ -78,7 +77,6 @@ export function NewRepositoryPage() {
   )
 }
 
-/** /configuracoes/repositorios/:id */
 export function EditRepositoryPage() {
   const { id } = useParams()
   const { repositories, loading, reload } = useCurrentRepository()
@@ -117,11 +115,9 @@ export function EditRepositoryPage() {
 type CabecalhoProps = {
   titulo: React.ReactNode
   salvando: boolean
-  /** botao de descartar ao lado do Salvar; na edicao nao tem, o voltar ja cumpre o papel */
   onCancelar?: () => void
 }
 
-/** Topo das duas telas: voltar, titulo e os botoes. O Salvar envia o formulario da tela. */
 function Cabecalho({ titulo, salvando, onCancelar }: CabecalhoProps) {
   return (
     <div className="flex items-center justify-between gap-4">
@@ -151,7 +147,6 @@ type SecaoProps = {
   children: React.ReactNode
 }
 
-/** Bloco da tela: titulo, uma frase sobre o assunto e os campos em duas colunas. */
 function Secao({ titulo, descricao, children }: SecaoProps) {
   return (
     <Card>
@@ -433,11 +428,6 @@ type ImportarHistoricoProps = {
   onImportado: () => void
 }
 
-/**
- * Importacao inicial, uma vez por repositorio: todos os commits e todas as releases do GitHub.
- * Tudo entra como "nao analisado"; so os em desenvolvimento podem ir pra fila na hora.
- * Antes de confirmar mostra os numeros. Depois de importado, o bloco so mostra o resultado.
- */
 function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps) {
   const confirmar = useConfirm()
   const jaImportado = repositorio.historyImportedAt !== null
@@ -588,7 +578,6 @@ function ImportarHistorico({ repositorio, onImportado }: ImportarHistoricoProps)
   )
 }
 
-/** O que foi importado. */
 function ResultadoImportacao({ repositorio }: { repositorio: Repository }) {
   return (
     <p className="text-sm">
@@ -604,7 +593,6 @@ type CampoIconeProps = {
   onAlterado: () => void
 }
 
-/** Upload e remocao do icone. So aparece depois que o repositorio existe. */
 function CampoIcone({ repositorio, onAlterado }: CampoIconeProps) {
   // referencia ao input escondido, pra abrir a escolha de arquivo por um botao nosso
   const inputRef = useRef<HTMLInputElement>(null)
@@ -710,7 +698,6 @@ type SeletorProviderProps = {
   onChange: (value: AiProvider) => void
 }
 
-/** Lista os providers do enum; os sem implementacao ficam marcados. */
 function SeletorProvider({ id, value, onChange }: SeletorProviderProps) {
   return (
     <div className="space-y-1.5">

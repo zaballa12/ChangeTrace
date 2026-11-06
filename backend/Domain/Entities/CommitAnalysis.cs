@@ -2,9 +2,6 @@
 
 namespace ChangeTrace.Api.Domain.Entities;
 
-/// <summary>
-/// Resultado do enriquecimento do commit pela IA. Um por commit.
-/// </summary>
 public class CommitAnalysis
 {
     public int Id { get; set; }
@@ -21,10 +18,8 @@ public class CommitAnalysis
     public string? FunctionalImpact { get; set; }
     public string? TechnicalImpact { get; set; }
 
-    /// <summary>O que muda pra quem usa o sistema, em topicos curtos.</summary>
     public List<string> UserChanges { get; set; } = new List<string>();
 
-    /// <summary>O que testar ou o que pode quebrar, em topicos curtos.</summary>
     public List<string> AttentionPoints { get; set; } = new List<string>();
 
     // indicadores; nulos nas analises antigas, que nao tinham
@@ -42,7 +37,6 @@ public class CommitAnalysis
     /// <summary>Confianca da analise, de 0 a 1.</summary>
     public decimal Confidence { get; set; }
 
-    /// <summary>Quem analisou.</summary>
     public AiProvider Provider { get; set; }
     public string? Model { get; set; }
 

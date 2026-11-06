@@ -6,7 +6,6 @@ namespace ChangeTrace.Api.Services.Repositories;
 
 public interface IRepositoryMapper
 {
-    /// <summary>Mapeia o codigo em codePath e grava o resultado no contexto do repositorio.</summary>
     Task MapAsync(Repository repository, string codePath, CancellationToken cancellationToken);
 }
 

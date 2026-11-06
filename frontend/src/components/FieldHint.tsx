@@ -3,10 +3,6 @@ import { Lightbulb } from 'lucide-react'
 import type { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-/**
- * Lampadazinha ao lado do rotulo com a explicacao do campo. Passar o mouse mostra;
- * clicar fixa aberta ate clicar fora ou na lampada de novo.
- */
 export function FieldHint({ children }: { children: ReactNode }) {
   const [fixada, setFixada] = useState(false)
   const [mouseEmCima, setMouseEmCima] = useState(false)

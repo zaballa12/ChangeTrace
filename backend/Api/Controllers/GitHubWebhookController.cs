@@ -7,13 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ChangeTrace.Api.Api.Controllers;
 
-/// <summary>
-/// Recebe o webhook do GitHub. A assinatura e conferida pelo GitHubSignatureFilter antes de chegar aqui.
-/// O mesmo endereco recebe todos os eventos; o cabecalho X-GitHub-Event diz qual e:
-///   - push: commits na branch de desenvolvimento (PushEventService);
-///   - release: release publicada, editada, excluida ou despublicada (ReleaseEventService).
-/// Outros eventos (ping...) sao ignorados.
-/// </summary>
 [ApiController]
 [Route("api/github")]
 public class GitHubWebhookController : ControllerBase

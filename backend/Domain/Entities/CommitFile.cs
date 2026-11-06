@@ -19,6 +19,5 @@ public class CommitFile
     public int Deletions { get; set; }
     public int Changes { get; set; }
 
-    /// <summary>Preenchido so quando o arquivo foi renomeado.</summary>
     public string? PreviousFileName { get; set; }
 }

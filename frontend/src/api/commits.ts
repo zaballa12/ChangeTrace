@@ -5,17 +5,13 @@ export type ListCommitsParams = {
   repositoryId?: number
   page?: number
   pageSize?: number
-  /** ISO 8601 */
   from?: string
-  /** ISO 8601 */
   to?: string
   author?: string
   changeType?: string
   criticality?: string
   module?: string
-  /** só os commits desta release */
   releaseId?: number
-  /** só os em desenvolvimento (sem release) */
   unreleased?: 'true'
 }
 

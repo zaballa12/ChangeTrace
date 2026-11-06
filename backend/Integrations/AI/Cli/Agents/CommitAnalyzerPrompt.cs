@@ -3,10 +3,6 @@ using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Integrations.AI.Cli.Agents;
 
-/// <summary>
-/// Pedido de cada analise de commit: so os dados do commit.
-/// As instrucoes e o contexto do repositorio ficam no subagent (ver CommitAnalyzerAgent).
-/// </summary>
 public static class CommitAnalyzerPrompt
 {
     public static string Build(CommitAnalysisInput input)

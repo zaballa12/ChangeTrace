@@ -333,7 +333,6 @@ type RankingCardProps = {
   items: { label: string; count: number }[]
 }
 
-/** Lista com barra proporcional ao maior valor. */
 function RankingCard({ title, items }: RankingCardProps) {
   const max = Math.max(...items.map((x) => x.count), 1)
 
@@ -400,7 +399,6 @@ function toIsoDay(date: Date) {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
-/** "2026-10-23" vira "23/10". */
 function formatDay(isoDay: string) {
   const [, month, day] = isoDay.split('-')
   return `${day}/${month}`

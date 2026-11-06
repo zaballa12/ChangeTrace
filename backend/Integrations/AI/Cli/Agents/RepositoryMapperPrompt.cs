@@ -2,10 +2,6 @@ using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Integrations.AI.Cli.Agents;
 
-/// <summary>
-/// Pedido de cada mapeamento de repositorio: qual repositorio mapear.
-/// As instrucoes ficam no subagent (ver RepositoryMapperAgent).
-/// </summary>
 public static class RepositoryMapperPrompt
 {
     public static string Build(RepositoryMappingInput input)

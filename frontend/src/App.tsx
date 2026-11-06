@@ -11,11 +11,6 @@ import { EditRepositoryPage, NewRepositoryPage } from './pages/RepositoryFormPag
 import { RepositoryContextPage } from './pages/RepositoryContextPage'
 import { TimelinePage } from './pages/TimelinePage'
 
-/**
- * Mapa de URL para tela.
- * A rota de fora nao tem path: ela so aplica o AppLayout em todas as filhas,
- * que aparecem dentro do Outlet dele.
- */
 function App() {
   return (
     <Routes>

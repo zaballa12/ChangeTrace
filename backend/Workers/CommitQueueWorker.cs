@@ -6,9 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Workers;
 
-/// <summary>
-/// Varre a fila de commits Pending, controla o status e manda cada um pro CommitAnalyzer.
-/// </summary>
 public class CommitQueueWorker : BackgroundService
 {
     private readonly TimeSpan _pollingInterval;
@@ -47,7 +44,6 @@ public class CommitQueueWorker : BackgroundService
         }
     }
 
-    /// <returns>true se processou algum commit, false se a fila estava vazia.</returns>
     private async Task<bool> ProcessNextAsync(CancellationToken stoppingToken)
     {
         using var scope = _scopeFactory.CreateScope();

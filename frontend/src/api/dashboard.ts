@@ -16,10 +16,8 @@ export type CountByCriticality = { criticality: Criticality; count: number }
 export type CountByChangeType = { changeType: ChangeType; count: number }
 export type CountByAuthor = { author: string; count: number }
 export type CountByModule = { module: string; count: number }
-/** day vem como "2026-10-23" */
 export type CountByDay = { day: string; count: number }
 
-/** Recorte comum a todos os endpoints do dashboard. */
 export type DashboardFilter = {
   repositoryId: number
   from: string
@@ -46,7 +44,6 @@ export function getByModule(filter: DashboardFilter, signal?: AbortSignal) {
   return apiGet<CountByModule[]>('/api/dashboard/by-module', { ...filter, top: 5 }, signal)
 }
 
-/** Fuso do navegador, ex: "America/Sao_Paulo". */
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export function getByDay(filter: DashboardFilter, signal?: AbortSignal) {

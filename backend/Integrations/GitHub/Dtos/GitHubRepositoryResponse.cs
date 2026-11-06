@@ -2,9 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace ChangeTrace.Api.Integrations.GitHub.Dtos;
 
-/// <summary>
-/// Resposta de GET /repos/{owner}/{repo}. So os campos que usamos.
-/// </summary>
 public sealed class GitHubRepositoryResponse
 {
     [JsonPropertyName("id")]

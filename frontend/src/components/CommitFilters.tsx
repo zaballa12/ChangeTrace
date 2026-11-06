@@ -30,7 +30,6 @@ type CommitFiltersProps = {
   onApply: (filters: CommitFilterValues) => void
 }
 
-/** Painel de filtros: comeca aberto e recolhe depois de filtrar, mostrando o que esta ativo. */
 export function CommitFilters({ applied, onApply }: CommitFiltersProps) {
   const [open, setOpen] = useState(true)
   // rascunho: o que esta nos campos so vira filtro ao clicar em Filtrar
@@ -189,7 +188,6 @@ export function CommitFilters({ applied, onApply }: CommitFiltersProps) {
   )
 }
 
-/** Texto curto de cada filtro ativo, pra mostrar com o painel recolhido. */
 function describeActive(filters: CommitFilterValues) {
   const chips: string[] = []
   const formatDay = (isoDay: string) => isoDay.split('-').reverse().join('/')

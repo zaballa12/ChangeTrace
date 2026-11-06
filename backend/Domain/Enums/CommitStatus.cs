@@ -8,6 +8,5 @@ public enum CommitStatus
     Skipped = 3,
     Failed = 4,
 
-    /// <summary>Veio da importacao do historico e nao foi pra fila: analisa quando alguem pedir.</summary>
     NotAnalyzed = 5
 }

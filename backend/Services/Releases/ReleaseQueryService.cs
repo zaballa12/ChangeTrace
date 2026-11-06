@@ -9,13 +9,10 @@ namespace ChangeTrace.Api.Services.Releases;
 
 public interface IReleaseQueryService
 {
-    /// <summary>Releases com filtros: rascunhos primeiro, depois da mais recente pra mais antiga.</summary>
     Task<PagedResult<ReleaseListItemResponse>> ListAsync(ListReleasesRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Release com o mini dashboard e os commits.</summary>
     Task<ReleaseDetailResponse> GetAsync(int id, CancellationToken cancellationToken);
 
-    /// <summary>Resumo dos commits que ainda nao sairam em nenhuma versao.</summary>
     Task<UnreleasedSummaryResponse> GetUnreleasedAsync(int repositoryId, CancellationToken cancellationToken);
 }
 
@@ -179,7 +176,6 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             totais.Latest);
     }
 
-    /// <summary>A release cadastrada de maior versao que ainda e menor que esta, pra mostrar de onde o intervalo comeca.</summary>
     private async Task<string?> FindPreviousTagAsync(
         int repositoryId, string tagName, CancellationToken cancellationToken)
     {
@@ -222,9 +218,6 @@ public sealed class ReleaseQueryService : IReleaseQueryService
                 Failed = g.Count(c => c.Status == CommitStatus.Failed),
                 NotAnalyzed = g.Count(c => c.Status == CommitStatus.NotAnalyzed),
                 Breaking = g.Count(c => c.Analysis != null && c.Analysis.IsBreakingChange),
-                Additions = g.Sum(c => c.Additions),
-                Deletions = g.Sum(c => c.Deletions),
-                ChangedFiles = g.Sum(c => c.ChangedFilesCount),
                 First = g.Min(c => (DateTime?)c.CommitTimestamp)
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -283,7 +276,7 @@ public sealed class ReleaseQueryService : IReleaseQueryService
         if (totais == null)
         {
             return new ReleaseSummaryResponse(
-                0, 0, 0, 0, 0, 0, 0, 0, 0, null, null,
+                0, 0, 0, 0, 0, 0, null, null,
                 tiposOrdenados, criticidadesOrdenadas, topModules, topAuthors);
         }
 
@@ -309,9 +302,6 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             totais.Failed,
             totais.NotAnalyzed,
             totais.Breaking,
-            totais.Additions,
-            totais.Deletions,
-            totais.ChangedFiles,
             totais.First,
             cycleTimeDays,
             tiposOrdenados,
@@ -320,7 +310,6 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             topAuthors);
     }
 
-    /// <summary>Commits da release, do mais recente pro mais antigo. A resposta e montada na propria consulta.</summary>
     private async Task<IReadOnlyList<ReleaseCommitResponse>> ListCommitsAsync(
         int releaseId, CancellationToken cancellationToken)
     {

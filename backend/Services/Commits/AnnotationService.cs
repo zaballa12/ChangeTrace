@@ -8,7 +8,6 @@ namespace ChangeTrace.Api.Services.Commits;
 
 public interface IAnnotationService
 {
-    /// <summary>Anotacoes do commit, da mais recente pra mais antiga.</summary>
     Task<IReadOnlyList<CommitAnnotationResponse>> ListAsync(int commitId, CancellationToken cancellationToken);
 
     Task<CommitAnnotationResponse> CreateAsync(
@@ -20,7 +19,6 @@ public interface IAnnotationService
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }
 
-/// <summary>Regras e gravacoes das anotacoes que as pessoas fazem nos commits.</summary>
 public sealed class AnnotationService : IAnnotationService
 {
     private readonly AppDbContext _db;
@@ -91,7 +89,6 @@ public sealed class AnnotationService : IAnnotationService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <exception cref="NotFoundException">Commit inexistente.</exception>
     private async Task EnsureCommitExistsAsync(int commitId, CancellationToken cancellationToken)
     {
         var commitExiste = await _db.Commits.AnyAsync(x => x.Id == commitId, cancellationToken);
@@ -102,7 +99,6 @@ public sealed class AnnotationService : IAnnotationService
         }
     }
 
-    /// <exception cref="NotFoundException">Anotacao inexistente.</exception>
     private async Task<CommitAnnotation> FindAsync(int id, CancellationToken cancellationToken)
     {
         var annotation = await _db.CommitAnnotations.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);

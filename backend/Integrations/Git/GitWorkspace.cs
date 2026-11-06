@@ -6,10 +6,6 @@ namespace ChangeTrace.Api.Integrations.Git;
 
 public interface IGitWorkspace
 {
-    /// <summary>
-    /// Deixa uma copia do codigo exatamente na revisao informada e devolve o caminho dela.
-    /// Revisao e o SHA do commit analisado ou a branch monitorada, no mapeamento.
-    /// </summary>
     Task<string> CheckoutAsync(Repository repository, string revision, CancellationToken cancellationToken);
 }
 
@@ -98,7 +94,6 @@ public sealed class GitWorkspace : IGitWorkspace
         return codePath;
     }
 
-    /// <param name="gitHubToken">Quando informado, autentica no GitHub com ele.</param>
     private async Task RunGitAsync(
         string workingDirectory, string? gitHubToken, CancellationToken cancellationToken, params string[] args)
     {

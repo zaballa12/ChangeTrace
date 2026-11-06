@@ -3,10 +3,6 @@ using System.Text.Json;
 
 namespace ChangeTrace.Api.Integrations.GitHub;
 
-/// <summary>
-/// O GitHub recusou uma escrita (criar, editar ou excluir release). Traz o status e a mensagem
-/// que o GitHub devolveu, pra quem chamou decidir o que mostrar ao usuario.
-/// </summary>
 public sealed class GitHubApiException : Exception
 {
     public HttpStatusCode StatusCode { get; }

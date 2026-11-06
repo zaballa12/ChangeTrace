@@ -55,7 +55,6 @@ type MenuGroupProps = {
   items: MenuItem[]
 }
 
-/** Item de menu que abre e fecha os subitens. */
 function MenuGroup({ label, icon: Icon, items }: MenuGroupProps) {
   const location = useLocation()
 

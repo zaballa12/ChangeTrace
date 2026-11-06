@@ -10,7 +10,6 @@ const sizeClasses: Record<BadgeSize, string> = {
   md: 'h-7 px-3 text-sm font-semibold',
 }
 
-/** Situacao da release: rascunho (so no ChangeTrace) ou publicada (no GitHub). */
 export function ReleaseStatusBadge({ value, size = 'sm' }: { value: ReleaseStatus; size?: BadgeSize }) {
   if (value === 'Draft') {
     return (
@@ -29,7 +28,6 @@ export function ReleaseStatusBadge({ value, size = 'sm' }: { value: ReleaseStatu
   )
 }
 
-/** Versao de teste, que nao e de producao. */
 export function PrereleaseBadge({ size = 'sm' }: { size?: BadgeSize }) {
   return (
     <Badge className={cn('gap-1.5 border-transparent bg-amber-400 text-amber-950', sizeClasses[size])}>
@@ -39,7 +37,6 @@ export function PrereleaseBadge({ size = 'sm' }: { size?: BadgeSize }) {
   )
 }
 
-/** Tag da versao (ex: 2.26.9.1), usada nas listas de commits. */
 export function ReleaseTagBadge({ tag }: { tag: string }) {
   return (
     <Badge variant="outline" className="h-6 gap-1 px-2 font-mono text-xs">
@@ -49,7 +46,6 @@ export function ReleaseTagBadge({ tag }: { tag: string }) {
   )
 }
 
-/** No lugar da tag, quando o commit ainda nao saiu em nenhuma versao. */
 export function DevelopmentBadge() {
   return (
     <Badge variant="outline" className="h-6 gap-1 border-primary/40 px-2 text-xs text-primary">

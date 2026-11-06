@@ -5,15 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Services.Commits;
 
-/// <summary>Push registrado: o evento gravado e quantos commits entraram na fila.</summary>
 public sealed record PushRegistration(int PushEventId, int QueuedCommits);
 
 public interface IPushEventService
 {
-    /// <summary>
-    /// Grava o push e coloca os commits novos na fila de analise.
-    /// Devolve null quando o push e ignorado: repositorio nao cadastrado, inativo ou outra branch.
-    /// </summary>
     Task<PushRegistration?> RegisterAsync(PushEventPayload payload, CancellationToken cancellationToken);
 }
 

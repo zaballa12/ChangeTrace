@@ -4,11 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ChangeTrace.Api.Api.Controllers;
 
-/// <summary>
-/// Contexto da IA de um repositorio: resumo do sistema, modulos e instrucoes adicionais.
-/// So HTTP: as regras ficam no RepositoryContextService e na entidade.
-/// Regra violada (400) e contexto inexistente (404) viram resposta no AppExceptionHandler.
-/// </summary>
 [ApiController]
 [Route("api/repositories/{repositoryId:int}/context")]
 public class RepositoryContextController : ControllerBase

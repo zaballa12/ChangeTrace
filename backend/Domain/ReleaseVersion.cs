@@ -1,6 +1,5 @@
 namespace ChangeTrace.Api.Domain;
 
-/// <summary>Qual versao vem antes de qual, pelo nome da tag.</summary>
 public static class ReleaseVersion
 {
     /// <summary>

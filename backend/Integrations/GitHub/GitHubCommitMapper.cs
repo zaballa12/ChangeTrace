@@ -4,10 +4,6 @@ using ChangeTrace.Api.Integrations.GitHub.Dtos;
 
 namespace ChangeTrace.Api.Integrations.GitHub;
 
-/// <summary>
-/// Converte um commit listado pela API do GitHub em commit do ChangeTrace, pronto pra fila de analise.
-/// Usado pela importacao do historico e pela criacao de releases.
-/// </summary>
 public static class GitHubCommitMapper
 {
     /// <summary>Merge so junta mudancas que ja sao analisadas nos commits que ele traz.</summary>
@@ -16,10 +12,6 @@ public static class GitHubCommitMapper
         return githubCommit.Parents.Count > 1;
     }
 
-    /// <summary>
-    /// Commit novo. Pending vai pra fila; NotAnalyzed (historico importado) espera alguem pedir.
-    /// Linhas e arquivos a analise busca depois, commit a commit.
-    /// </summary>
     public static Commit ToCommit(int repositoryId, GitHubCommitListItem githubCommit, CommitStatus status)
     {
         var commit = new Commit

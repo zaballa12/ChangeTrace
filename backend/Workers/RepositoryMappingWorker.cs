@@ -50,7 +50,6 @@ public class RepositoryMappingWorker : BackgroundService
         }
     }
 
-    /// <returns>true se mapeou algum repositorio, false se a fila estava vazia.</returns>
     private async Task<bool> ProcessNextAsync(CancellationToken stoppingToken)
     {
         using var scope = _scopeFactory.CreateScope();

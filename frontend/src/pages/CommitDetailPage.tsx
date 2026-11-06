@@ -35,7 +35,6 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-/** Rotulo e valor, do jeito que se repete nos cards. */
 function Campo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
@@ -311,7 +310,6 @@ export function CommitDetailPage() {
   )
 }
 
-/** Caixa com titulo: separa cada informacao da analise. */
 function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
@@ -327,7 +325,6 @@ type Indicador = {
   texto: string
 }
 
-/** Etiquetas do que o commit mexe: banco, API, dependencia, configuracao, testes. */
 function Indicadores({ analysis }: { analysis: CommitAnalysis }) {
   const indicadores: Indicador[] = [
     { ativo: analysis.changesDatabase, icone: Database, texto: 'Altera banco' },
@@ -355,7 +352,6 @@ function Indicadores({ analysis }: { analysis: CommitAnalysis }) {
   )
 }
 
-/** O que muda pra quem usa e pontos de atencao, em topicos. */
 function Topicos({ analysis }: { analysis: CommitAnalysis }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -391,7 +387,6 @@ function Topicos({ analysis }: { analysis: CommitAnalysis }) {
 
 const rotulosEsforco = ['Trivial', 'Baixo', 'Moderado', 'Alto', 'Muito alto']
 
-/** Cinco barrinhas, preenchidas ate o esforco. */
 function EsforcoRevisao({ value }: { value: number }) {
   const barras = [1, 2, 3, 4, 5]
 
@@ -414,7 +409,6 @@ function EsforcoRevisao({ value }: { value: number }) {
 
 type BotaoAnalisarProps = {
   commit: CommitDetail
-  /** chamado com o commit ja na fila, pra tela atualizar o status */
   onAnalisado: (commit: CommitDetail) => void
 }
 

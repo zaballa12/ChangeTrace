@@ -2,9 +2,7 @@ import { createContext, useContext } from 'react'
 import type { Repository } from '@/api/types'
 
 export type CurrentRepositoryValue = {
-  /** todos os repositorios cadastrados */
   repositories: Repository[]
-  /** o repositorio em que o usuario esta trabalhando */
   current: Repository | null
   loading: boolean
   error: string | null

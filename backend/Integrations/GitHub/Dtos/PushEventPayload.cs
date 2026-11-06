@@ -2,9 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace ChangeTrace.Api.Integrations.GitHub.Dtos;
 
-/// <summary>
-/// Corpo do webhook de push do GitHub. Só os campos que usamos.
-/// </summary>
 public sealed class PushEventPayload
 {
     [JsonPropertyName("ref")]
@@ -100,7 +97,6 @@ public sealed class PushCommitDto
     public List<string> Removed { get; set; } = new();
 }
 
-/// <summary>Autor/committer/pusher — o GitHub usa o mesmo formato nos três.</summary>
 public sealed class GitUserDto
 {
     [JsonPropertyName("name")]

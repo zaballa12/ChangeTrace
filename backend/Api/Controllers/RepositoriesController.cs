@@ -4,10 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ChangeTrace.Api.Api.Controllers;
 
-/// <summary>
-/// Cadastro de repositorios. So HTTP: as regras ficam no RepositoryService.
-/// Regra violada (400), registro inexistente (404) e conflito (409) viram resposta no AppExceptionHandler.
-/// </summary>
 [ApiController]
 [Route("api/repositories")]
 public class RepositoriesController : ControllerBase
@@ -67,7 +63,6 @@ public class RepositoriesController : ControllerBase
         return await _repositoryService.UpdateSettingsAsync(id, request, cancellationToken);
     }
 
-    /// <summary>Quantas releases e commits a importacao vai trazer.</summary>
     [HttpGet("{id:int}/history-import/preview")]
     public async Task<ActionResult<HistoryImportPreviewResponse>> GetHistoryImportPreview(
         int id, CancellationToken cancellationToken)
@@ -94,7 +89,6 @@ public class RepositoriesController : ControllerBase
         return await _repositoryService.GetSecretsAsync(id, cancellationToken);
     }
 
-    /// <summary>Envia o icone do repositorio. Substitui o anterior.</summary>
     [HttpPost("{id:int}/icon")]
     public async Task<ActionResult<RepositoryResponse>> UploadIcon(
         int id, IFormFile file, CancellationToken cancellationToken)

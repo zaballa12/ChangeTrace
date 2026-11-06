@@ -55,7 +55,6 @@ export function ChangeTypeBadge({ value, size = 'sm' }: { value: ChangeType; siz
   )
 }
 
-/** Alerta de breaking change. So aparece quando ha quebra: o caso normal nao ocupa espaco. */
 export function BreakingChangeBadge({ size = 'sm' }: { size?: BadgeSize }) {
   return (
     <Badge className={cn('gap-1 border-transparent bg-red-600 text-white', sizeClasses[size])}>
@@ -90,7 +89,6 @@ type StatusStyle = {
   label: string
   icon: LucideIcon
   className: string
-  /** icone girando: o commit esta sendo analisado agora */
   spin?: boolean
 }
 
@@ -129,7 +127,6 @@ const statusStyles: Record<CommitStatus, StatusStyle> = {
   },
 }
 
-/** Situacao do commit na fila de analise, com icone e cor por estado. */
 export function CommitStatusBadge({ value, size = 'sm' }: { value: CommitStatus; size?: BadgeSize }) {
   const style = statusStyles[value]
   const Icon = style.icon

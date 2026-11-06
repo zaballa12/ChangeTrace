@@ -7,10 +7,6 @@ type RowActionsProps = {
   onDelete?: () => void
 }
 
-/**
- * Coluna de acoes das listagens. Fica sempre na primeira coluna da tabela;
- * so aparecem os botoes cujas acoes foram passadas.
- */
 export function RowActions({ onView, onEdit, onDelete }: RowActionsProps) {
   return (
     // stopPropagation: em linha clicavel, o clique no botao nao dispara o clique da linha

@@ -1,6 +1,5 @@
 import type { ChangeType, Criticality } from '@/api/types'
 
-/** Filtros como o usuario digitou: datas em "AAAA-MM-DD", campo vazio = sem filtro. */
 export type CommitFilterValues = {
   from: string
   to: string
@@ -19,7 +18,6 @@ export const emptyCommitFilters: CommitFilterValues = {
   module: '',
 }
 
-/** Converte o que o usuario digitou nos parametros da API. */
 export function toCommitQuery(filters: CommitFilterValues) {
   return {
     // "De" comeca a meia-noite e "Ate" termina no fim do dia, no fuso do navegador

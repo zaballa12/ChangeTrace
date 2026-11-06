@@ -94,9 +94,6 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         _logger.LogInformation("Resumo: {Summary}", result.Summary);
     }
 
-    /// <summary>
-    /// Dados objetivos vindos do GitHub: totais no Commit e uma linha por arquivo alterado.
-    /// </summary>
     private async Task SaveCommitDataAsync(
         Commit commit, CommitResponse commitDetail, CancellationToken cancellationToken)
     {

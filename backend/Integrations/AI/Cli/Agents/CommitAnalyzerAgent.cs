@@ -3,10 +3,6 @@ using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Integrations.AI.Cli.Agents;
 
-/// <summary>
-/// Instrucoes do subagent de analise de commit, um por repositorio: instrucoes base + o contexto
-/// do repositorio (resumo, modulos e instrucoes do usuario). O pedido de cada execucao fica no CommitAnalyzerPrompt.
-/// </summary>
 public static class CommitAnalyzerAgent
 {
     /// <summary>Um subagent por repositorio, porque cada um carrega o contexto do seu repositorio.</summary>
@@ -15,7 +11,6 @@ public static class CommitAnalyzerAgent
         return $"commit-analyzer-{input.RepositoryId}";
     }
 
-    /// <summary>Modulo usado quando a mudanca nao se encaixa em nenhum da lista oficial.</summary>
     public const string OtherModule = "Outros";
 
     private const string BaseInstructions = """

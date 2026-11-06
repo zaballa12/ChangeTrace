@@ -20,7 +20,6 @@ import {
 const changeTypes = Object.keys(changeTypeDescriptions) as ChangeType[]
 const criticalities = Object.keys(criticalityDescriptions) as Criticality[]
 
-/** Bloco da legenda: titulo e uma lista de linhas separadas por borda. */
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2.5">
@@ -32,7 +31,6 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
   )
 }
 
-/** Linha da legenda: o indicador na coluna da esquerda, a explicacao na da direita. */
 function Item({ indicador, children }: { indicador: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="grid grid-cols-[10rem_1fr] items-center gap-4 px-4 py-3">
@@ -42,7 +40,6 @@ function Item({ indicador, children }: { indicador: React.ReactNode; children: R
   )
 }
 
-/** Botao "Legenda" que abre a explicacao de cada tipo e nivel usado na analise. */
 export function CommitLegend() {
   return (
     <Dialog>

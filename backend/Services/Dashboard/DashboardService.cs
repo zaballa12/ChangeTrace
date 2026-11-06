@@ -28,15 +28,10 @@ public interface IDashboardService
     /// Commits por dia. O dia e calculado no fuso de quem consulta (timeZone, ex: America/Sao_Paulo):
     /// sem isso, um commit das 22h em Brasilia cairia no dia seguinte, que e o dia em UTC.
     /// </summary>
-    /// <exception cref="BusinessException">Fuso desconhecido.</exception>
     Task<IReadOnlyList<CountByDayResponse>> CountByDayAsync(
         DashboardFilterRequest filter, string? timeZone, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// Consultas agregadas do dashboard. Todas aceitam o mesmo recorte (repositorio e periodo)
-/// e devolvem contagem, nao registros. As contas sao feitas no banco, dentro da consulta.
-/// </summary>
 public sealed class DashboardService : IDashboardService
 {
     private const int MaxTopItems = 100;
@@ -194,7 +189,6 @@ public sealed class DashboardService : IDashboardService
         return response;
     }
 
-    /// <summary>Recorte comum a todas as consultas.</summary>
     private IQueryable<Commit> FilterCommits(DashboardFilterRequest filter)
     {
         var query = _db.Commits.AsNoTracking();

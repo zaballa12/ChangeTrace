@@ -30,7 +30,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
 
-/** Linha da grid de módulos. Pastas ficam em texto, separadas por vírgula, até salvar. */
 type ModuloForm = {
   key: number
   name: string
@@ -325,7 +324,6 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
   )
 }
 
-/** Faixa com a situação do mapeamento. Mapeado (Done) não mostra nada. */
 function SituacaoMapeamento({ contexto }: { contexto: RepositoryContext }) {
   if (contexto.mappingStatus === 'Done') {
     return null

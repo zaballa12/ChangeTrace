@@ -13,14 +13,9 @@ import { ConfirmContext, type ConfirmOptions } from './confirm'
 
 type Pedido = {
   options: ConfirmOptions
-  /** devolve a resposta pra quem chamou o confirmar() */
   resolve: (confirmado: boolean) => void
 }
 
-/**
- * Uma modal de confirmação só, pra aplicação inteira. Quem precisa perguntar
- * chama useConfirm() e espera a resposta; a modal e montada aqui.
- */
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const [pedido, setPedido] = useState<Pedido | null>(null)
 

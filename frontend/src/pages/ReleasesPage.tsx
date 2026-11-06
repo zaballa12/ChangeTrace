@@ -38,7 +38,6 @@ import { useCurrentRepository } from '@/context/current-repository'
 
 const TODAS = 'all'
 
-/** Filtros como o usuario digitou: datas em "AAAA-MM-DD", campo vazio = sem filtro. */
 type ReleaseFilterValues = {
   from: string
   to: string
@@ -266,7 +265,6 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
   )
 }
 
-/** Cartao fixo no topo: o que ainda nao saiu em nenhuma versao. */
 function CartaoEmDesenvolvimento({ repositoryId }: { repositoryId: number }) {
   const navigate = useNavigate()
   const confirmar = useConfirm()
@@ -361,7 +359,6 @@ type FiltrosReleasesProps = {
   onApply: (filters: ReleaseFilterValues) => void
 }
 
-/** Barra de filtros: periodo de publicacao, situacao e busca por tag ou titulo. */
 function FiltrosReleases({ applied, onApply }: FiltrosReleasesProps) {
   // rascunho: o que esta nos campos so vira filtro ao clicar em Filtrar
   const [draft, setDraft] = useState(applied)

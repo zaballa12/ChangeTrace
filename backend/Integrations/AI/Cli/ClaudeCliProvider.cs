@@ -4,13 +4,6 @@ using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Integrations.AI.Cli;
 
-/// <summary>
-/// Fala com o Claude Code CLI instalado na maquina. Toda operacao segue o mesmo roteiro,
-/// so muda o motivo:
-///   1. grava o subagent da operacao ({Papel}Agent);
-///   2. roda o CLI dentro da copia do codigo, com o pedido da execucao ({Papel}Prompt);
-///   3. le a resposta no formato do {Operacao}Result.
-/// </summary>
 public sealed class ClaudeCliProvider : IAIProvider
 {
     public AiProvider Provider => AiProvider.ClaudeCli;
@@ -51,7 +44,6 @@ public sealed class ClaudeCliProvider : IAIProvider
             cancellationToken);
     }
 
-    /// <summary>O roteiro comum: grava o subagent, roda o CLI na pasta do codigo e le a resposta.</summary>
     private async Task<TResult> RunAgentAsync<TResult>(
         string agentName,
         string agentDefinition,

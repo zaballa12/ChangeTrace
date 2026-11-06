@@ -1,15 +1,10 @@
 namespace ChangeTrace.Api.Integrations.AI.Contracts;
 
-/// <summary>
-/// O que vai pra IA na analise de um commit.
-/// Montado pelo CommitAnalyzer a partir do commit, do detalhe vindo do GitHub e do contexto do repositorio.
-/// </summary>
 public sealed class CommitAnalysisInput
 {
     public int RepositoryId { get; init; }
     public required string RepositoryFullName { get; init; }
 
-    /// <summary>Copia do codigo no estado do commit analisado. Usado pelos providers CLI.</summary>
     public string? CodePath { get; init; }
 
     // contexto do repositorio (RepositoryContext): o que a IA ja sabe antes de olhar o commit
@@ -26,7 +21,6 @@ public sealed class CommitAnalysisInput
     public IReadOnlyList<CommitAnalysisInputFile> Files { get; init; } = new List<CommitAnalysisInputFile>();
 }
 
-/// <summary>Modulo oficial do repositorio, como a IA recebe.</summary>
 public sealed class CommitAnalysisInputModule
 {
     public required string Name { get; init; }
@@ -34,7 +28,6 @@ public sealed class CommitAnalysisInputModule
     public IReadOnlyList<string> Paths { get; init; } = new List<string>();
 }
 
-/// <summary>Arquivo alterado no commit.</summary>
 public sealed class CommitAnalysisInputFile
 {
     public required string FileName { get; init; }
@@ -43,6 +36,5 @@ public sealed class CommitAnalysisInputFile
     public int Additions { get; init; }
     public int Deletions { get; init; }
 
-    /// <summary>Diff do arquivo. Providers de API precisam dele; providers CLI leem o codigo.</summary>
     public string? Patch { get; init; }
 }

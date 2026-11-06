@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Services.Repositories;
 
-/// <summary>Imagem do icone do repositorio, como esta gravada.</summary>
 public sealed record RepositoryIcon(byte[] Content, string ContentType);
 
 public interface IRepositoryService
@@ -18,10 +17,8 @@ public interface IRepositoryService
 
     Task<RepositoryResponse> GetAsync(int id, CancellationToken cancellationToken);
 
-    /// <summary>Cadastra o repositorio, confirmando no GitHub, e coloca ele na fila de mapeamento.</summary>
     Task<RepositoryResponse> CreateAsync(CreateRepositoryRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Troca o repositorio do GitHub acompanhado por este cadastro.</summary>
     Task<RepositoryResponse> UpdateAsync(int id, UpdateRepositoryRequest request, CancellationToken cancellationToken);
 
     /// <summary>Remove o repositorio e, por cascade, os commits e analises dele.</summary>
@@ -33,10 +30,8 @@ public interface IRepositoryService
     /// <summary>Token e secret em texto, pra tela de edicao mostrar e copiar.</summary>
     Task<RepositorySecretsResponse> GetSecretsAsync(int id, CancellationToken cancellationToken);
 
-    /// <summary>Secret do webhook do repositorio do GitHub, ou null se nao houver cadastro ou secret.</summary>
     Task<string?> GetWebhookSecretAsync(long gitHubRepositoryId, CancellationToken cancellationToken);
 
-    /// <summary>Grava o icone do repositorio, substituindo o anterior.</summary>
     Task<RepositoryResponse> UploadIconAsync(
         int id, Stream content, long length, string contentType, CancellationToken cancellationToken);
 
@@ -45,9 +40,6 @@ public interface IRepositoryService
     Task DeleteIconAsync(int id, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// Regras e gravacoes do cadastro de repositorios: dados do GitHub, configuracao, segredos e icone.
-/// </summary>
 public sealed class RepositoryService : IRepositoryService
 {
     private const string TokenObrigatorio =
@@ -317,8 +309,6 @@ public sealed class RepositoryService : IRepositoryService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <param name="tracking">false pra so leitura: o EF nao acompanha mudancas.</param>
-    /// <exception cref="NotFoundException">Repositorio nao cadastrado.</exception>
     private async Task<Repository> FindAsync(int id, bool tracking, CancellationToken cancellationToken)
     {
         var query = _db.Repositories.Include(x => x.Settings).AsQueryable();
@@ -338,7 +328,6 @@ public sealed class RepositoryService : IRepositoryService
         return repository;
     }
 
-    /// <exception cref="NotFoundException">Repositorio sem configuracao.</exception>
     private async Task<RepositorySettings> FindSettingsAsync(
         int repositoryId, bool tracking, CancellationToken cancellationToken)
     {
@@ -359,11 +348,6 @@ public sealed class RepositoryService : IRepositoryService
         return settings;
     }
 
-    /// <summary>
-    /// Confirma no GitHub que o repositorio existe e que o token tem acesso.
-    /// Devolve id, nome oficial e branch padrao.
-    /// </summary>
-    /// <exception cref="BusinessException">Texto invalido, ou repositorio inexistente ou sem acesso.</exception>
     private async Task<GitHubRepositoryResponse> FindOnGitHubAsync(
         string value, string? token, CancellationToken cancellationToken)
     {
@@ -384,11 +368,6 @@ public sealed class RepositoryService : IRepositoryService
         return github;
     }
 
-    /// <summary>
-    /// Separa dono e nome de "dono/nome" ou de uma URL do GitHub
-    /// (https://github.com/dono/nome, com ou sem .git, ou de uma pagina interna do repositorio).
-    /// Devolve null se o texto nao tiver dono e nome.
-    /// </summary>
     private static GitHubRepositoryName? ParseRepository(string value)
     {
         var text = value.Trim();

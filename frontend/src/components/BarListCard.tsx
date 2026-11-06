@@ -1,9 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export type BarListItem = {
-  /** chave unica da linha */
   key: string
-  /** o que aparece a esquerda: texto ou um badge */
   label: React.ReactNode
   count: number
 }
@@ -11,11 +9,9 @@ export type BarListItem = {
 type BarListCardProps = {
   title: string
   items: BarListItem[]
-  /** texto quando nao ha itens */
   emptyText?: string
 }
 
-/** Cartao com uma lista e uma barra proporcional ao maior valor de cada linha. */
 export function BarListCard({ title, items, emptyText = 'Sem dados.' }: BarListCardProps) {
   let max = 1
 

@@ -2,7 +2,6 @@ using ChangeTrace.Api.Domain.Enums;
 
 namespace ChangeTrace.Api.Api.Dtos;
 
-/// <summary>Recorte comum a todas as consultas do dashboard. Vem da query string; todos opcionais.</summary>
 public sealed class DashboardFilterRequest
 {
     public int? RepositoryId { get; init; }
@@ -10,7 +9,6 @@ public sealed class DashboardFilterRequest
     public DateTime? To { get; init; }
 }
 
-/// <summary>Numeros gerais do periodo.</summary>
 public sealed record DashboardSummaryResponse(
     int TotalCommits,
     int AnalyzedCommits,
@@ -29,5 +27,4 @@ public sealed record CountByAuthorResponse(string Author, int Count);
 
 public sealed record CountByModuleResponse(string Module, int Count);
 
-/// <summary>Contagem de commits por dia.</summary>
 public sealed record CountByDayResponse(DateOnly Day, int Count);

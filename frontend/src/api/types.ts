@@ -1,6 +1,5 @@
 // Espelha os DTOs do backend. Se mudar lá, muda aqui.
 
-/** NotAnalyzed: veio da importacao do historico e so vai pra fila quando alguem pedir */
 export type CommitStatus =
   | 'Pending'
   | 'Processing'
@@ -27,10 +26,6 @@ export type AiProvider =
   | 'OpenAiApi'
   | 'GeminiApi'
 
-/**
- * Rotulo de cada provider, se ja existe implementacao no backend
- * e se ele roda por CLI (le o codigo do repositorio).
- */
 export const aiProviders: {
   value: AiProvider
   label: string
@@ -57,10 +52,6 @@ export type PagedResult<T> = {
   totalPages: number
 }
 
-/**
- * Os campos de análise são nulos enquanto o commit não foi analisado
- * (status Pending ou Failed).
- */
 export type CommitListItem = {
   id: number
   commitSha: string
@@ -76,7 +67,6 @@ export type CommitListItem = {
   criticality: Criticality | null
   isBreakingChange: boolean | null
   summary: string | null
-  /** release em que o commit saiu; null = em desenvolvimento */
   releaseId: number | null
   releaseTag: string | null
 }
@@ -99,13 +89,11 @@ export type CommitAnalysis = {
   technicalImpact: string | null
   userChanges: string[]
   attentionPoints: string[]
-  /** indicadores: null nas analises antigas, que nao tinham */
   changesDatabase: boolean | null
   changesApi: boolean | null
   addsDependency: boolean | null
   changesConfig: boolean | null
   hasTests: boolean | null
-  /** de 1 (trivial) a 5 (muito alto) */
   reviewEffort: number | null
   isBreakingChange: boolean
   confidence: number
@@ -140,7 +128,6 @@ export type CommitDetail = {
   processedAt: string | null
   errorMessage: string | null
   repositoryFullName: string
-  /** release em que o commit saiu; null = em desenvolvimento */
   releaseId: number | null
   releaseTag: string | null
   files: CommitFile[]
@@ -165,12 +152,9 @@ export type Repository = {
   name: string
   fullName: string
   createdAt: string
-  /** caminho do icone, ou null quando nao ha imagem enviada */
   iconUrl: string | null
   settings: RepositorySettings | null
-  /** quando o histórico foi importado; null se ainda não foi (só pode ser feito uma vez) */
   historyImportedAt: string | null
-  /** quantas releases vieram na importação */
   historyImportReleases: number | null
   historyImportedCommits: number | null
 }
@@ -181,9 +165,7 @@ export type RepositorySecrets = {
 }
 
 export type CreateRepositoryRequest = {
-  /** "dono/nome" ou a URL do GitHub */
   repository: string
-  /** vazio usa a branch padrao do repositorio */
   branch?: string
   gitHubToken?: string
   gitHubWebhookSecret?: string
@@ -207,21 +189,15 @@ export type RepositoryModule = {
   paths: string[]
 }
 
-/**
- * O que a IA sabe do repositório antes de analisar cada commit.
- * Sem resumo e sem módulos, o próximo commit analisado mapeia o repositório.
- */
 export type RepositoryContext = {
   summary: string | null
   additionalInstructions: string | null
   modules: RepositoryModule[]
   updatedAt: string
   mappingStatus: MappingStatus
-  /** motivo da falha quando mappingStatus é Failed */
   mappingError: string | null
 }
 
-/** Situação do mapeamento. Pending é a fila do worker; Done é mapeado. */
 export type MappingStatus = 'Pending' | 'Running' | 'Done' | 'Failed'
 
 /** Substitui o contexto inteiro: módulo fora da lista é removido. */
@@ -231,22 +207,16 @@ export type UpdateRepositoryContextRequest = {
   modules: RepositoryModule[]
 }
 
-/** O que a importação vai trazer, pra mostrar antes de confirmar. */
 export type HistoryImportPreview = {
-  /** releases publicadas no GitHub */
   releases: number
-  /** commits da branch monitorada, sem merges */
   commits: number
-  /** commits depois da última release (sem release nenhuma: todos) */
   developmentCommits: number
 }
 
 export type ImportHistoryRequest = {
-  /** manda pra fila os commits em desenvolvimento; o resto fica "não analisado" */
   analyzeDevelopment: boolean
 }
 
-/** Quantos commits foram pra fila de análise. */
 export type QueueAnalysisResponse = {
   queued: number
 }

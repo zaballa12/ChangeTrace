@@ -11,12 +11,9 @@ public sealed record RepositoryResponse(
     string Name,
     string FullName,
     DateTime CreatedAt,
-    /// <summary>Caminho do icone, ou nulo quando nao ha imagem enviada.</summary>
     string? IconUrl,
     RepositorySettingsResponse? Settings,
-    /// <summary>Quando foi feita a importacao inicial; nulo se ainda nao foi.</summary>
     DateTime? HistoryImportedAt,
-    /// <summary>Quantas releases vieram na importacao.</summary>
     int? HistoryImportReleases,
     int? HistoryImportedCommits)
 {
@@ -77,10 +74,6 @@ public sealed record RepositorySettingsResponse(
     }
 }
 
-/// <summary>
-/// Repository aceita "dono/nome" ou a URL do GitHub. Id e nome oficial vem da API do GitHub;
-/// Branch vazia usa a branch padrao do repositorio.
-/// </summary>
 public sealed record CreateRepositoryRequest(
     [Required, MaxLength(500)] string Repository,
     [MaxLength(200)] string? Branch,
@@ -89,7 +82,6 @@ public sealed record CreateRepositoryRequest(
     AiProvider? AiProvider,
     [MaxLength(100)] string? AiModel);
 
-/// <summary>Troca o repositorio do GitHub acompanhado. Aceita "dono/nome" ou a URL.</summary>
 public sealed record UpdateRepositoryRequest(
     [Required, MaxLength(500)] string Repository);
 
@@ -104,19 +96,11 @@ public sealed record UpdateRepositorySettingsRequest(
     [Required] AiProvider AiProvider,
     [MaxLength(100)] string? AiModel);
 
-/// <summary>
-/// Importacao inicial. AnalyzeDevelopment: manda pra fila os commits em desenvolvimento
-/// (sem release); o resto fica "nao analisado".
-/// </summary>
 public sealed record ImportHistoryRequest(bool AnalyzeDevelopment);
 
-/// <summary>O que a importacao vai trazer, pra tela mostrar antes de confirmar.</summary>
 public sealed record HistoryImportPreviewResponse(
-    /// <summary>Releases publicadas no GitHub.</summary>
     int Releases,
-    /// <summary>Commits da branch monitorada, sem merges.</summary>
     int Commits,
-    /// <summary>Commits depois da ultima release (sem release nenhuma: todos).</summary>
     int DevelopmentCommits);
 
 /// <summary>

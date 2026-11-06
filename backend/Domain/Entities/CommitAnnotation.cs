@@ -1,8 +1,5 @@
 namespace ChangeTrace.Api.Domain.Entities;
 
-/// <summary>
-/// Anotacao manual feita por uma pessoa sobre o commit.
-/// </summary>
 public class CommitAnnotation
 {
     public int Id { get; set; }

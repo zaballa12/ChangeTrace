@@ -1,6 +1,5 @@
 namespace ChangeTrace.Api.Domain.Entities;
 
-/// <summary>Modulo oficial do repositorio, usado pra classificar os commits.</summary>
 public class RepositoryModule
 {
     public int Id { get; set; }

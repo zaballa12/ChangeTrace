@@ -10,12 +10,6 @@ namespace ChangeTrace.Api.Services.Releases;
 
 public interface IReleaseCommitService
 {
-    /// <summary>
-    /// Vincula a release os commits do intervalo entre a release anterior e a tag dela.
-    /// Os que ainda nao estao no ChangeTrace entram ja vinculados, com newCommitStatus
-    /// (Pending vai pra fila; NotAnalyzed na importacao do historico).
-    /// </summary>
-    /// <returns>Quantos commits ficaram na release.</returns>
     Task<int> LinkCommitsAsync(
         Repository repository, Release release, CommitStatus newCommitStatus, CancellationToken cancellationToken);
 
@@ -115,10 +109,6 @@ public sealed class ReleaseCommitService : IReleaseCommitService
         return previous;
     }
 
-    /// <summary>
-    /// Primeira release do repositorio: commits ate headRef que ja estao no ChangeTrace
-    /// (webhook e importacao do historico, que traz a branch inteira). Nao traz nada novo do GitHub.
-    /// </summary>
     private async Task<IReadOnlyList<GitHubCommitListItem>> FindKnownCommitsAsync(
         Repository repository, string headRef, CancellationToken cancellationToken)
     {
@@ -152,11 +142,6 @@ public sealed class ReleaseCommitService : IReleaseCommitService
         return knownCommits;
     }
 
-    /// <summary>
-    /// Os que ja estao no banco sem release ganham a release; os que ja tem release nao mudam;
-    /// os que nao estao entram com newCommitStatus, ja vinculados. Merges sao ignorados.
-    /// </summary>
-    /// <returns>Quantos commits ficaram na release.</returns>
     private async Task<int> LinkAsync(
         Repository repository,
         Release release,

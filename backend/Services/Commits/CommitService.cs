@@ -7,11 +7,9 @@ namespace ChangeTrace.Api.Services.Commits;
 
 public interface ICommitService
 {
-    /// <summary>Commits do mais recente pro mais antigo, com filtros opcionais.</summary>
     Task<PagedResult<CommitListItemResponse>> ListAsync(
         ListCommitsRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Commit com arquivos alterados, analise e anotacoes.</summary>
     Task<CommitDetailResponse> GetAsync(int id, CancellationToken cancellationToken);
 }
 

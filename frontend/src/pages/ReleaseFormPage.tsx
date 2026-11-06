@@ -40,7 +40,6 @@ const hints = {
   prerelease: 'Versão de teste, que não é de produção, como 2.0.0-beta.1.',
 }
 
-/** /releases/nova */
 export function NewReleasePage() {
   const { current } = useCurrentRepository()
 
@@ -58,7 +57,6 @@ export function NewReleasePage() {
   )
 }
 
-/** /releases/:id/editar */
 export function EditReleasePage() {
   const { id } = useParams()
 
@@ -112,16 +110,10 @@ function CarregarRelease({ id }: { id: number }) {
 
 type FormReleaseProps = {
   repositoryId: number
-  /** branch de desenvolvimento: onde a tag nasce quando o target fica em branco */
   defaultBranch: string
-  /** null: nova release */
   release: ReleaseDetail | null
 }
 
-/**
- * Criar ou editar uma release, como na tela do GitHub. Rascunho fica so no ChangeTrace;
- * publicar manda pro GitHub. Publicada: so titulo, notas e pre-release mudam.
- */
 function FormRelease({ repositoryId, defaultBranch, release }: FormReleaseProps) {
   const navigate = useNavigate()
   const confirmar = useConfirm()
@@ -166,7 +158,6 @@ function FormRelease({ repositoryId, defaultBranch, release }: FormReleaseProps)
     }
   }
 
-  /** Grava (cria ou altera) e devolve o id da release. */
   async function gravar() {
     if (release === null) {
       const criada = await createRelease(repositoryId, montarPedido())

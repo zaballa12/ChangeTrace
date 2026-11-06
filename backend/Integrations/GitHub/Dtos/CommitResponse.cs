@@ -2,9 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace ChangeTrace.Api.Integrations.GitHub.Dtos;
 
-/// <summary>
-/// Resposta de GET /repos/{owner}/{repo}/commits/{sha}. So os campos que usamos.
-/// </summary>
 public sealed class CommitResponse
 {
     [JsonPropertyName("sha")]
@@ -20,7 +17,6 @@ public sealed class CommitResponse
     public List<CommitFileDto> Files { get; set; } = new();
 }
 
-/// <summary>Totais do commit, somando todos os arquivos.</summary>
 public sealed class CommitStatsDto
 {
     [JsonPropertyName("additions")]
@@ -38,7 +34,6 @@ public sealed class CommitFileDto
     [JsonPropertyName("filename")]
     public string Filename { get; set; } = string.Empty;
 
-    /// <summary>added, modified, removed, renamed, copied, changed ou unchanged.</summary>
     [JsonPropertyName("status")]
     public string Status { get; set; } = string.Empty;
 
@@ -55,7 +50,6 @@ public sealed class CommitFileDto
     [JsonPropertyName("patch")]
     public string? Patch { get; set; }
 
-    /// <summary>Preenchido so quando o status e renamed.</summary>
     [JsonPropertyName("previous_filename")]
     public string? PreviousFilename { get; set; }
 }

@@ -9,7 +9,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentRepository } from '@/context/current-repository'
 
-/** Mostra o repositorio atual e deixa trocar de repositorio. */
 export function Header() {
   const { repositories, current, loading, select } = useCurrentRepository()
 
