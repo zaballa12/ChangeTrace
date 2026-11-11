@@ -45,4 +45,6 @@ public class Release
     public DateTime UpdatedAt { get; set; }
 
     public ICollection<Commit> Commits { get; set; } = new List<Commit>();
+
+    public ReleaseContent? Content { get; set; }
 }

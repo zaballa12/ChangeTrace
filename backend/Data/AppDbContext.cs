@@ -31,6 +31,9 @@ public class AppDbContext : DbContext
     public DbSet<CommitAnalysis> CommitAnalyses => Set<CommitAnalysis>();
     public DbSet<CommitModule> CommitModules => Set<CommitModule>();
     public DbSet<CommitAnnotation> CommitAnnotations => Set<CommitAnnotation>();
+    public DbSet<ReleaseContent> ReleaseContents => Set<ReleaseContent>();
+    public DbSet<ReleaseContentItem> ReleaseContentItems => Set<ReleaseContentItem>();
+    public DbSet<ReleaseContentItemCommit> ReleaseContentItemCommits => Set<ReleaseContentItemCommit>();
 
     //Add aqui DbSets de novas entidades que forem criadas
 
@@ -243,6 +246,53 @@ public class AppDbContext : DbContext
 
             e.HasOne(x => x.Commit)
                 .WithMany(c => c.Annotations)
+                .HasForeignKey(x => x.CommitId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ReleaseContent>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ErrorMessage).HasMaxLength(2000);
+            e.Property(x => x.Model).HasMaxLength(100);
+
+            // um conteudo por release: gerar de novo substitui
+            e.HasOne(x => x.Release)
+                .WithOne(r => r.Content)
+                .HasForeignKey<ReleaseContent>(x => x.ReleaseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasIndex(x => x.ReleaseId).IsUnique();
+
+            // usado pelo worker pra pegar o proximo da fila
+            e.HasIndex(x => new { x.Status, x.RequestedAt });
+        });
+
+        modelBuilder.Entity<ReleaseContentItem>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Module).HasMaxLength(200);
+            e.Property(x => x.Title).HasMaxLength(300).IsRequired();
+            e.Property(x => x.CustomerText).HasMaxLength(4000);
+            e.Property(x => x.TechnicalText).HasMaxLength(4000).IsRequired();
+
+            e.HasOne(x => x.ReleaseContent)
+                .WithMany(c => c.Items)
+                .HasForeignKey(x => x.ReleaseContentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ReleaseContentItemCommit>(e =>
+        {
+            e.HasKey(x => new { x.ReleaseContentItemId, x.CommitId });
+
+            e.HasOne(x => x.ReleaseContentItem)
+                .WithMany(i => i.Commits)
+                .HasForeignKey(x => x.ReleaseContentItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(x => x.Commit)
+                .WithMany()
                 .HasForeignKey(x => x.CommitId)
                 .OnDelete(DeleteBehavior.Cascade);
         });

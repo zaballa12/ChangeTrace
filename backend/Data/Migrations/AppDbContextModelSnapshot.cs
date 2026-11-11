@@ -508,6 +508,141 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.ToTable("releases", (string)null);
                 });
 
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommitCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("commit_count");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("error_message");
+
+                    b.Property<DateTime?>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("generated_at");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model");
+
+                    b.Property<int?>("Provider")
+                        .HasColumnType("integer")
+                        .HasColumnName("provider");
+
+                    b.Property<int>("ReleaseId")
+                        .HasColumnType("integer")
+                        .HasColumnName("release_id");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_release_contents");
+
+                    b.HasIndex("ReleaseId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_release_contents_release_id");
+
+                    b.HasIndex("Status", "RequestedAt")
+                        .HasDatabaseName("ix_release_contents_status_requested_at");
+
+                    b.ToTable("release_contents", (string)null);
+                });
+
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Audience")
+                        .HasColumnType("integer")
+                        .HasColumnName("audience");
+
+                    b.Property<string>("CustomerText")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("customer_text");
+
+                    b.Property<bool>("IsHighlight")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_highlight");
+
+                    b.Property<string>("Module")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("module");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<int>("ReleaseContentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("release_content_id");
+
+                    b.Property<int>("Section")
+                        .HasColumnType("integer")
+                        .HasColumnName("section");
+
+                    b.Property<string>("TechnicalText")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("technical_text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_release_content_items");
+
+                    b.HasIndex("ReleaseContentId")
+                        .HasDatabaseName("ix_release_content_items_release_content_id");
+
+                    b.ToTable("release_content_items", (string)null);
+                });
+
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItemCommit", b =>
+                {
+                    b.Property<int>("ReleaseContentItemId")
+                        .HasColumnType("integer")
+                        .HasColumnName("release_content_item_id");
+
+                    b.Property<int>("CommitId")
+                        .HasColumnType("integer")
+                        .HasColumnName("commit_id");
+
+                    b.HasKey("ReleaseContentItemId", "CommitId")
+                        .HasName("pk_release_content_item_commits");
+
+                    b.HasIndex("CommitId")
+                        .HasDatabaseName("ix_release_content_item_commits_commit_id");
+
+                    b.ToTable("release_content_item_commits", (string)null);
+                });
+
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.Repository", b =>
                 {
                     b.Property<int>("Id")
@@ -820,6 +955,51 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.Navigation("Repository");
                 });
 
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContent", b =>
+                {
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.Release", "Release")
+                        .WithOne("Content")
+                        .HasForeignKey("ChangeTrace.Api.Domain.Entities.ReleaseContent", "ReleaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_contents_releases_release_id");
+
+                    b.Navigation("Release");
+                });
+
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItem", b =>
+                {
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.ReleaseContent", "ReleaseContent")
+                        .WithMany("Items")
+                        .HasForeignKey("ReleaseContentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_content_items_release_contents_release_content_id");
+
+                    b.Navigation("ReleaseContent");
+                });
+
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItemCommit", b =>
+                {
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.Commit", "Commit")
+                        .WithMany()
+                        .HasForeignKey("CommitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_content_item_commits_commits_commit_id");
+
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.ReleaseContentItem", "ReleaseContentItem")
+                        .WithMany("Commits")
+                        .HasForeignKey("ReleaseContentItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_content_item_commits_release_content_items_release_");
+
+                    b.Navigation("Commit");
+
+                    b.Navigation("ReleaseContentItem");
+                });
+
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.RepositoryContext", b =>
                 {
                     b.HasOne("ChangeTrace.Api.Domain.Entities.Repository", "Repository")
@@ -876,6 +1056,18 @@ namespace ChangeTrace.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.Release", b =>
+                {
+                    b.Navigation("Commits");
+
+                    b.Navigation("Content");
+                });
+
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContent", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItem", b =>
                 {
                     b.Navigation("Commits");
                 });
