@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Filter, GitBranch, Plus, RefreshCw, TriangleAlert, X } from 'lucide-react'
+import { Filter, GitBranch, Plus, RefreshCw, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   analyzeUnreleased,
@@ -160,14 +160,13 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                   <TableHead className="text-right">Funcionalidades</TableHead>
                   <TableHead className="text-right">Melhorias</TableHead>
                   <TableHead className="text-right">Correções</TableHead>
-                  <TableHead className="text-center">Breaking</TableHead>
                 </TableRow>
               </TableHeader>
 
               <TableBody>
                 {resultado.items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                       Nenhuma release encontrada.
                     </TableCell>
                   </TableRow>
@@ -215,20 +214,6 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                     <TableCell className="text-right tabular-nums">{release.features}</TableCell>
                     <TableCell className="text-right tabular-nums">{release.improvements}</TableCell>
                     <TableCell className="text-right tabular-nums">{release.fixes}</TableCell>
-
-                    <TableCell className="text-center">
-                      {release.breakingChanges > 0 ? (
-                        <span
-                          className="inline-flex items-center gap-1 font-semibold text-red-400"
-                          title="Breaking changes nesta versão"
-                        >
-                          <TriangleAlert className="size-4" />
-                          {release.breakingChanges}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -329,7 +314,6 @@ function CartaoEmDesenvolvimento({ repositoryId }: { repositoryId: number }) {
               {resumo.commits} commit(s) que ainda não saíram em nenhuma versão ·{' '}
               {resumo.features} funcionalidade(s) · {resumo.improvements} melhoria(s) ·{' '}
               {resumo.fixes} correção(ões)
-              {resumo.breakingChanges > 0 && ` · ${resumo.breakingChanges} breaking change(s)`}
               {resumo.latestCommitAt &&
                 ` · último em ${new Date(resumo.latestCommitAt).toLocaleDateString('pt-BR')}`}
               {naoAnalisados > 0 && ` · ${naoAnalisados} não analisado(s)`}

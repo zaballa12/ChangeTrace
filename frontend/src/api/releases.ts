@@ -22,7 +22,6 @@ export type ReleaseListItem = {
   features: number
   improvements: number
   fixes: number
-  breakingChanges: number
   pendingCommits: number
 }
 
@@ -32,7 +31,6 @@ export type ReleaseSummary = {
   pendingCommits: number
   failedCommits: number
   notAnalyzedCommits: number
-  breakingChanges: number
   firstCommitAt: string | null
   cycleTimeDays: number | null
   byChangeType: CountByChangeType[]
@@ -50,7 +48,6 @@ export type ReleaseCommit = {
   status: CommitStatus
   changeType: ChangeType | null
   criticality: Criticality | null
-  isBreakingChange: boolean | null
   summary: string | null
 }
 
@@ -76,7 +73,6 @@ export type UnreleasedSummary = {
   features: number
   improvements: number
   fixes: number
-  breakingChanges: number
   pendingCommits: number
   notAnalyzedCommits: number
   latestCommitAt: string | null

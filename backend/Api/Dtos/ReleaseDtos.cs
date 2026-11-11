@@ -32,7 +32,6 @@ public sealed record ReleaseListItemResponse(
     int Features,
     int Improvements,
     int Fixes,
-    int BreakingChanges,
     int PendingCommits);
 
 public sealed record ReleaseDetailResponse(
@@ -57,7 +56,6 @@ public sealed record ReleaseSummaryResponse(
     int PendingCommits,
     int FailedCommits,
     int NotAnalyzedCommits,
-    int BreakingChanges,
     DateTime? FirstCommitAt,
     double? CycleTimeDays,
     IReadOnlyList<CountByChangeTypeResponse> ByChangeType,
@@ -74,7 +72,6 @@ public sealed record ReleaseCommitResponse(
     CommitStatus Status,
     ChangeType? ChangeType,
     Criticality? Criticality,
-    bool? IsBreakingChange,
     string? Summary);
 
 public sealed record UnreleasedSummaryResponse(
@@ -82,7 +79,6 @@ public sealed record UnreleasedSummaryResponse(
     int Features,
     int Improvements,
     int Fixes,
-    int BreakingChanges,
     int PendingCommits,
     int NotAnalyzedCommits,
     DateTime? LatestCommitAt);

@@ -5,7 +5,6 @@ import {
   CircleX,
   Clock,
   Loader2,
-  TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
 import type { ChangeType, CommitStatus, Criticality } from '@/api/types'
@@ -51,15 +50,6 @@ export function ChangeTypeBadge({ value, size = 'sm' }: { value: ChangeType; siz
   return (
     <Badge className={cn('border-transparent', changeTypeStyles[value], sizeClasses[size])}>
       {value}
-    </Badge>
-  )
-}
-
-export function BreakingChangeBadge({ size = 'sm' }: { size?: BadgeSize }) {
-  return (
-    <Badge className={cn('gap-1 border-transparent bg-red-600 text-white', sizeClasses[size])}>
-      <TriangleAlert className={size === 'md' ? 'size-4' : 'size-3.5'} />
-      Breaking change
     </Badge>
   )
 }

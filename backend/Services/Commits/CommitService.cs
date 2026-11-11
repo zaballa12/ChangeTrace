@@ -101,7 +101,6 @@ public sealed class CommitService : ICommitService
                 x.Repository!.FullName,
                 x.Analysis != null ? x.Analysis.ChangeType : null,
                 x.Analysis != null ? x.Analysis.Criticality : null,
-                x.Analysis != null ? x.Analysis.IsBreakingChange : null,
                 x.Analysis != null ? x.Analysis.Summary : null,
                 x.ReleaseId,
                 x.Release != null ? x.Release.TagName : null))
@@ -155,7 +154,6 @@ public sealed class CommitService : ICommitService
                         x.Analysis.ChangesConfig,
                         x.Analysis.HasTests,
                         x.Analysis.ReviewEffort,
-                        x.Analysis.IsBreakingChange,
                         x.Analysis.Confidence,
                         x.Analysis.Provider,
                         x.Analysis.Model,

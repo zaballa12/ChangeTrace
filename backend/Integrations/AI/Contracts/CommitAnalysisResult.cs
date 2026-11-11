@@ -22,8 +22,6 @@ public sealed class CommitAnalysisResult
     /// <summary>Esforco pra revisar o commit, de 1 (trivial) a 5 (muito alto).</summary>
     public int ReviewEffort { get; init; }
 
-    public bool IsBreakingChange { get; init; }
-
     /// <summary>Confianca da analise, de 0 a 1.</summary>
     public decimal Confidence { get; init; }
 

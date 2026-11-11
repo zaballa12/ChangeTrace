@@ -168,14 +168,10 @@ function DashboardContent({ repositoryId, periodDays }: DashboardContentProps) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="Commits" value={summary.totalCommits}>
           {summary.analyzedCommits} analisados
           {summary.pendingCommits > 0 && ` · ${summary.pendingCommits} na fila`}
-        </StatCard>
-
-        <StatCard label="Breaking changes" value={summary.breakingChanges}>
-          {percent(summary.breakingChanges, summary.analyzedCommits)} dos analisados
         </StatCard>
 
         <StatCard label="Linhas alteradas" value={summary.additions + summary.deletions}>
@@ -402,9 +398,4 @@ function toIsoDay(date: Date) {
 function formatDay(isoDay: string) {
   const [, month, day] = isoDay.split('-')
   return `${day}/${month}`
-}
-
-function percent(part: number, total: number) {
-  if (total === 0) return '0%'
-  return `${Math.round((part / total) * 100)}%`
 }

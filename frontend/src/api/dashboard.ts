@@ -6,7 +6,6 @@ export type DashboardSummary = {
   analyzedCommits: number
   pendingCommits: number
   failedCommits: number
-  breakingChanges: number
   additions: number
   deletions: number
   changedFiles: number

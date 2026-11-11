@@ -4,7 +4,6 @@ import { X } from 'lucide-react'
 import { listCommits } from '@/api/commits'
 import type { CommitListItem, PagedResult } from '@/api/types'
 import {
-  BreakingChangeBadge,
   ChangeTypeBadge,
   CommitStatusBadge,
   CriticalityBadge,
@@ -198,11 +197,6 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
 
                     <TableCell className="max-w-md truncate font-medium">
                       {commit.message.split('\n')[0]}
-                      {commit.isBreakingChange && (
-                        <span className="ml-2 inline-flex align-middle">
-                          <BreakingChangeBadge />
-                        </span>
-                      )}
                     </TableCell>
 
                     <TableCell className="text-muted-foreground">

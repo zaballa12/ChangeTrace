@@ -1,7 +1,6 @@
 import { Info } from 'lucide-react'
 import type { ChangeType, Criticality } from '@/api/types'
 import {
-  BreakingChangeBadge,
   ChangeTypeBadge,
   ConfidenceIndicator,
   CriticalityBadge,
@@ -76,10 +75,6 @@ export function CommitLegend() {
           </Secao>
 
           <Secao titulo="Outros indicadores">
-            <Item indicador={<BreakingChangeBadge />}>
-              Quebra uma integração, contrato ou fluxo que já existia. Só aparece quando há
-              quebra.
-            </Item>
             <Item indicador={<ConfidenceIndicator value={0.9} />}>
               Quanto a IA confia na própria análise: verde a partir de 80%, âmbar de 50% a 79% e
               vermelho abaixo disso.

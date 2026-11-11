@@ -219,7 +219,6 @@ public class AppDbContext : DbContext
             // dashboards filtram por criticidade e por tipo
             e.HasIndex(x => x.Criticality);
             e.HasIndex(x => x.ChangeType);
-            e.HasIndex(x => x.IsBreakingChange);
         });
 
         modelBuilder.Entity<CommitModule>(e =>

@@ -55,7 +55,6 @@ public sealed class DashboardService : IDashboardService
                 Analyzed = g.Count(x => x.Status == CommitStatus.Analyzed),
                 Pending = g.Count(x => x.Status == CommitStatus.Pending),
                 Failed = g.Count(x => x.Status == CommitStatus.Failed),
-                Breaking = g.Count(x => x.Analysis != null && x.Analysis.IsBreakingChange),
                 Additions = g.Sum(x => x.Additions),
                 Deletions = g.Sum(x => x.Deletions),
                 ChangedFiles = g.Sum(x => x.ChangedFilesCount)
@@ -65,7 +64,7 @@ public sealed class DashboardService : IDashboardService
         // nenhum commit no recorte: o GroupBy nao devolve linha
         if (totais == null)
         {
-            return new DashboardSummaryResponse(0, 0, 0, 0, 0, 0, 0, 0);
+            return new DashboardSummaryResponse(0, 0, 0, 0, 0, 0, 0);
         }
 
         return new DashboardSummaryResponse(
@@ -73,7 +72,6 @@ public sealed class DashboardService : IDashboardService
             totais.Analyzed,
             totais.Pending,
             totais.Failed,
-            totais.Breaking,
             totais.Additions,
             totais.Deletions,
             totais.ChangedFiles);

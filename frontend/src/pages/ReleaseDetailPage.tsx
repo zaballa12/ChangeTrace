@@ -15,7 +15,6 @@ import type { ChangeType } from '@/api/types'
 import { BackButton } from '@/components/BackButton'
 import { BarListCard, type BarListItem } from '@/components/BarListCard'
 import {
-  BreakingChangeBadge,
   ChangeTypeBadge,
   CommitStatusBadge,
   CriticalityBadge,
@@ -97,7 +96,7 @@ function DetalheRelease({ id }: { id: number }) {
     <div className="space-y-5">
       <Cabecalho release={release} onAtualizada={setRelease} />
 
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <Numero
           titulo="Commits"
           valor={summary.commits}
@@ -106,11 +105,6 @@ function DetalheRelease({ id }: { id: number }) {
         <Numero titulo="Funcionalidades" valor={contar('Feature')} />
         <Numero titulo="Melhorias" valor={contar('Improvement')} />
         <Numero titulo="Correções" valor={contar('Fix')} />
-        <Numero
-          titulo="Breaking changes"
-          valor={summary.breakingChanges}
-          destaque={summary.breakingChanges > 0}
-        />
         <Numero
           titulo="Tempo de ciclo"
           valor={formatarDias(summary.cycleTimeDays)}
@@ -380,14 +374,11 @@ function Numero({ titulo, valor, detalhe, destaque }: NumeroProps) {
 }
 
 function Changelog({ release }: { release: ReleaseDetail }) {
-  const breaking: ReleaseCommit[] = []
   const aguardando: ReleaseCommit[] = []
   const porTipo = new Map<ChangeType, ReleaseCommit[]>()
 
   for (const commit of release.commits) {
-    if (commit.isBreakingChange) {
-      breaking.push(commit)
-    } else if (commit.changeType === null) {
+    if (commit.changeType === null) {
       aguardando.push(commit)
     } else {
       const lista = porTipo.get(commit.changeType) ?? []
@@ -406,8 +397,6 @@ function Changelog({ release }: { release: ReleaseDetail }) {
         {release.commits.length === 0 && (
           <p className="text-sm text-muted-foreground">Nenhum commit vinculado a esta release.</p>
         )}
-
-        <GrupoChangelog titulo="Breaking changes" commits={breaking} />
 
         {ordemDosTipos.map((grupo) => (
           <GrupoChangelog
@@ -444,7 +433,6 @@ function GrupoChangelog({ titulo, commits }: { titulo: string; commits: ReleaseC
               <div className="flex shrink-0 flex-wrap gap-1.5 pt-0.5">
                 {commit.changeType && <ChangeTypeBadge value={commit.changeType} />}
                 {commit.criticality && <CriticalityBadge value={commit.criticality} />}
-                {commit.isBreakingChange && <BreakingChangeBadge />}
                 {commit.changeType === null && <CommitStatusBadge value={commit.status} />}
               </div>
 

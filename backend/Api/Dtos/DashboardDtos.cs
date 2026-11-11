@@ -14,7 +14,6 @@ public sealed record DashboardSummaryResponse(
     int AnalyzedCommits,
     int PendingCommits,
     int FailedCommits,
-    int BreakingChanges,
     int Additions,
     int Deletions,
     int ChangedFiles);

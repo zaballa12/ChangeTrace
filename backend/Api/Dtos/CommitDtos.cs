@@ -37,7 +37,6 @@ public sealed record CommitListItemResponse(
     string RepositoryFullName,
     ChangeType? ChangeType,
     Criticality? Criticality,
-    bool? IsBreakingChange,
     string? Summary,
     int? ReleaseId,
     string? ReleaseTag);
@@ -87,7 +86,6 @@ public sealed record CommitAnalysisResponse(
     bool? ChangesConfig,
     bool? HasTests,
     int? ReviewEffort,
-    bool IsBreakingChange,
     decimal Confidence,
     AiProvider Provider,
     string? Model,

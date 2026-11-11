@@ -14,7 +14,6 @@ import { toast } from 'sonner'
 import { analyzeCommit, getCommit } from '@/api/commits'
 import type { CommitAnalysis, CommitDetail } from '@/api/types'
 import {
-  BreakingChangeBadge,
   ChangeTypeBadge,
   CommitStatusBadge,
   ConfidenceIndicator,
@@ -168,7 +167,6 @@ export function CommitDetailPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">Análise</CardTitle>
-          {commit.analysis?.isBreakingChange && <BreakingChangeBadge size="md" />}
         </CardHeader>
 
         <CardContent>

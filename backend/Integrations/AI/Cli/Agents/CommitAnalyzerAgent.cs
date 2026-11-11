@@ -58,7 +58,6 @@ public static class CommitAnalyzerAgent
         - reviewEffort: de 1 a 5, o esforço para alguém revisar este commit (1 trivial,
           3 moderado, 5 muito alto). Considere tamanho, complexidade e risco, não só linhas.
         - modules: de 1 a 3 módulos afetados (veja a seção Módulos).
-        - isBreakingChange: true se quebra integração, contrato ou fluxo existente.
         - confidence: de 0 a 1, o quanto você confia nesta análise. Se o diff foi pequeno
           demais para concluir, ou se não conseguiu confirmar o contexto no código, use um
           valor baixo em vez de adivinhar.
@@ -78,7 +77,6 @@ public static class CommitAnalyzerAgent
           "hasTests": false,
           "reviewEffort": 1,
           "modules": ["string"],
-          "isBreakingChange": true,
           "confidence": 0.0
         }
         """;

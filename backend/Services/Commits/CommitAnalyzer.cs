@@ -87,9 +87,9 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         await SaveAnalysisAsync(commit, result, settings, cancellationToken);
 
         _logger.LogInformation(
-            "Analise de {Sha}: {ChangeType} / {Criticality} / breaking={Breaking} / confianca={Confidence} / modulos={Modules}",
+            "Analise de {Sha}: {ChangeType} / {Criticality} / confianca={Confidence} / modulos={Modules}",
             commit.CommitSha[..7], result.ChangeType, result.Criticality,
-            result.IsBreakingChange, result.Confidence, string.Join(", ", result.Modules));
+            result.Confidence, string.Join(", ", result.Modules));
 
         _logger.LogInformation("Resumo: {Summary}", result.Summary);
     }
@@ -149,7 +149,6 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
             ChangesConfig = result.ChangesConfig,
             HasTests = result.HasTests,
             ReviewEffort = Math.Clamp(result.ReviewEffort, 1, 5),
-            IsBreakingChange = result.IsBreakingChange,
             Confidence = result.Confidence,
             Provider = settings.AiProvider,
             Model = settings.AiModel,

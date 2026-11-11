@@ -190,10 +190,6 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("has_tests");
 
-                    b.Property<bool>("IsBreakingChange")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_breaking_change");
-
                     b.Property<string>("Model")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -235,9 +231,6 @@ namespace ChangeTrace.Api.Data.Migrations
 
                     b.HasIndex("Criticality")
                         .HasDatabaseName("ix_commit_analyses_criticality");
-
-                    b.HasIndex("IsBreakingChange")
-                        .HasDatabaseName("ix_commit_analyses_is_breaking_change");
 
                     b.ToTable("commit_analyses", (string)null);
                 });

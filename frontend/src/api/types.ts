@@ -65,7 +65,6 @@ export type CommitListItem = {
   repositoryFullName: string
   changeType: ChangeType | null
   criticality: Criticality | null
-  isBreakingChange: boolean | null
   summary: string | null
   releaseId: number | null
   releaseTag: string | null
@@ -95,7 +94,6 @@ export type CommitAnalysis = {
   changesConfig: boolean | null
   hasTests: boolean | null
   reviewEffort: number | null
-  isBreakingChange: boolean
   confidence: number
   provider: AiProvider
   model: string | null
