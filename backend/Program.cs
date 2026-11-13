@@ -51,6 +51,7 @@ builder.Services.AddScoped<IReleaseMirrorService, ReleaseMirrorService>();
 builder.Services.AddScoped<IReleaseEventService, ReleaseEventService>();
 builder.Services.AddScoped<IReleaseQueryService, ReleaseQueryService>();
 builder.Services.AddScoped<IReleaseService, ReleaseService>();
+builder.Services.AddScoped<IReleaseContentService, ReleaseContentService>();
 builder.Services.AddScoped<ICommitQueueService, CommitQueueService>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();

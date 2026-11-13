@@ -12,15 +12,18 @@ public class ReleasesController : ControllerBase
     private readonly IReleaseQueryService _releaseQueryService;
     private readonly IReleaseService _releaseService;
     private readonly ICommitQueueService _commitQueueService;
+    private readonly IReleaseContentService _releaseContentService;
 
     public ReleasesController(
         IReleaseQueryService releaseQueryService,
         IReleaseService releaseService,
-        ICommitQueueService commitQueueService)
+        ICommitQueueService commitQueueService,
+        IReleaseContentService releaseContentService)
     {
         _releaseQueryService = releaseQueryService;
         _releaseService = releaseService;
         _commitQueueService = commitQueueService;
+        _releaseContentService = releaseContentService;
     }
 
     [HttpGet]
@@ -101,6 +104,14 @@ public class ReleasesController : ControllerBase
         var queued = await _commitQueueService.QueueReleaseAsync(id, cancellationToken);
 
         return new QueueAnalysisResponse(queued);
+    }
+
+    [HttpPost("{id:int}/content")]
+    public async Task<IActionResult> GenerateContent(int id, CancellationToken cancellationToken)
+    {
+        await _releaseContentService.QueueGenerationAsync(id, cancellationToken);
+
+        return Accepted();
     }
 
     /// <summary>Exclui a release, aqui e no GitHub. A tag continua existindo.</summary>

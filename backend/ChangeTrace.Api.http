@@ -4,3 +4,9 @@ GET {{host}}/health
 Accept: application/json
 
 ###
+
+### Gerar o conteudo da versao (troque o id pela release)
+POST {{host}}/api/releases/1/content
+Accept: application/json
+
+###
