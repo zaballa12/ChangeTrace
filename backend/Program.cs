@@ -56,6 +56,7 @@ builder.Services.AddScoped<ICommitQueueService, CommitQueueService>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();
 builder.Services.AddHostedService<RepositoryMappingWorker>();
+builder.Services.AddHostedService<ReleaseContentWorker>();
 
 // chaves que cifram os segredos no banco: perder a pasta significa cadastrar os tokens de novo.
 // ficam fora do banco de proposito, para um dump do banco nao levar segredo e chave juntos

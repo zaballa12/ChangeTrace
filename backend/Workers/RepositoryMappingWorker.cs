@@ -14,7 +14,7 @@ public class RepositoryMappingWorker : BackgroundService
 {
     private const int MaxErrorLength = 2000;
 
-    private readonly TimeSpan _pollingInterval;
+    private readonly TimeSpan _checkInterval;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<RepositoryMappingWorker> _logger;
 
@@ -24,7 +24,7 @@ public class RepositoryMappingWorker : BackgroundService
         ILogger<RepositoryMappingWorker> logger)
     {
         _scopeFactory = scopeFactory;
-        _pollingInterval = TimeSpan.FromSeconds(configuration.GetValue("Worker:PollingSeconds", 10));
+        _checkInterval = TimeSpan.FromSeconds(configuration.GetValue("Worker:PollingSeconds", 10));
         _logger = logger;
     }
 
@@ -46,7 +46,7 @@ public class RepositoryMappingWorker : BackgroundService
                 _logger.LogError(ex, "Falha no laco do mapeador de repositorios");
             }
 
-            await Task.Delay(_pollingInterval, stoppingToken);
+            await Task.Delay(_checkInterval, stoppingToken);
         }
     }
 

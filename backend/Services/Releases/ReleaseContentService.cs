@@ -9,6 +9,8 @@ namespace ChangeTrace.Api.Services.Releases;
 public interface IReleaseContentService
 {
     Task QueueGenerationAsync(int releaseId, CancellationToken cancellationToken);
+
+    Task GenerateAsync(int releaseContentId, CancellationToken cancellationToken);
 }
 
 public sealed class ReleaseContentService : IReleaseContentService
@@ -58,7 +60,6 @@ public sealed class ReleaseContentService : IReleaseContentService
                 throw new ConflictException("A geração do conteúdo desta versão já está em andamento.");
             }
 
-            // gerar de novo substitui o conteudo anterior, inclusive o que foi editado
             await DeleteItemsAsync(content, cancellationToken);
         }
 
@@ -74,6 +75,12 @@ public sealed class ReleaseContentService : IReleaseContentService
 
         _logger.LogInformation("Conteudo da release {Tag} de {Repository} pedido ({Count} commits)",
             release.TagName, release.Repository!.FullName, commitCount);
+    }
+
+    public Task GenerateAsync(int releaseContentId, CancellationToken cancellationToken)
+    {
+        // proximo passo: juntar os commits, chamar a IA e gravar os itens
+        throw new NotImplementedException("A geração do conteúdo ainda não foi implementada.");
     }
 
     private async Task<Release> FindReleaseAsync(int releaseId, CancellationToken cancellationToken)

@@ -8,7 +8,7 @@ namespace ChangeTrace.Api.Workers;
 
 public class CommitQueueWorker : BackgroundService
 {
-    private readonly TimeSpan _pollingInterval;
+    private readonly TimeSpan _checkInterval;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<CommitQueueWorker> _logger;
 
@@ -18,7 +18,7 @@ public class CommitQueueWorker : BackgroundService
         ILogger<CommitQueueWorker> logger)
     {
         _scopeFactory = scopeFactory;
-        _pollingInterval = TimeSpan.FromSeconds(configuration.GetValue("Worker:PollingSeconds", 10));
+        _checkInterval = TimeSpan.FromSeconds(configuration.GetValue("Worker:PollingSeconds", 10));
         _logger = logger;
     }
 
@@ -40,7 +40,7 @@ public class CommitQueueWorker : BackgroundService
                 _logger.LogError(ex, "Falha no laco do processador de commits");
             }
 
-            await Task.Delay(_pollingInterval, stoppingToken);
+            await Task.Delay(_checkInterval, stoppingToken);
         }
     }
 
