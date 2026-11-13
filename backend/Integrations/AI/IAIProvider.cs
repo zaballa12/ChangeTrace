@@ -10,4 +10,6 @@ public interface IAIProvider
     Task<CommitAnalysisResult> AnalyzeCommitAsync(CommitAnalysisInput input, CancellationToken cancellationToken);
 
     Task<RepositoryMappingResult> MapRepositoryAsync(RepositoryMappingInput input, CancellationToken cancellationToken);
+
+    Task<ReleaseContentResult> GenerateReleaseContentAsync(ReleaseContentInput input, CancellationToken cancellationToken);
 }

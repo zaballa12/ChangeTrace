@@ -76,8 +76,6 @@ public class ReleaseContentWorker : BackgroundService
         {
             _logger.LogError(ex, "Erro ao gerar o conteudo da release {ReleaseId}", content.ReleaseId);
 
-            // grava direto no banco: se a falha foi no meio da gravacao dos itens,
-            // o que ficou pela metade no EF nao vai junto
             var mensagem = ex.Message;
 
             if (mensagem.Length > MaxErrorLength)
