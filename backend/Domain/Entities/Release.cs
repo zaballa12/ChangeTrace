@@ -46,5 +46,12 @@ public class Release
 
     public ICollection<Commit> Commits { get; set; } = new List<Commit>();
 
-    public ReleaseContent? Content { get; set; }
+    // conteudo da versao gerado pela IA: nulo enquanto ninguem pediu a geracao
+    public ReleaseContentStatus? ContentStatus { get; set; }
+
+    public string? ContentError { get; set; }
+
+    public DateTime? ContentGeneratedAt { get; set; }
+
+    public ICollection<ReleaseContentItem> ContentItems { get; set; } = new List<ReleaseContentItem>();
 }

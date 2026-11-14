@@ -6,8 +6,8 @@ public class ReleaseContentItem
 {
     public int Id { get; set; }
 
-    public int ReleaseContentId { get; set; }
-    public ReleaseContent? ReleaseContent { get; set; }
+    public int ReleaseId { get; set; }
+    public Release? Release { get; set; }
 
     public ReleaseContentSection Section { get; set; }
 

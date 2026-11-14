@@ -446,6 +446,19 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("author_login");
 
+                    b.Property<string>("ContentError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("content_error");
+
+                    b.Property<DateTime?>("ContentGeneratedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("content_generated_at");
+
+                    b.Property<int?>("ContentStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("content_status");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -497,6 +510,9 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_releases");
 
+                    b.HasIndex("ContentStatus")
+                        .HasDatabaseName("ix_releases_content_status");
+
                     b.HasIndex("GitHubReleaseId")
                         .IsUnique()
                         .HasDatabaseName("ix_releases_github_release_id");
@@ -506,62 +522,6 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasDatabaseName("ix_releases_repository_id_tag_name");
 
                     b.ToTable("releases", (string)null);
-                });
-
-            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContent", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CommitCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("commit_count");
-
-                    b.Property<string>("ErrorMessage")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("error_message");
-
-                    b.Property<DateTime?>("GeneratedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("generated_at");
-
-                    b.Property<string>("Model")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("model");
-
-                    b.Property<int?>("Provider")
-                        .HasColumnType("integer")
-                        .HasColumnName("provider");
-
-                    b.Property<int>("ReleaseId")
-                        .HasColumnType("integer")
-                        .HasColumnName("release_id");
-
-                    b.Property<DateTime>("RequestedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("requested_at");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id")
-                        .HasName("pk_release_contents");
-
-                    b.HasIndex("ReleaseId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_release_contents_release_id");
-
-                    b.HasIndex("Status", "RequestedAt")
-                        .HasDatabaseName("ix_release_contents_status_requested_at");
-
-                    b.ToTable("release_contents", (string)null);
                 });
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItem", b =>
@@ -595,9 +555,9 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
-                    b.Property<int>("ReleaseContentId")
+                    b.Property<int>("ReleaseId")
                         .HasColumnType("integer")
-                        .HasColumnName("release_content_id");
+                        .HasColumnName("release_id");
 
                     b.Property<int>("Section")
                         .HasColumnType("integer")
@@ -618,8 +578,8 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_release_content_items");
 
-                    b.HasIndex("ReleaseContentId")
-                        .HasDatabaseName("ix_release_content_items_release_content_id");
+                    b.HasIndex("ReleaseId")
+                        .HasDatabaseName("ix_release_content_items_release_id");
 
                     b.ToTable("release_content_items", (string)null);
                 });
@@ -955,28 +915,16 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.Navigation("Repository");
                 });
 
-            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContent", b =>
-                {
-                    b.HasOne("ChangeTrace.Api.Domain.Entities.Release", "Release")
-                        .WithOne("Content")
-                        .HasForeignKey("ChangeTrace.Api.Domain.Entities.ReleaseContent", "ReleaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_release_contents_releases_release_id");
-
-                    b.Navigation("Release");
-                });
-
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItem", b =>
                 {
-                    b.HasOne("ChangeTrace.Api.Domain.Entities.ReleaseContent", "ReleaseContent")
-                        .WithMany("Items")
-                        .HasForeignKey("ReleaseContentId")
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.Release", "Release")
+                        .WithMany("ContentItems")
+                        .HasForeignKey("ReleaseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_release_content_items_release_contents_release_content_id");
+                        .HasConstraintName("fk_release_content_items_releases_release_id");
 
-                    b.Navigation("ReleaseContent");
+                    b.Navigation("Release");
                 });
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItemCommit", b =>
@@ -1059,12 +1007,7 @@ namespace ChangeTrace.Api.Data.Migrations
                 {
                     b.Navigation("Commits");
 
-                    b.Navigation("Content");
-                });
-
-            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContent", b =>
-                {
-                    b.Navigation("Items");
+                    b.Navigation("ContentItems");
                 });
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.ReleaseContentItem", b =>

@@ -38,7 +38,7 @@ public class ReleaseContentWorker : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Falha no laço do gerador de conteudo de versao");
+                _logger.LogError(ex, "Falha no laÃ§o do gerador de conteudo de versao");
             }
 
             await Task.Delay(_checkInterval, stoppingToken);
@@ -51,30 +51,30 @@ public class ReleaseContentWorker : BackgroundService
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var releaseContentService = scope.ServiceProvider.GetRequiredService<IReleaseContentService>();
 
-        var content = await db.ReleaseContents
-            .Where(x => x.Status == ReleaseContentStatus.Pending)
-            .OrderBy(x => x.RequestedAt)
+        var release = await db.Releases
+            .Where(x => x.ContentStatus == ReleaseContentStatus.Pending)
+            .OrderBy(x => x.Id)
             .FirstOrDefaultAsync(stoppingToken);
 
-        if (content == null)
+        if (release == null)
         {
             return false;
         }
 
-        content.Status = ReleaseContentStatus.Processing;
+        release.ContentStatus = ReleaseContentStatus.Processing;
         await db.SaveChangesAsync(stoppingToken);
 
         try
         {
-            await releaseContentService.GenerateAsync(content.Id, stoppingToken);
+            await releaseContentService.GenerateAsync(release.Id, stoppingToken);
 
-            content.Status = ReleaseContentStatus.Done;
-            content.GeneratedAt = DateTime.UtcNow;
+            release.ContentStatus = ReleaseContentStatus.Done;
+            release.ContentGeneratedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(stoppingToken);
         }
         catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
         {
-            _logger.LogError(ex, "Erro ao gerar o conteudo da release {ReleaseId}", content.ReleaseId);
+            _logger.LogError(ex, "Erro ao gerar o conteudo da release {ReleaseId}", release.Id);
 
             var mensagem = ex.Message;
 
@@ -83,11 +83,11 @@ public class ReleaseContentWorker : BackgroundService
                 mensagem = mensagem.Substring(0, MaxErrorLength);
             }
 
-            await db.ReleaseContents
-                .Where(x => x.Id == content.Id)
+            await db.Releases
+                .Where(x => x.Id == release.Id)
                 .ExecuteUpdateAsync(x => x
-                    .SetProperty(c => c.Status, ReleaseContentStatus.Failed)
-                    .SetProperty(c => c.ErrorMessage, mensagem), stoppingToken);
+                    .SetProperty(r => r.ContentStatus, ReleaseContentStatus.Failed)
+                    .SetProperty(r => r.ContentError, mensagem), stoppingToken);
         }
 
         return true;

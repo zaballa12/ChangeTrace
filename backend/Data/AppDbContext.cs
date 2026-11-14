@@ -31,7 +31,6 @@ public class AppDbContext : DbContext
     public DbSet<CommitAnalysis> CommitAnalyses => Set<CommitAnalysis>();
     public DbSet<CommitModule> CommitModules => Set<CommitModule>();
     public DbSet<CommitAnnotation> CommitAnnotations => Set<CommitAnnotation>();
-    public DbSet<ReleaseContent> ReleaseContents => Set<ReleaseContent>();
     public DbSet<ReleaseContentItem> ReleaseContentItems => Set<ReleaseContentItem>();
     public DbSet<ReleaseContentItemCommit> ReleaseContentItemCommits => Set<ReleaseContentItemCommit>();
 
@@ -136,6 +135,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.Target).HasMaxLength(400);
             e.Property(x => x.Title).HasMaxLength(500);
             e.Property(x => x.AuthorLogin).HasMaxLength(200);
+            e.Property(x => x.ContentError).HasMaxLength(2000);
 
             // a convencao quebraria "GitHub" em git_hub
             e.Property(x => x.GitHubReleaseId).HasColumnName("github_release_id");
@@ -150,6 +150,9 @@ public class AppDbContext : DbContext
 
             // o webhook acha a release pelo id do GitHub; rascunhos (sem id) nao conflitam
             e.HasIndex(x => x.GitHubReleaseId).IsUnique();
+
+            // usado pelo ReleaseContentWorker pra pegar o proximo da fila
+            e.HasIndex(x => x.ContentStatus);
         });
 
         modelBuilder.Entity<Commit>(e =>
@@ -250,24 +253,6 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<ReleaseContent>(e =>
-        {
-            e.HasKey(x => x.Id);
-            e.Property(x => x.ErrorMessage).HasMaxLength(2000);
-            e.Property(x => x.Model).HasMaxLength(100);
-
-            // um conteudo por release: gerar de novo substitui
-            e.HasOne(x => x.Release)
-                .WithOne(r => r.Content)
-                .HasForeignKey<ReleaseContent>(x => x.ReleaseId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            e.HasIndex(x => x.ReleaseId).IsUnique();
-
-            // usado pelo worker pra pegar o proximo da fila
-            e.HasIndex(x => new { x.Status, x.RequestedAt });
-        });
-
         modelBuilder.Entity<ReleaseContentItem>(e =>
         {
             e.HasKey(x => x.Id);
@@ -276,9 +261,9 @@ public class AppDbContext : DbContext
             e.Property(x => x.CustomerText).HasMaxLength(4000);
             e.Property(x => x.TechnicalText).HasMaxLength(4000).IsRequired();
 
-            e.HasOne(x => x.ReleaseContent)
-                .WithMany(c => c.Items)
-                .HasForeignKey(x => x.ReleaseContentId)
+            e.HasOne(x => x.Release)
+                .WithMany(r => r.ContentItems)
+                .HasForeignKey(x => x.ReleaseId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
