@@ -1,3 +1,4 @@
+using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
@@ -10,6 +11,8 @@ namespace ChangeTrace.Api.Services.Releases;
 
 public interface IReleaseContentService
 {
+    Task<ReleaseContentResponse> GetAsync(int releaseId, CancellationToken cancellationToken);
+
     Task QueueGenerationAsync(int releaseId, CancellationToken cancellationToken);
 
     Task GenerateAsync(int releaseId, CancellationToken cancellationToken);
@@ -31,6 +34,21 @@ public sealed class ReleaseContentService : IReleaseContentService
         _db = db;
         _aiProviderFactory = aiProviderFactory;
         _logger = logger;
+    }
+
+    public async Task<ReleaseContentResponse> GetAsync(int releaseId, CancellationToken cancellationToken)
+    {
+        var release = await FindReleaseAsync(releaseId, cancellationToken);
+        var items = await ListItemsAsync(release.Id, cancellationToken);
+        var attentionCommits = await ListAttentionCommitsAsync(release.Id, cancellationToken);
+
+        return new ReleaseContentResponse(
+            release.TagName,
+            release.ContentStatus,
+            release.ContentError,
+            release.ContentGeneratedAt,
+            items,
+            attentionCommits);
     }
 
     // Just queue the generation of release content, it does not generate it yet. The worker will pick it up later.
@@ -280,6 +298,54 @@ public sealed class ReleaseContentService : IReleaseContentService
                  && x.Status != CommitStatus.Analyzed
                  && x.Status != CommitStatus.Skipped,
             cancellationToken);
+    }
+
+    private async Task<List<ReleaseContentItemResponse>> ListItemsAsync(int releaseId, CancellationToken cancellationToken)
+    {
+        return await _db.ReleaseContentItems
+            .AsNoTracking()
+            .Where(x => x.ReleaseId == releaseId)
+            .OrderBy(x => x.Position)
+            .Select(x => new ReleaseContentItemResponse(
+                x.Id,
+                x.Section,
+                x.Audience,
+                x.Module,
+                x.Title,
+                x.CustomerText,
+                x.TechnicalText,
+                x.IsHighlight,
+                x.Commits
+                    .OrderBy(c => c.Commit!.CommitTimestamp)
+                    .Select(c => new ReleaseContentItemCommitResponse(
+                        c.CommitId,
+                        c.Commit!.CommitSha,
+                        c.Commit.Message))
+                    .ToList()))
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task<List<ReleaseContentAttentionCommitResponse>> ListAttentionCommitsAsync(
+        int releaseId, CancellationToken cancellationToken)
+    {
+        return await _db.Commits
+            .AsNoTracking()
+            .Where(x => x.ReleaseId == releaseId
+                        && x.Analysis != null
+                        && (x.Analysis.ChangesDatabase == true
+                            || x.Analysis.ChangesApi == true
+                            || x.Analysis.ChangesConfig == true
+                            || x.Analysis.AddsDependency == true))
+            .OrderBy(x => x.CommitTimestamp)
+            .Select(x => new ReleaseContentAttentionCommitResponse(
+                x.Id,
+                x.CommitSha,
+                x.Message,
+                x.Analysis!.ChangesDatabase == true,
+                x.Analysis.ChangesApi == true,
+                x.Analysis.ChangesConfig == true,
+                x.Analysis.AddsDependency == true))
+            .ToListAsync(cancellationToken);
     }
 
     private async Task DeleteItemsAsync(Release release, CancellationToken cancellationToken)

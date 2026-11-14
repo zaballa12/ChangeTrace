@@ -106,12 +106,18 @@ public class ReleasesController : ControllerBase
         return new QueueAnalysisResponse(queued);
     }
 
+    [HttpGet("{id:int}/content")]
+    public async Task<ActionResult<ReleaseContentResponse>> GetContent(int id, CancellationToken cancellationToken)
+    {
+        return await _releaseContentService.GetAsync(id, cancellationToken);
+    }
+
     [HttpPost("{id:int}/content")]
     public async Task<IActionResult> GenerateContent(int id, CancellationToken cancellationToken)
     {
         await _releaseContentService.QueueGenerationAsync(id, cancellationToken);
 
-        return Accepted();
+        return NoContent();
     }
 
     /// <summary>Exclui a release, aqui e no GitHub. A tag continua existindo.</summary>

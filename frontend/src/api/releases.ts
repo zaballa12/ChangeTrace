@@ -10,6 +10,8 @@ import type {
 
 export type ReleaseStatus = 'Draft' | 'Published'
 
+export type ReleaseContentStatus = 'Pending' | 'Processing' | 'Done' | 'Failed'
+
 export type ReleaseListItem = {
   id: number
   tagName: string
@@ -23,6 +25,8 @@ export type ReleaseListItem = {
   improvements: number
   fixes: number
   pendingCommits: number
+  unanalyzedCommits: number
+  contentStatus: ReleaseContentStatus | null
 }
 
 export type ReleaseSummary = {
@@ -160,4 +164,53 @@ export function analyzeUnreleased(repositoryId: number) {
     'POST',
     `/api/releases/unreleased/analyze?repositoryId=${repositoryId}`,
   )
+}
+
+export type ReleaseContentSection = 'Feature' | 'Improvement' | 'Fix' | 'Internal'
+
+export type ReleaseContentAudience = 'Customer' | 'Internal'
+
+export type ReleaseContentItemCommit = {
+  id: number
+  commitSha: string
+  message: string
+}
+
+export type ReleaseContentItem = {
+  id: number
+  section: ReleaseContentSection
+  audience: ReleaseContentAudience
+  module: string | null
+  title: string
+  customerText: string | null
+  technicalText: string
+  isHighlight: boolean
+  commits: ReleaseContentItemCommit[]
+}
+
+export type ReleaseContentAttentionCommit = {
+  id: number
+  commitSha: string
+  message: string
+  changesDatabase: boolean
+  changesApi: boolean
+  changesConfig: boolean
+  addsDependency: boolean
+}
+
+export type ReleaseContent = {
+  tagName: string
+  status: ReleaseContentStatus | null
+  error: string | null
+  generatedAt: string | null
+  items: ReleaseContentItem[]
+  attentionCommits: ReleaseContentAttentionCommit[]
+}
+
+export function getReleaseContent(id: number) {
+  return apiGet<ReleaseContent>(`/api/releases/${id}/content`)
+}
+
+export function generateReleaseContent(id: number) {
+  return apiSend<void>('POST', `/api/releases/${id}/content`)
 }

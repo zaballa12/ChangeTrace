@@ -32,7 +32,9 @@ public sealed record ReleaseListItemResponse(
     int Features,
     int Improvements,
     int Fixes,
-    int PendingCommits);
+    int PendingCommits,
+    int UnanalyzedCommits,
+    ReleaseContentStatus? ContentStatus);
 
 public sealed record ReleaseDetailResponse(
     int Id,

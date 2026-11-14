@@ -3,6 +3,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { CommitDetailPage } from './pages/CommitDetailPage'
 import { CommitsPage } from './pages/CommitsPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { ReleaseContentPage } from './pages/ReleaseContentPage'
 import { ReleaseDetailPage } from './pages/ReleaseDetailPage'
 import { EditReleasePage, NewReleasePage } from './pages/ReleaseFormPage'
 import { ReleasesPage } from './pages/ReleasesPage'
@@ -24,6 +25,7 @@ function App() {
         <Route path="/releases/nova" element={<NewReleasePage />} />
         <Route path="/releases/:id" element={<ReleaseDetailPage />} />
         <Route path="/releases/:id/editar" element={<EditReleasePage />} />
+        <Route path="/releases/:id/conteudo" element={<ReleaseContentPage />} />
         <Route path="/configuracoes/repositorios" element={<RepositoriesPage />} />
         <Route path="/configuracoes/repositorios/novo" element={<NewRepositoryPage />} />
         <Route path="/configuracoes/repositorios/:id" element={<EditRepositoryPage />} />

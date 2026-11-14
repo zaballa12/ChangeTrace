@@ -10,3 +10,9 @@ POST {{host}}/api/releases/1/content
 Accept: application/json
 
 ###
+
+### Ver o conteudo da versao (troque o id pela release)
+GET {{host}}/api/releases/1/content
+Accept: application/json
+
+###

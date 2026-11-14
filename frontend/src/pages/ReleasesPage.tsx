@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Filter, GitBranch, Plus, RefreshCw, X } from 'lucide-react'
+import { FileText, Filter, GitBranch, Loader2, Plus, RefreshCw, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   analyzeUnreleased,
+  generateReleaseContent,
   getUnreleased,
   listReleases,
+  type ListReleasesParams,
   type ReleaseListItem,
   type ReleaseStatus,
   type UnreleasedSummary,
@@ -47,6 +49,29 @@ type ReleaseFilterValues = {
 
 const emptyFilters: ReleaseFilterValues = { from: '', to: '', status: '', search: '' }
 
+const INTERVALO_ATUALIZACAO_MS = 5000
+
+function montarParametros(
+  repositoryId: number,
+  pagina: number,
+  filtros: ReleaseFilterValues,
+): ListReleasesParams {
+  return {
+    repositoryId,
+    page: pagina,
+    pageSize: 20,
+    // "De" comeca a meia-noite e "Ate" termina no fim do dia, no fuso do navegador
+    from: filtros.from ? new Date(`${filtros.from}T00:00:00`).toISOString() : undefined,
+    to: filtros.to ? new Date(`${filtros.to}T23:59:59.999`).toISOString() : undefined,
+    status: filtros.status || undefined,
+    search: filtros.search.trim() || undefined,
+  }
+}
+
+function gerandoConteudo(release: ReleaseListItem) {
+  return release.contentStatus === 'Pending' || release.contentStatus === 'Processing'
+}
+
 export function ReleasesPage() {
   const { current } = useCurrentRepository()
 
@@ -66,21 +91,13 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
   const [erro, setErro] = useState<string | null>(null)
   const [pagina, setPagina] = useState(1)
   const [filtros, setFiltros] = useState<ReleaseFilterValues>(emptyFilters)
+  const [enviandoId, setEnviandoId] = useState<number | null>(null)
 
   useEffect(() => {
     // so ignora a resposta se a tela ja mudou; cancelar gerava excecao no backend
     let ignorar = false
 
-    listReleases({
-      repositoryId,
-      page: pagina,
-      pageSize: 20,
-      // "De" comeca a meia-noite e "Ate" termina no fim do dia, no fuso do navegador
-      from: filtros.from ? new Date(`${filtros.from}T00:00:00`).toISOString() : undefined,
-      to: filtros.to ? new Date(`${filtros.to}T23:59:59.999`).toISOString() : undefined,
-      status: filtros.status || undefined,
-      search: filtros.search.trim() || undefined,
-    })
+    listReleases(montarParametros(repositoryId, pagina, filtros))
       .then((resposta) => {
         if (!ignorar) setResultado(resposta)
       })
@@ -95,6 +112,41 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
       ignorar = true
     }
   }, [repositoryId, pagina, filtros])
+
+  const algumaGerando = resultado !== null && resultado.items.some(gerandoConteudo)
+
+  // enquanto alguma release esta gerando conteudo, a lista se atualiza sozinha
+  useEffect(() => {
+    if (!algumaGerando) {
+      return
+    }
+
+    const timer = setInterval(() => {
+      listReleases(montarParametros(repositoryId, pagina, filtros))
+        .then(setResultado)
+        .catch(() => {
+          // falha passageira: tenta de novo no proximo intervalo
+        })
+    }, INTERVALO_ATUALIZACAO_MS)
+
+    return () => {
+      clearInterval(timer)
+    }
+  }, [algumaGerando, repositoryId, pagina, filtros])
+
+  async function gerarConteudo(release: ReleaseListItem) {
+    setEnviandoId(release.id)
+
+    try {
+      await generateReleaseContent(release.id)
+      setResultado(await listReleases(montarParametros(repositoryId, pagina, filtros)))
+      toast.success(`Gerando o conteúdo da versão ${release.tagName}.`)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setEnviandoId(null)
+    }
+  }
 
   // o carregamento recomeca aqui, no clique, e nao dentro do efeito
   function mudarPagina(novaPagina: number) {
@@ -160,13 +212,14 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                   <TableHead className="text-right">Funcionalidades</TableHead>
                   <TableHead className="text-right">Melhorias</TableHead>
                   <TableHead className="text-right">Correções</TableHead>
+                  <TableHead>Conteúdo</TableHead>
                 </TableRow>
               </TableHeader>
 
               <TableBody>
                 {resultado.items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
                       Nenhuma release encontrada.
                     </TableCell>
                   </TableRow>
@@ -214,6 +267,16 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                     <TableCell className="text-right tabular-nums">{release.features}</TableCell>
                     <TableCell className="text-right tabular-nums">{release.improvements}</TableCell>
                     <TableCell className="text-right tabular-nums">{release.fixes}</TableCell>
+
+                    {/* stopPropagation: o clique no botao nao abre o detalhe da release */}
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <BotaoConteudo
+                        release={release}
+                        enviando={enviandoId === release.id}
+                        onGerar={() => void gerarConteudo(release)}
+                        onAbrir={() => navigate(`/releases/${release.id}/conteudo`)}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -247,6 +310,67 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
         </>
       )}
     </div>
+  )
+}
+
+type BotaoConteudoProps = {
+  release: ReleaseListItem
+  enviando: boolean
+  onGerar: () => void
+  onAbrir: () => void
+}
+
+function BotaoConteudo({ release, enviando, onGerar, onAbrir }: BotaoConteudoProps) {
+  // rascunho ainda nao tem commits vinculados
+  if (release.status === 'Draft' || release.commits === 0) {
+    return <span className="text-muted-foreground">-</span>
+  }
+
+  if (gerandoConteudo(release)) {
+    return (
+      <Button variant="outline" size="sm" disabled>
+        <Loader2 className="animate-spin" />
+        Gerando...
+      </Button>
+    )
+  }
+
+  if (release.contentStatus === 'Done') {
+    return (
+      <Button variant="outline" size="sm" onClick={onAbrir}>
+        <FileText />
+        Ver conteúdo
+      </Button>
+    )
+  }
+
+  // a tela de conteudo mostra o erro e deixa tentar de novo
+  if (release.contentStatus === 'Failed') {
+    return (
+      <Button variant="outline" size="sm" className="text-destructive" onClick={onAbrir}>
+        <TriangleAlert />
+        Ver erro
+      </Button>
+    )
+  }
+
+  if (release.unanalyzedCommits > 0) {
+    return (
+      // o title fica no span: botao desabilitado nao mostra dica em todo navegador
+      <span title={`${release.unanalyzedCommits} commit(s) sem análise. Analise todos para gerar o conteúdo.`}>
+        <Button variant="outline" size="sm" disabled>
+          <Sparkles />
+          Gerar conteúdo
+        </Button>
+      </span>
+    )
+  }
+
+  return (
+    <Button variant="outline" size="sm" disabled={enviando} onClick={onGerar}>
+      <Sparkles />
+      Gerar conteúdo
+    </Button>
   )
 }
 

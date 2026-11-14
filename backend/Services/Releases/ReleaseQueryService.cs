@@ -88,7 +88,9 @@ public sealed class ReleaseQueryService : IReleaseQueryService
                 x.Commits.Count(c => c.Analysis != null && c.Analysis.ChangeType == ChangeType.Feature),
                 x.Commits.Count(c => c.Analysis != null && c.Analysis.ChangeType == ChangeType.Improvement),
                 x.Commits.Count(c => c.Analysis != null && c.Analysis.ChangeType == ChangeType.Fix),
-                x.Commits.Count(c => c.Status == CommitStatus.Pending || c.Status == CommitStatus.Processing)))
+                x.Commits.Count(c => c.Status == CommitStatus.Pending || c.Status == CommitStatus.Processing),
+                x.Commits.Count(c => c.Status != CommitStatus.Analyzed && c.Status != CommitStatus.Skipped),
+                x.ContentStatus))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ReleaseListItemResponse>(items, page, pageSize, totalItems);
