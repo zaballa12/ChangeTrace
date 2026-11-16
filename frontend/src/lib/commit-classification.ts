@@ -1,6 +1,15 @@
-import type { ChangeType, Criticality } from '@/api/types'
+import type { ChangeType, CommitStatus, Criticality } from '@/api/types'
 
 // textos da classificacao: usados pelos badges, pela legenda e pelos filtros
+
+export const commitStatusLabels: Record<CommitStatus, string> = {
+  Pending: 'Na fila',
+  Processing: 'Analisando',
+  Analyzed: 'Analisado',
+  Skipped: 'Ignorado',
+  Failed: 'Falhou',
+  NotAnalyzed: 'Não analisado',
+}
 
 export const criticalityLabels: Record<Criticality, string> = {
   Low: 'Baixa',

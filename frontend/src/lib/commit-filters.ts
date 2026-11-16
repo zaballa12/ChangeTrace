@@ -1,4 +1,4 @@
-import type { ChangeType, Criticality } from '@/api/types'
+import type { ChangeType, CommitStatus, Criticality } from '@/api/types'
 
 export type CommitFilterValues = {
   from: string
@@ -7,6 +7,7 @@ export type CommitFilterValues = {
   changeType: ChangeType | ''
   criticality: Criticality | ''
   module: string
+  status: CommitStatus | ''
 }
 
 export const emptyCommitFilters: CommitFilterValues = {
@@ -16,6 +17,7 @@ export const emptyCommitFilters: CommitFilterValues = {
   changeType: '',
   criticality: '',
   module: '',
+  status: '',
 }
 
 export function toCommitQuery(filters: CommitFilterValues) {
@@ -27,5 +29,6 @@ export function toCommitQuery(filters: CommitFilterValues) {
     changeType: filters.changeType || undefined,
     criticality: filters.criticality || undefined,
     module: filters.module.trim() || undefined,
+    status: filters.status || undefined,
   }
 }

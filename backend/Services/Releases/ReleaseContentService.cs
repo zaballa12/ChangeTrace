@@ -24,15 +24,18 @@ public sealed class ReleaseContentService : IReleaseContentService
 
     private readonly AppDbContext _db;
     private readonly IAIProviderFactory _aiProviderFactory;
+    private readonly IReleaseCommitService _releaseCommitService;
     private readonly ILogger<ReleaseContentService> _logger;
 
     public ReleaseContentService(
         AppDbContext db,
         IAIProviderFactory aiProviderFactory,
+        IReleaseCommitService releaseCommitService,
         ILogger<ReleaseContentService> logger)
     {
         _db = db;
         _aiProviderFactory = aiProviderFactory;
+        _releaseCommitService = releaseCommitService;
         _logger = logger;
     }
 
@@ -55,14 +58,15 @@ public sealed class ReleaseContentService : IReleaseContentService
     public async Task QueueGenerationAsync(int releaseId, CancellationToken cancellationToken)
     {
         var release = await FindReleaseAsync(releaseId, cancellationToken);
-        var commitCount = await CountCommitsAsync(release.Id, cancellationToken);
+        var releaseCommits = await QueryCommitsAsync(release, cancellationToken);
+        var commitCount = await releaseCommits.CountAsync(cancellationToken);
 
         if (commitCount == 0)
         {
             throw new BusinessException("Esta release não tem commits para gerar o conteúdo.");
         }
 
-        var hasUnanalyzedCommits = await HasUnanalyzedCommitsAsync(release.Id, cancellationToken);
+        var hasUnanalyzedCommits = await HasUnanalyzedCommitsAsync(releaseCommits, cancellationToken);
 
         if (hasUnanalyzedCommits)
         {
@@ -95,7 +99,8 @@ public sealed class ReleaseContentService : IReleaseContentService
         var repository = release.Repository!;
         var settings = repository.Settings!;
 
-        var commits = await ListAnalyzedCommitsAsync(release.Id, cancellationToken);
+        var releaseCommits = await QueryCommitsAsync(release, cancellationToken);
+        var commits = await ListAnalyzedCommitsAsync(releaseCommits, cancellationToken);
 
         if (commits.Count == 0)
         {
@@ -262,11 +267,32 @@ public sealed class ReleaseContentService : IReleaseContentService
         return items;
     }
 
-    private async Task<List<Commit>> ListAnalyzedCommitsAsync(int releaseId, CancellationToken cancellationToken)
+    private async Task<IQueryable<Commit>> QueryCommitsAsync(Release release, CancellationToken cancellationToken)
     {
-        return await _db.Commits
+        if (release.Status == ReleaseStatus.Published)
+        {
+            return _db.Commits.Where(x => x.ReleaseId == release.Id);
+        }
+
+        // rascunho nao tem commits vinculados: usa o intervalo que ele teria se fosse publicado agora,
+        // sem os que ja sairam em outra versao (na publicacao eles tambem ficam de fora)
+        var repository = release.Repository!;
+        var headRef = release.Target ?? repository.Settings!.Branch;
+        var candidates = await _releaseCommitService.FindCommitsAsync(
+            repository, release.TagName, headRef, cancellationToken);
+
+        var shas = candidates.Where(x => !x.IsMerge()).Select(x => x.Sha).ToList();
+
+        return _db.Commits.Where(
+            x => x.RepositoryId == repository.Id && x.ReleaseId == null && shas.Contains(x.CommitSha));
+    }
+
+    private static async Task<List<Commit>> ListAnalyzedCommitsAsync(
+        IQueryable<Commit> releaseCommits, CancellationToken cancellationToken)
+    {
+        return await releaseCommits
             .Include(x => x.Analysis!).ThenInclude(x => x.Modules)
-            .Where(x => x.ReleaseId == releaseId && x.Analysis != null)
+            .Where(x => x.Analysis != null)
             .OrderBy(x => x.CommitTimestamp)
             .ToListAsync(cancellationToken);
     }
@@ -286,17 +312,11 @@ public sealed class ReleaseContentService : IReleaseContentService
         return release;
     }
 
-    private async Task<int> CountCommitsAsync(int releaseId, CancellationToken cancellationToken)
+    private static async Task<bool> HasUnanalyzedCommitsAsync(
+        IQueryable<Commit> releaseCommits, CancellationToken cancellationToken)
     {
-        return await _db.Commits.CountAsync(x => x.ReleaseId == releaseId, cancellationToken);
-    }
-
-    private async Task<bool> HasUnanalyzedCommitsAsync(int releaseId, CancellationToken cancellationToken)
-    {
-        return await _db.Commits.AnyAsync(
-            x => x.ReleaseId == releaseId
-                 && x.Status != CommitStatus.Analyzed
-                 && x.Status != CommitStatus.Skipped,
+        return await releaseCommits.AnyAsync(
+            x => x.Status != CommitStatus.Analyzed && x.Status != CommitStatus.Skipped,
             cancellationToken);
     }
 
@@ -328,9 +348,11 @@ public sealed class ReleaseContentService : IReleaseContentService
     private async Task<List<ReleaseContentAttentionCommitResponse>> ListAttentionCommitsAsync(
         int releaseId, CancellationToken cancellationToken)
     {
+        // pelos commits do conteudo, e nao pelo ReleaseId: o rascunho nao tem commits vinculados
         return await _db.Commits
             .AsNoTracking()
-            .Where(x => x.ReleaseId == releaseId
+            .Where(x => _db.ReleaseContentItemCommits.Any(
+                            i => i.CommitId == x.Id && i.ReleaseContentItem!.ReleaseId == releaseId)
                         && x.Analysis != null
                         && (x.Analysis.ChangesDatabase == true
                             || x.Analysis.ChangesApi == true

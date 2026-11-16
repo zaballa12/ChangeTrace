@@ -82,6 +82,11 @@ public sealed class CommitService : ICommitService
             query = query.Where(x => x.ReleaseId == null);
         }
 
+        if (request.Status != null)
+        {
+            query = query.Where(x => x.Status == request.Status);
+        }
+
         var totalItems = await query.CountAsync(cancellationToken);
 
         var items = await query

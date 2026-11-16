@@ -7,8 +7,8 @@ namespace ChangeTrace.Api.Integrations.AI.Cli;
 
 public sealed class ClaudeCliRunner
 {
-    // Task permite delegar ao subagent; sem Edit/Write o CLI nao altera arquivo nenhum
-    private const string AllowedTools = "Task,Read,Grep,Glob";
+    // sem Edit/Write o CLI nao altera arquivo nenhum
+    private const string AllowedTools = "Read,Grep,Glob";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -24,8 +24,12 @@ public sealed class ClaudeCliRunner
 
     private readonly ILogger<ClaudeCliRunner> _logger;
 
-    public ClaudeCliRunner(ILogger<ClaudeCliRunner> logger)
+    // sem modelo configurado, a CLI usa o padrao da conta, que costuma ser o mais caro
+    private readonly string? _model;
+
+    public ClaudeCliRunner(IConfiguration configuration, ILogger<ClaudeCliRunner> logger)
     {
+        _model = configuration["ClaudeCli:Model"];
         _logger = logger;
     }
 
@@ -66,6 +70,12 @@ public sealed class ClaudeCliRunner
         startInfo.ArgumentList.Add("json");
         startInfo.ArgumentList.Add("--allowedTools");
         startInfo.ArgumentList.Add(AllowedTools);
+
+        if (!string.IsNullOrWhiteSpace(_model))
+        {
+            startInfo.ArgumentList.Add("--model");
+            startInfo.ArgumentList.Add(_model);
+        }
 
         using var process = new Process { StartInfo = startInfo };
 
@@ -129,7 +139,7 @@ public sealed class ClaudeCliRunner
     }
 
     /// <summary>
-    /// O --output-format json devolve um envelope; a resposta do subagent vem no campo "result".
+    /// O --output-format json devolve um envelope; a resposta vem no campo "result".
     /// </summary>
     private static T Parse<T>(string stdout)
     {

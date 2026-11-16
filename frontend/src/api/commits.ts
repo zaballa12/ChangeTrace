@@ -11,6 +11,7 @@ export type ListCommitsParams = {
   changeType?: string
   criticality?: string
   module?: string
+  status?: string
   releaseId?: number
   unreleased?: 'true'
 }

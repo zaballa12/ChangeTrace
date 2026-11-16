@@ -25,13 +25,11 @@ public sealed class ClaudeCliProvider : IAIProvider
     public async Task<CommitAnalysisResult> AnalyzeCommitAsync(
         CommitAnalysisInput input, CancellationToken cancellationToken)
     {
-        return await RunAgentAsync<CommitAnalysisResult>(
-            CommitAnalyzerAgent.Name(input),
-            CommitAnalyzerAgent.Build(input),
-            CommitAnalyzerPrompt.Build(input),
-            input.CodePath,
-            CommitAnalysisTimeout,
-            cancellationToken);
+        var codePath = RequireCodePath(input.CodePath);
+        var prompt = CommitAnalyzerPrompt.Build(input);
+
+        return await _runner.RunAsync<CommitAnalysisResult>(
+            prompt, codePath, CommitAnalysisTimeout, cancellationToken);
     }
 
     public async Task<RepositoryMappingResult> MapRepositoryAsync(
@@ -55,22 +53,6 @@ public sealed class ClaudeCliProvider : IAIProvider
 
         return await _runner.RunAsync<ReleaseContentResult>(
             prompt, emptyDirectory, ReleaseContentTimeout, cancellationToken);
-    }
-
-    private async Task<TResult> RunAgentAsync<TResult>(
-        string agentName,
-        string agentDefinition,
-        string prompt,
-        string? codePath,
-        TimeSpan timeout,
-        CancellationToken cancellationToken)
-    {
-        var requiredCodePath = RequireCodePath(codePath);
-
-        // grava so se mudou: o subagent de commit muda quando o contexto do repositorio e editado
-        await ClaudeAgentInstaller.InstallAsync(agentName, agentDefinition, cancellationToken);
-
-        return await _runner.RunAsync<TResult>(prompt, requiredCodePath, timeout, cancellationToken);
     }
 
     private static string RequireCodePath(string? codePath)

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import type { ChangeType, CommitStatus, Criticality } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
-import { criticalityLabels } from '@/lib/commit-classification'
+import { commitStatusLabels, criticalityLabels } from '@/lib/commit-classification'
 import { cn } from '@/lib/utils'
 
 // cor solida: o badge precisa saltar aos olhos na listagem.
@@ -85,33 +85,33 @@ type StatusStyle = {
 // cor solida como tipo e criticidade: o status precisa ser visto de longe
 const statusStyles: Record<CommitStatus, StatusStyle> = {
   Pending: {
-    label: 'Na fila',
+    label: commitStatusLabels.Pending,
     icon: Clock,
     className: 'bg-slate-500 text-white',
   },
   Processing: {
-    label: 'Analisando',
+    label: commitStatusLabels.Processing,
     icon: Loader2,
     className: 'bg-violet-600 text-white',
     spin: true,
   },
   Analyzed: {
-    label: 'Analisado',
+    label: commitStatusLabels.Analyzed,
     icon: CircleCheck,
     className: 'bg-emerald-600 text-white',
   },
   Skipped: {
-    label: 'Ignorado',
+    label: commitStatusLabels.Skipped,
     icon: CircleSlash,
     className: 'bg-zinc-700 text-zinc-200',
   },
   Failed: {
-    label: 'Falhou',
+    label: commitStatusLabels.Failed,
     icon: CircleX,
     className: 'bg-red-600 text-white',
   },
   NotAnalyzed: {
-    label: 'Não analisado',
+    label: commitStatusLabels.NotAnalyzed,
     icon: CircleDashed,
     className: 'bg-zinc-700 text-zinc-200',
   },

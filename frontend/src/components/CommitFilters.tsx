@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ChevronRight, Filter, X } from 'lucide-react'
-import type { ChangeType, Criticality } from '@/api/types'
+import type { ChangeType, CommitStatus, Criticality } from '@/api/types'
 import {
   changeTypeDescriptions,
+  commitStatusLabels,
   criticalityDescriptions,
   criticalityLabels,
 } from '@/lib/commit-classification'
@@ -24,6 +25,7 @@ import { cn } from '@/lib/utils'
 const ALL = 'all'
 const changeTypes = Object.keys(changeTypeDescriptions) as ChangeType[]
 const criticalities = Object.keys(criticalityDescriptions) as Criticality[]
+const statuses = Object.keys(commitStatusLabels) as CommitStatus[]
 
 type CommitFiltersProps = {
   applied: CommitFilterValues
@@ -169,6 +171,28 @@ export function CommitFilters({ applied, onApply }: CommitFiltersProps) {
                   onChange={(e) => change('module', e.target.value)}
                 />
               </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="filterStatus">Status da análise</Label>
+                <Select
+                  value={draft.status || ALL}
+                  onValueChange={(v) => change('status', v === ALL ? '' : (v as CommitStatus))}
+                >
+                  <SelectTrigger id="filterStatus" className="w-full">
+                    <SelectValue>
+                      {(v: string) => (v === ALL ? 'Todos' : commitStatusLabels[v as CommitStatus])}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>Todos</SelectItem>
+                    {statuses.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {commitStatusLabels[status]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="flex gap-2">
@@ -202,6 +226,7 @@ function describeActive(filters: CommitFilterValues) {
     chips.push(`criticidade ${criticalityLabels[filters.criticality].toLowerCase()}`)
   }
   if (filters.module) chips.push(`módulo: ${filters.module}`)
+  if (filters.status) chips.push(commitStatusLabels[filters.status])
 
   return chips
 }

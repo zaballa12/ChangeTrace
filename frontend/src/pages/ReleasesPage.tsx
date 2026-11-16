@@ -321,8 +321,10 @@ type BotaoConteudoProps = {
 }
 
 function BotaoConteudo({ release, enviando, onGerar, onAbrir }: BotaoConteudoProps) {
-  // rascunho ainda nao tem commits vinculados
-  if (release.status === 'Draft' || release.commits === 0) {
+  // rascunho nao tem commits vinculados: o backend calcula o intervalo e valida ao gerar
+  const rascunho = release.status === 'Draft'
+
+  if (!rascunho && release.commits === 0) {
     return <span className="text-muted-foreground">-</span>
   }
 
@@ -354,7 +356,7 @@ function BotaoConteudo({ release, enviando, onGerar, onAbrir }: BotaoConteudoPro
     )
   }
 
-  if (release.unanalyzedCommits > 0) {
+  if (!rascunho && release.unanalyzedCommits > 0) {
     return (
       // o title fica no span: botao desabilitado nao mostra dica em todo navegador
       <span title={`${release.unanalyzedCommits} commit(s) sem análise. Analise todos para gerar o conteúdo.`}>
