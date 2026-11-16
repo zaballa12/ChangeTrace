@@ -29,6 +29,11 @@ public static class ReleaseContentPrompt
           três frases. Use null quando audience for Internal.
         - technicalText: o que foi feito, escrito para o time, de uma a três frases. Cite os
           pontos de atenção quando houver.
+        - Caminho no sistema: alguns commits trazem "Onde fica", o caminho no menu até a
+          mudança. Cite esse caminho no customerText e no technicalText quando ele ajuda a
+          achar a mudança (uma configuração, uma tela nova, uma listagem que mudou), por
+          exemplo "Em Configurações > Filial > aba Estoque, ...". Não cite quando não ajuda, e
+          nunca invente um caminho que não veio nos commits.
         - isHighlight: true nos itens que são o carro-chefe da versão, os maiores e de mais
           impacto para o cliente. Não há quantidade certa: marque os que realmente se destacam,
           e nenhum se a versão não tiver destaque.
@@ -114,6 +119,11 @@ public static class ReleaseContentPrompt
             prompt.AppendLine($"Criticidade: {commit.Criticality}");
             prompt.AppendLine($"Módulos: {string.Join(", ", commit.Modules)}");
             prompt.AppendLine($"Resumo: {commit.Summary}");
+
+            if (!string.IsNullOrWhiteSpace(commit.Location))
+            {
+                prompt.AppendLine($"Onde fica: {commit.Location}");
+            }
 
             if (commit.UserChanges.Count > 0)
             {

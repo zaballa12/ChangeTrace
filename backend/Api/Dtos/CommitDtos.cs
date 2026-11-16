@@ -85,6 +85,7 @@ public sealed record CommitAnalysisResponse(
     string? TechnicalImpact,
     IReadOnlyList<string> UserChanges,
     IReadOnlyList<string> AttentionPoints,
+    string? Location,
     bool? ChangesDatabase,
     bool? ChangesApi,
     bool? AddsDependency,

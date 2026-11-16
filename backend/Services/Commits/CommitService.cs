@@ -195,6 +195,7 @@ public sealed class CommitService : ICommitService
                         x.Analysis.TechnicalImpact,
                         x.Analysis.UserChanges,
                         x.Analysis.AttentionPoints,
+                        x.Analysis.Location,
                         x.Analysis.ChangesDatabase,
                         x.Analysis.ChangesApi,
                         x.Analysis.AddsDependency,

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import {
   Database,
   FlaskConical,
+  MapPin,
   RefreshCw,
   Package,
   Plug,
@@ -186,7 +187,16 @@ export function CommitDetailPage() {
             </p>
           ) : (
             <div className="space-y-6">
-              <p className="text-xl leading-relaxed">{commit.analysis.summary}</p>
+              <div className="space-y-2">
+                <p className="text-xl leading-relaxed">{commit.analysis.summary}</p>
+
+                {commit.analysis.location && (
+                  <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <MapPin className="size-4 shrink-0" />
+                    Onde fica: <span className="text-foreground">{commit.analysis.location}</span>
+                  </p>
+                )}
+              </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Bloco titulo="Tipo">

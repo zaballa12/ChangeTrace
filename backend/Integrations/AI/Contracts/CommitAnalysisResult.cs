@@ -13,6 +13,8 @@ public sealed class CommitAnalysisResult
 
     public IReadOnlyList<string> AttentionPoints { get; init; } = new List<string>();
 
+    public string? Location { get; init; }
+
     public bool ChangesDatabase { get; init; }
     public bool ChangesApi { get; init; }
     public bool AddsDependency { get; init; }

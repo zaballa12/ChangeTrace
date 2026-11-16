@@ -88,6 +88,7 @@ export type CommitAnalysis = {
   technicalImpact: string | null
   userChanges: string[]
   attentionPoints: string[]
+  location: string | null
   changesDatabase: boolean | null
   changesApi: boolean | null
   addsDependency: boolean | null

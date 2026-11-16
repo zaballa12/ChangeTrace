@@ -170,6 +170,7 @@ public sealed class ReleaseContentService : IReleaseContentService
                 Summary = analysis.Summary,
                 UserChanges = analysis.UserChanges,
                 AttentionPoints = analysis.AttentionPoints,
+                Location = analysis.Location,
                 Modules = commitModules
             });
         }

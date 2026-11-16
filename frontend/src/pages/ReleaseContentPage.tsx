@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ChevronDown, ChevronRight, Loader2, RefreshCw, Sparkles, Star } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  FileDown,
+  Loader2,
+  RefreshCw,
+  Sheet,
+  Sparkles,
+  Star,
+  TriangleAlert,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import {
   generateReleaseContent,
@@ -14,20 +29,25 @@ import {
 import { BackButton } from '@/components/BackButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConfirm } from '@/context/confirm'
+import { exportPdf, exportSpreadsheet, sectionTitles } from '@/lib/release-content-export'
+import { cn } from '@/lib/utils'
 
 const INTERVALO_ATUALIZACAO_MS = 5000
 
 type Visao = 'cliente' | 'time'
 
-const secoes: { section: ReleaseContentSection; title: string }[] = [
-  { section: 'Feature', title: 'Novidades' },
-  { section: 'Improvement', title: 'Melhorias' },
-  { section: 'Fix', title: 'Correções' },
-  { section: 'Internal', title: 'Interno' },
-]
+const secoes = Object.keys(sectionTitles) as ReleaseContentSection[]
+
+// mesmas cores dos badges de tipo de mudanca
+const corDaSecao: Record<ReleaseContentSection, string> = {
+  Feature: 'bg-violet-500',
+  Improvement: 'bg-sky-500',
+  Fix: 'bg-teal-500',
+  Internal: 'bg-zinc-500',
+}
 
 export function ReleaseContentPage() {
   const { id } = useParams()
@@ -131,7 +151,9 @@ function ConteudoDaVersao({ id }: { id: number }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <BackButton to="/releases" label="Releases" />
+          <div className="print:hidden">
+            <BackButton to="/releases" label="Releases" />
+          </div>
 
           <div>
             <h2 className="text-xl font-semibold tracking-tight">
@@ -141,28 +163,25 @@ function ConteudoDaVersao({ id }: { id: number }) {
             {conteudo.generatedAt && (
               <p className="text-sm text-muted-foreground">
                 Gerado em {new Date(conteudo.generatedAt).toLocaleString('pt-BR')}
+                <span className="hidden print:inline">
+                  {' '}
+                  · Visão {visao === 'cliente' ? 'do cliente' : 'do time'}
+                </span>
               </p>
             )}
           </div>
         </div>
 
         {pronto && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant={visao === 'cliente' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setVisao('cliente')}
-            >
-              Cliente
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <Button variant="outline" size="sm" onClick={() => exportPdf(conteudo, visao)}>
+              <FileDown />
+              PDF
             </Button>
-            <Button
-              variant={visao === 'time' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setVisao('time')}
-            >
-              Time
+            <Button variant="outline" size="sm" onClick={() => exportSpreadsheet(conteudo)}>
+              <Sheet />
+              Planilha
             </Button>
-
             <Button variant="outline" size="sm" disabled={enviando} onClick={() => void gerar()}>
               <RefreshCw />
               Gerar de novo
@@ -206,22 +225,100 @@ function ConteudoDaVersao({ id }: { id: number }) {
         </Card>
       )}
 
-      {pronto && <Itens conteudo={conteudo} visao={visao} />}
+      {pronto && (
+        <>
+          <SeletorDeVisao conteudo={conteudo} visao={visao} onChange={setVisao} />
 
-      {pronto && visao === 'time' && <AtencaoNaImplantacao commits={conteudo.attentionCommits} />}
+          {visao === 'time' && <AtencaoNaImplantacao commits={conteudo.attentionCommits} />}
+
+          {/* key: trocar de visao abre todas as secoes de novo */}
+          <Itens key={visao} conteudo={conteudo} visao={visao} />
+        </>
+      )}
     </div>
   )
 }
 
-function Itens({ conteudo, visao }: { conteudo: ReleaseContent; visao: Visao }) {
-  const visiveis: ReleaseContentItem[] = []
+function itensDaVisao(conteudo: ReleaseContent, visao: Visao) {
+  // a visao do cliente so mostra o que e voltado a ele
+  return conteudo.items.filter((item) => visao === 'time' || item.audience === 'Customer')
+}
 
-  for (const item of conteudo.items) {
-    // a visao do cliente so mostra o que e voltado a ele
-    if (visao === 'time' || item.audience === 'Customer') {
-      visiveis.push(item)
-    }
-  }
+type SeletorDeVisaoProps = {
+  conteudo: ReleaseContent
+  visao: Visao
+  onChange: (visao: Visao) => void
+}
+
+function SeletorDeVisao({ conteudo, visao, onChange }: SeletorDeVisaoProps) {
+  return (
+    <div role="tablist" className="grid gap-3 sm:grid-cols-2 print:hidden">
+      <OpcaoDeVisao
+        icone={Users}
+        titulo="Cliente"
+        descricao="O que muda para quem usa o sistema"
+        quantidade={itensDaVisao(conteudo, 'cliente').length}
+        ativa={visao === 'cliente'}
+        onClick={() => onChange('cliente')}
+      />
+      <OpcaoDeVisao
+        icone={Wrench}
+        titulo="Time"
+        descricao="Tudo, com textos técnicos, commits e atenção na implantação"
+        quantidade={itensDaVisao(conteudo, 'time').length}
+        ativa={visao === 'time'}
+        onClick={() => onChange('time')}
+      />
+    </div>
+  )
+}
+
+type OpcaoDeVisaoProps = {
+  icone: LucideIcon
+  titulo: string
+  descricao: string
+  quantidade: number
+  ativa: boolean
+  onClick: () => void
+}
+
+function OpcaoDeVisao({ icone: Icone, titulo, descricao, quantidade, ativa, onClick }: OpcaoDeVisaoProps) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={ativa}
+      onClick={onClick}
+      className={cn(
+        'flex items-center gap-4 rounded-xl border p-4 text-left transition-colors',
+        ativa ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'bg-card hover:bg-muted/50',
+      )}
+    >
+      <span
+        className={cn(
+          'flex size-11 shrink-0 items-center justify-center rounded-lg',
+          ativa ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+        )}
+      >
+        <Icone className="size-5" />
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold">{titulo}</span>
+        <span className="block text-sm text-muted-foreground">{descricao}</span>
+      </span>
+
+      <span className={cn('text-2xl font-semibold tabular-nums', !ativa && 'text-muted-foreground')}>
+        {quantidade}
+      </span>
+    </button>
+  )
+}
+
+function Itens({ conteudo, visao }: { conteudo: ReleaseContent; visao: Visao }) {
+  const [recolhidas, setRecolhidas] = useState<ReleaseContentSection[]>([])
+
+  const visiveis = itensDaVisao(conteudo, visao)
 
   if (visiveis.length === 0) {
     return (
@@ -233,46 +330,101 @@ function Itens({ conteudo, visao }: { conteudo: ReleaseContent; visao: Visao }) 
     )
   }
 
+  const comItens = secoes.filter((secao) => visiveis.some((item) => item.section === secao))
+  const destaques = visiveis.filter((item) => item.isHighlight).length
+  const tudoRecolhido = comItens.every((secao) => recolhidas.includes(secao))
+
+  function alternar(secao: ReleaseContentSection) {
+    setRecolhidas((atual) =>
+      atual.includes(secao) ? atual.filter((x) => x !== secao) : [...atual, secao],
+    )
+  }
+
   return (
-    <>
-      {secoes.map((secao) => (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          {comItens.map((secao) => (
+            <span key={secao} className="flex items-center gap-1.5">
+              <span className={cn('size-2 rounded-full', corDaSecao[secao])} />
+              <span className="font-medium text-foreground">
+                {visiveis.filter((item) => item.section === secao).length}
+              </span>
+              {sectionTitles[secao].toLowerCase()}
+            </span>
+          ))}
+
+          {destaques > 0 && (
+            <span className="flex items-center gap-1.5">
+              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+              <span className="font-medium text-foreground">{destaques}</span>
+              {destaques === 1 ? 'destaque' : 'destaques'}
+            </span>
+          )}
+        </div>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          className="print:hidden"
+          onClick={() => setRecolhidas(tudoRecolhido ? [] : comItens)}
+        >
+          {tudoRecolhido ? <ChevronsUpDown /> : <ChevronsDownUp />}
+          {tudoRecolhido ? 'Abrir tudo' : 'Recolher tudo'}
+        </Button>
+      </div>
+
+      {comItens.map((secao) => (
         <Secao
-          key={secao.section}
-          titulo={secao.title}
-          itens={visiveis.filter((item) => item.section === secao.section)}
+          key={secao}
+          secao={secao}
+          itens={visiveis.filter((item) => item.section === secao)}
           visao={visao}
+          aberta={!recolhidas.includes(secao)}
+          onToggle={() => alternar(secao)}
         />
       ))}
-    </>
+    </div>
   )
 }
 
 type SecaoProps = {
-  titulo: string
+  secao: ReleaseContentSection
   itens: ReleaseContentItem[]
   visao: Visao
+  aberta: boolean
+  onToggle: () => void
 }
 
-function Secao({ titulo, itens, visao }: SecaoProps) {
-  if (itens.length === 0) {
-    return null
-  }
-
+function Secao({ secao, itens, visao, aberta, onToggle }: SecaoProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
-          {titulo} ({itens.length})
-        </CardTitle>
-      </CardHeader>
+    <Card className="gap-0 overflow-hidden py-0 print:break-inside-auto">
+      <button
+        type="button"
+        aria-expanded={aberta}
+        onClick={onToggle}
+        className="flex items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-muted/40"
+      >
+        <span className={cn('size-2.5 shrink-0 rounded-full', corDaSecao[secao])} />
+        <span className="text-base font-semibold">{sectionTitles[secao]}</span>
+        <Badge variant="secondary" className="tabular-nums">
+          {itens.length}
+        </Badge>
 
-      <CardContent>
-        <ul className="divide-y rounded-lg border">
-          {itens.map((item) => (
-            <Item key={item.id} item={item} visao={visao} />
-          ))}
-        </ul>
-      </CardContent>
+        <ChevronDown
+          className={cn(
+            'ml-auto size-4 text-muted-foreground transition-transform duration-200 print:hidden',
+            !aberta && '-rotate-90',
+          )}
+        />
+      </button>
+
+      {/* recolhida some da tela, mas sai inteira no PDF */}
+      <ul className={cn('divide-y border-t', !aberta && 'hidden print:block')}>
+        {itens.map((item) => (
+          <Item key={item.id} item={item} visao={visao} />
+        ))}
+      </ul>
     </Card>
   )
 }
@@ -289,9 +441,14 @@ function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
     visao === 'time' && item.audience === 'Internal' && item.section !== 'Internal'
 
   return (
-    <li className="space-y-2 px-4 py-3">
+    <li
+      className={cn(
+        'space-y-1.5 border-l-2 border-l-transparent px-5 py-4 break-inside-avoid',
+        item.isHighlight && 'border-l-amber-400',
+      )}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <p className="font-medium">{item.title}</p>
+        <h3 className="font-semibold leading-snug">{item.title}</h3>
 
         {item.isHighlight && (
           <Badge className="gap-1 border-transparent bg-amber-400 text-amber-950">
@@ -302,10 +459,14 @@ function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
 
         {mostrarSeloInterno && <Badge variant="outline">Interno</Badge>}
 
-        {item.module && <span className="text-xs text-muted-foreground">{item.module}</span>}
+        {item.module && (
+          <Badge variant="secondary" className="font-normal text-muted-foreground">
+            {item.module}
+          </Badge>
+        )}
       </div>
 
-      <p className="text-sm whitespace-pre-line text-muted-foreground">{texto}</p>
+      <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{texto}</p>
 
       {visao === 'time' && <CommitsDoItem commits={item.commits} />}
     </li>
@@ -316,7 +477,7 @@ function CommitsDoItem({ commits }: { commits: ReleaseContentItemCommit[] }) {
   const [aberto, setAberto] = useState(false)
 
   return (
-    <div>
+    <div className="print:hidden">
       <button
         type="button"
         className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
@@ -345,38 +506,56 @@ function CommitsDoItem({ commits }: { commits: ReleaseContentItemCommit[] }) {
 }
 
 function AtencaoNaImplantacao({ commits }: { commits: ReleaseContentAttentionCommit[] }) {
+  // comeca recolhida: a lista costuma ser longa e empurraria o conteudo pra baixo
+  const [aberta, setAberta] = useState(false)
+
   if (commits.length === 0) {
     return null
   }
 
   return (
-    <Card className="border-amber-400/40">
-      <CardHeader>
-        <CardTitle className="text-base">Atenção na implantação ({commits.length})</CardTitle>
-      </CardHeader>
+    // fora do PDF por enquanto: a lista de commits nao serve pra quem le o documento
+    <Card className="gap-0 overflow-hidden border-amber-400/40 py-0 print:hidden">
+      <button
+        type="button"
+        aria-expanded={aberta}
+        onClick={() => setAberta(!aberta)}
+        className="flex items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-muted/40"
+      >
+        <TriangleAlert className="size-4 shrink-0 text-amber-400" />
+        <span className="text-base font-semibold">Atenção na implantação</span>
+        <Badge variant="secondary" className="tabular-nums">
+          {commits.length}
+        </Badge>
 
-      <CardContent>
-        <ul className="divide-y rounded-lg border">
-          {commits.map((commit) => (
-            <li key={commit.id}>
-              <Link
-                to={`/commits/${commit.id}`}
-                className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm transition-colors hover:bg-muted/50"
-              >
-                <span className="font-mono text-xs text-muted-foreground">
-                  {commit.commitSha.slice(0, 7)}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{commit.message.split('\n')[0]}</span>
+        <ChevronDown
+          className={cn(
+            'ml-auto size-4 text-muted-foreground transition-transform duration-200 print:hidden',
+            !aberta && '-rotate-90',
+          )}
+        />
+      </button>
 
-                {commit.changesDatabase && <Badge variant="outline">Banco de dados</Badge>}
-                {commit.changesApi && <Badge variant="outline">API</Badge>}
-                {commit.changesConfig && <Badge variant="outline">Configuração</Badge>}
-                {commit.addsDependency && <Badge variant="outline">Dependência</Badge>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
+      <ul className={cn('divide-y border-t', !aberta && 'hidden')}>
+        {commits.map((commit) => (
+          <li key={commit.id} className="break-inside-avoid">
+            <Link
+              to={`/commits/${commit.id}`}
+              className="flex flex-wrap items-center gap-2 px-5 py-3 text-sm transition-colors hover:bg-muted/50"
+            >
+              <span className="font-mono text-xs text-muted-foreground">
+                {commit.commitSha.slice(0, 7)}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{commit.message.split('\n')[0]}</span>
+
+              {commit.changesDatabase && <Badge variant="outline">Banco de dados</Badge>}
+              {commit.changesApi && <Badge variant="outline">API</Badge>}
+              {commit.changesConfig && <Badge variant="outline">Configuração</Badge>}
+              {commit.addsDependency && <Badge variant="outline">Dependência</Badge>}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Card>
   )
 }

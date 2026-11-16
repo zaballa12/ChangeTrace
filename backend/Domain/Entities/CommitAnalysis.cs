@@ -22,6 +22,9 @@ public class CommitAnalysis
 
     public List<string> AttentionPoints { get; set; } = new List<string>();
 
+    // caminho no menu ate onde a mudanca aparece; so quando ha um lugar pra ver
+    public string? Location { get; set; }
+
     // indicadores; nulos nas analises antigas, que nao tinham
     public bool? ChangesDatabase { get; set; }
     public bool? ChangesApi { get; set; }

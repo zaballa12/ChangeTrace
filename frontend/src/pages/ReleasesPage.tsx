@@ -510,14 +510,15 @@ function FiltrosReleases({ applied, onApply }: FiltrosReleasesProps) {
   // rascunho: o que esta nos campos so vira filtro ao clicar em Filtrar
   const [draft, setDraft] = useState(applied)
 
+  // sempre um objeto novo: filtro igual ao anterior tambem refaz a busca
   function aplicar(evento: React.FormEvent) {
     evento.preventDefault()
-    onApply(draft)
+    onApply({ ...draft })
   }
 
   function limpar() {
     setDraft(emptyFilters)
-    onApply(emptyFilters)
+    onApply({ ...emptyFilters })
   }
 
   return (

@@ -143,6 +143,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
             Criticality = result.Criticality,
             UserChanges = result.UserChanges.ToList(),
             AttentionPoints = result.AttentionPoints.ToList(),
+            Location = result.Location,
             ChangesDatabase = result.ChangesDatabase,
             ChangesApi = result.ChangesApi,
             AddsDependency = result.AddsDependency,

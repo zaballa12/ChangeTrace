@@ -34,5 +34,6 @@ public sealed class ReleaseContentInputCommit
     public required string Summary { get; init; }
     public IReadOnlyList<string> UserChanges { get; init; } = new List<string>();
     public IReadOnlyList<string> AttentionPoints { get; init; } = new List<string>();
+    public string? Location { get; init; }
     public IReadOnlyList<string> Modules { get; init; } = new List<string>();
 }

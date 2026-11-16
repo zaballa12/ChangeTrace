@@ -190,6 +190,11 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("has_tests");
 
+                    b.Property<string>("Location")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("location");
+
                     b.Property<string>("Model")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")

@@ -211,6 +211,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.Summary).HasMaxLength(2000).IsRequired();
             e.Property(x => x.FunctionalImpact).HasMaxLength(2000);
             e.Property(x => x.TechnicalImpact).HasMaxLength(2000);
+            e.Property(x => x.Location).HasMaxLength(500);
             e.Property(x => x.Model).HasMaxLength(100);
             e.Property(x => x.Confidence).HasPrecision(3, 2);
 

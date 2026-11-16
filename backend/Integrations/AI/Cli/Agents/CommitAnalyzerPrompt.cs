@@ -53,6 +53,14 @@ public static class CommitAnalyzerPrompt
         - reviewEffort: de 1 a 5, o esforço para alguém revisar este commit (1 trivial,
           3 moderado, 5 muito alto). Considere tamanho, complexidade e risco, não só linhas.
         - modules: de 1 a 3 módulos afetados (veja a seção Módulos).
+        - location: o caminho no menu até onde a mudança aparece para o usuário, no formato
+          "Menu > Submenu > Tela", com os nomes como aparecem no sistema. Em configuração,
+          inclua a aba ou seção ("Configurações > Filial > aba Estoque"). Preencha só quando
+          a mudança tem um lugar para ir ver: configuração nova ou alterada, tela nova, ou uma
+          tela ou listagem específica que mudou. Para achar, procure no código onde o menu é
+          montado (layout, menu, rotas) a entrada que leva à tela alterada. Use null em rotina
+          automática, integração, script ou ajuste interno, e quando não encontrar no menu:
+          não invente caminho.
         - confidence: de 0 a 1, o quanto você confia nesta análise. Se o diff foi pequeno
           demais para concluir, ou se não conseguiu confirmar o contexto no código, use um
           valor baixo em vez de adivinhar.
@@ -72,6 +80,7 @@ public static class CommitAnalyzerPrompt
           "hasTests": false,
           "reviewEffort": 1,
           "modules": ["string"],
+          "location": "string",
           "confidence": 0.0
         }
         """;

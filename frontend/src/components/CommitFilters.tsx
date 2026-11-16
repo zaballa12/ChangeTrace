@@ -41,15 +41,16 @@ export function CommitFilters({ applied, onApply }: CommitFiltersProps) {
     setDraft((current) => ({ ...current, [key]: value }))
   }
 
+  // sempre um objeto novo: filtro igual ao anterior tambem refaz a busca
   function apply(event: React.FormEvent) {
     event.preventDefault()
-    onApply(draft)
+    onApply({ ...draft })
     setOpen(false)
   }
 
   function clear() {
     setDraft(emptyCommitFilters)
-    onApply(emptyCommitFilters)
+    onApply({ ...emptyCommitFilters })
   }
 
   const activeChips = describeActive(applied)
