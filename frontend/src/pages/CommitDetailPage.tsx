@@ -27,6 +27,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAlert } from '@/context/alert'
 import {
   Table,
   TableBody,
@@ -448,6 +449,7 @@ type BotaoAnalisarProps = {
 
 /** Manda o commit pra fila, mesmo ja analisado: a analise nova substitui a antiga. */
 function BotaoAnalisar({ commit, onAnalisado }: BotaoAnalisarProps) {
+  const alertar = useAlert()
   const [enviando, setEnviando] = useState(false)
 
   // so na fila bloqueia: "analisando" pode ter travado (backend parado no meio) e o botao destrava
@@ -467,7 +469,10 @@ function BotaoAnalisar({ commit, onAnalisado }: BotaoAnalisarProps) {
       onAnalisado(atualizado)
       toast.success('Commit na fila de análise.')
     } catch (e) {
-      toast.error((e as Error).message)
+      await alertar({
+        title: 'Não foi possível mandar para análise',
+        description: (e as Error).message,
+      })
     } finally {
       setEnviando(false)
     }

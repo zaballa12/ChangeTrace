@@ -24,6 +24,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConfirm } from '@/context/confirm'
+import { useAlert } from '@/context/alert'
 
 const ordemDosTipos: { type: ChangeType; title: string }[] = [
   { type: 'Feature', title: 'Funcionalidades' },
@@ -176,6 +177,7 @@ type CabecalhoProps = {
 }
 
 function Cabecalho({ release, onAtualizada }: CabecalhoProps) {
+  const alertar = useAlert()
   const navigate = useNavigate()
   const confirmar = useConfirm()
   const [executando, setExecutando] = useState(false)
@@ -201,7 +203,10 @@ function Cabecalho({ release, onAtualizada }: CabecalhoProps) {
       onAtualizada(publicada)
       toast.success('Release publicada no GitHub.')
     } catch (e) {
-      toast.error((e as Error).message)
+      await alertar({
+        title: 'Não foi possível publicar',
+        description: (e as Error).message,
+      })
     } finally {
       setExecutando(false)
     }
@@ -229,7 +234,10 @@ function Cabecalho({ release, onAtualizada }: CabecalhoProps) {
       onAtualizada(await getRelease(release.id))
       toast.success(`${resposta.queued} commit(s) na fila de análise.`)
     } catch (e) {
-      toast.error((e as Error).message)
+      await alertar({
+        title: 'Não foi possível mandar para análise',
+        description: (e as Error).message,
+      })
     } finally {
       setExecutando(false)
     }
@@ -261,7 +269,10 @@ function Cabecalho({ release, onAtualizada }: CabecalhoProps) {
       toast.success('Release excluída.')
       navigate('/releases')
     } catch (e) {
-      toast.error((e as Error).message)
+      await alertar({
+        title: 'Não foi possível excluir',
+        description: (e as Error).message,
+      })
       setExecutando(false)
     }
   }

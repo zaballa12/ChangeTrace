@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/table'
 import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
+import { useAlert } from '@/context/alert'
 import { toSortQuery, type Sort } from '@/lib/sort'
 
 const TODAS = 'all'
@@ -88,6 +89,7 @@ export function ReleasesPage() {
 }
 
 function ReleasesList({ repositoryId }: { repositoryId: number }) {
+  const alertar = useAlert()
   const navigate = useNavigate()
 
   const [resultado, setResultado] = useState<PagedResult<ReleaseListItem> | null>(null)
@@ -147,7 +149,10 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
       setResultado(await listReleases(montarParametros(repositoryId, pagina, filtros, ordem)))
       toast.success(`Gerando o conteúdo da versão ${release.tagName}.`)
     } catch (e) {
-      toast.error((e as Error).message)
+      await alertar({
+        title: 'Não foi possível gerar o conteúdo',
+        description: (e as Error).message,
+      })
     } finally {
       setEnviandoId(null)
     }
@@ -414,6 +419,7 @@ function BotaoConteudo({ release, enviando, onGerar, onAbrir }: BotaoConteudoPro
 }
 
 function CartaoEmDesenvolvimento({ repositoryId }: { repositoryId: number }) {
+  const alertar = useAlert()
   const navigate = useNavigate()
   const confirmar = useConfirm()
   const [resumo, setResumo] = useState<UnreleasedSummary | null>(null)
@@ -460,7 +466,10 @@ function CartaoEmDesenvolvimento({ repositoryId }: { repositoryId: number }) {
       setResumo(await getUnreleased(repositoryId))
       toast.success(`${resposta.queued} commit(s) na fila de análise.`)
     } catch (e) {
-      toast.error((e as Error).message)
+      await alertar({
+        title: 'Não foi possível mandar para análise',
+        description: (e as Error).message,
+      })
     } finally {
       setEnviando(false)
     }

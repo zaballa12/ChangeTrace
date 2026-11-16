@@ -26,6 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useCurrentRepository } from '@/context/current-repository'
+import { useAlert } from '@/context/alert'
 import {
   emptyCommitFilters,
   toCommitQuery,
@@ -45,6 +46,7 @@ export function CommitsPage() {
 }
 
 function CommitsList({ repositoryId }: { repositoryId: number }) {
+  const alertar = useAlert()
   const navigate = useNavigate()
 
   // "Ver commits" da tela de releases chega com ?releaseId=&tag= ou ?unreleased=true
@@ -125,7 +127,10 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
 
       toast.success('Commit na fila de análise.')
     } catch (e) {
-      toast.error((e as Error).message)
+      await alertar({
+        title: 'Não foi possível mandar para análise',
+        description: (e as Error).message,
+      })
     } finally {
       setEnviandoId(null)
     }

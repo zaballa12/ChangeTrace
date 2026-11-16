@@ -32,8 +32,10 @@ public static class ReleaseContentPrompt
         - Caminho no sistema: alguns commits trazem "Onde fica", o caminho no menu até a
           mudança. Cite esse caminho no customerText e no technicalText quando ele ajuda a
           achar a mudança (uma configuração, uma tela nova, uma listagem que mudou), por
-          exemplo "Em Configurações > Filial > aba Estoque, ...". Não cite quando não ajuda, e
-          nunca invente um caminho que não veio nos commits.
+          exemplo "Em Configurações > Filial > aba Estoque, ...". O caminho é a sequência de
+          cliques no menu: copie como veio, no formato "Menu > Tela", sem descrever onde o
+          item fica na tela ("logo abaixo de", "no menu lateral"). Não cite quando não ajuda,
+          e nunca invente um caminho que não veio nos commits.
         - isHighlight: true nos itens que são o carro-chefe da versão, os maiores e de mais
           impacto para o cliente. Não há quantidade certa: marque os que realmente se destacam,
           e nenhum se a versão não tiver destaque.

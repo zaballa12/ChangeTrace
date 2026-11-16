@@ -16,7 +16,6 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   generateReleaseContent,
   getReleaseContent,
@@ -32,6 +31,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConfirm } from '@/context/confirm'
+import { useAlert } from '@/context/alert'
 import { exportPdf, exportSpreadsheet, sectionTitles } from '@/lib/release-content-export'
 import { cn } from '@/lib/utils'
 
@@ -57,6 +57,7 @@ export function ReleaseContentPage() {
 }
 
 function ConteudoDaVersao({ id }: { id: number }) {
+  const alertar = useAlert()
   const confirmar = useConfirm()
 
   const [conteudo, setConteudo] = useState<ReleaseContent | null>(null)
@@ -126,7 +127,10 @@ function ConteudoDaVersao({ id }: { id: number }) {
       await generateReleaseContent(id)
       setConteudo(await getReleaseContent(id))
     } catch (e) {
-      toast.error((e as Error).message)
+      await alertar({
+        title: 'Não foi possível gerar o conteúdo',
+        description: (e as Error).message,
+      })
     } finally {
       setEnviando(false)
     }
