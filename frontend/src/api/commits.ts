@@ -14,6 +14,8 @@ export type ListCommitsParams = {
   status?: string
   releaseId?: number
   unreleased?: 'true'
+  sortBy?: string
+  sortDesc?: 'true'
 }
 
 export function listCommits(params: ListCommitsParams, signal?: AbortSignal) {

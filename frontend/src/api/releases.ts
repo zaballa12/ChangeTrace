@@ -90,6 +90,8 @@ export type ListReleasesParams = {
   to?: string
   status?: ReleaseStatus
   search?: string
+  sortBy?: string
+  sortDesc?: 'true'
 }
 
 export function listReleases(params: ListReleasesParams) {

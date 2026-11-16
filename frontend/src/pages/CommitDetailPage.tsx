@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { analyzeCommit, getCommit } from '@/api/commits'
-import type { CommitAnalysis, CommitDetail } from '@/api/types'
+import type { CommitAnalysis, CommitDetail, CommitFile } from '@/api/types'
 import {
   ChangeTypeBadge,
   CommitStatusBadge,
@@ -20,6 +20,7 @@ import {
   CriticalityBadge,
 } from '@/components/CommitBadges'
 import { BackButton } from '@/components/BackButton'
+import { SortableHead } from '@/components/SortableHead'
 import { DevelopmentBadge, ReleaseTagBadge } from '@/components/ReleaseBadges'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,10 +30,17 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { sortRows, type Sort } from '@/lib/sort'
+
+function valorDoArquivo(file: CommitFile, coluna: string) {
+  if (coluna === 'file') return file.fileName
+  if (coluna === 'status') return file.status
+  if (coluna === 'changes') return file.additions + file.deletions
+  return null
+}
 
 function Campo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -49,6 +57,7 @@ export function CommitDetailPage() {
   const [commit, setCommit] = useState<CommitDetail | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
+  const [ordemArquivos, setOrdemArquivos] = useState<Sort>(null)
 
   useEffect(() => {
     // so ignora a resposta se o id mudou; cancelar gerava excecao no backend
@@ -258,14 +267,31 @@ export function CommitDetailPage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead>Arquivo</TableHead>
-                  <TableHead className="w-[120px]">Status</TableHead>
-                  <TableHead className="w-[140px] text-right">Alterações</TableHead>
+                  <SortableHead
+                    label="Arquivo"
+                    column="file"
+                    sort={ordemArquivos}
+                    onSort={setOrdemArquivos}
+                  />
+                  <SortableHead
+                    label="Status"
+                    column="status"
+                    sort={ordemArquivos}
+                    onSort={setOrdemArquivos}
+                    className="w-[120px]"
+                  />
+                  <SortableHead
+                    label="Alterações"
+                    column="changes"
+                    sort={ordemArquivos}
+                    onSort={setOrdemArquivos}
+                    className="w-[140px] text-right"
+                  />
                 </TableRow>
               </TableHeader>
 
               <TableBody>
-                {commit.files.map((file) => (
+                {sortRows(commit.files, ordemArquivos, valorDoArquivo).map((file) => (
                   <TableRow key={file.fileName}>
                     <TableCell className="font-mono text-sm">{file.fileName}</TableCell>
                     <TableCell className="text-muted-foreground">{file.status}</TableCell>

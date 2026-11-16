@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { X } from 'lucide-react'
-import { listCommits } from '@/api/commits'
+import { toast } from 'sonner'
+import { analyzeCommit, listCommits } from '@/api/commits'
 import type { CommitListItem, PagedResult } from '@/api/types'
 import {
   ChangeTypeBadge,
@@ -12,6 +13,7 @@ import { CommitFilters } from '@/components/CommitFilters'
 import { CommitLegend } from '@/components/CommitLegend'
 import { DevelopmentBadge, ReleaseTagBadge } from '@/components/ReleaseBadges'
 import { RowActions } from '@/components/RowActions'
+import { SortableHead } from '@/components/SortableHead'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -29,6 +31,7 @@ import {
   toCommitQuery,
   type CommitFilterValues,
 } from '@/lib/commit-filters'
+import { toSortQuery, type Sort } from '@/lib/sort'
 
 export function CommitsPage() {
   const { current } = useCurrentRepository()
@@ -61,6 +64,8 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
   const [erro, setErro] = useState<string | null>(null)
   const [pagina, setPagina] = useState(1)
   const [filtros, setFiltros] = useState<CommitFilterValues>(emptyCommitFilters)
+  const [ordem, setOrdem] = useState<Sort>(null)
+  const [enviandoId, setEnviandoId] = useState<number | null>(null)
 
   useEffect(() => {
     // nao cancela a requisicao: so ignora a resposta se a tela ja mudou.
@@ -75,6 +80,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
       page: pagina,
       pageSize: 20,
       ...toCommitQuery(filtros),
+      ...toSortQuery(ordem),
       releaseId,
       unreleased: unreleased ? 'true' : undefined,
     })
@@ -91,7 +97,39 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
     return () => {
       ignorar = true
     }
-  }, [repositoryId, pagina, filtros, releaseId, unreleased])
+  }, [repositoryId, pagina, filtros, ordem, releaseId, unreleased])
+
+  // ordem nova comeca da primeira pagina, igual filtro novo
+  function ordenar(novaOrdem: Sort) {
+    setOrdem(novaOrdem)
+    setPagina(1)
+  }
+
+  // manda pra fila e so troca o status da linha, sem recarregar a lista
+  async function analisar(commit: CommitListItem) {
+    setEnviandoId(commit.id)
+
+    try {
+      const atualizado = await analyzeCommit(commit.id)
+
+      setResultado((atual) => {
+        if (atual === null) return atual
+
+        return {
+          ...atual,
+          items: atual.items.map((item) =>
+            item.id === commit.id ? { ...item, status: atualizado.status } : item,
+          ),
+        }
+      })
+
+      toast.success('Commit na fila de análise.')
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setEnviandoId(null)
+    }
+  }
 
   function limparFiltroDeVersao() {
     setSearchParams({})
@@ -154,13 +192,19 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                   <TableHead className="w-px" />
                   <TableHead className="w-[90px]">SHA</TableHead>
                   <TableHead>Versão</TableHead>
-                  <TableHead>Mensagem</TableHead>
-                  <TableHead>Autor</TableHead>
-                  <TableHead>Data</TableHead>
-                  <TableHead className="text-right">Alterações</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Criticidade</TableHead>
-                  <TableHead>Status</TableHead>
+                  <SortableHead label="Mensagem" column="message" sort={ordem} onSort={ordenar} />
+                  <SortableHead label="Autor" column="author" sort={ordem} onSort={ordenar} />
+                  <SortableHead label="Data" column="date" sort={ordem} onSort={ordenar} />
+                  <SortableHead
+                    label="Alterações"
+                    column="changes"
+                    sort={ordem}
+                    onSort={ordenar}
+                    className="text-right"
+                  />
+                  <SortableHead label="Tipo" column="type" sort={ordem} onSort={ordenar} />
+                  <SortableHead label="Criticidade" column="criticality" sort={ordem} onSort={ordenar} />
+                  <SortableHead label="Status" column="status" sort={ordem} onSort={ordenar} />
                 </TableRow>
               </TableHeader>
 
@@ -180,7 +224,12 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                     onClick={() => navigate(`/commits/${commit.id}`)}
                   >
                     <TableCell>
-                      <RowActions onView={() => navigate(`/commits/${commit.id}`)} />
+                      <RowActions
+                        onView={() => navigate(`/commits/${commit.id}`)}
+                        onAnalyze={() => void analisar(commit)}
+                        // so na fila bloqueia: "analisando" pode ter travado e o botao destrava
+                        analyzeDisabled={enviandoId === commit.id || commit.status === 'Pending'}
+                      />
                     </TableCell>
 
                     <TableCell className="font-mono text-xs text-muted-foreground">

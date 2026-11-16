@@ -1,5 +1,6 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -69,11 +70,7 @@ public sealed class ReleaseQueryService : IReleaseQueryService
 
         var totalItems = await query.CountAsync(cancellationToken);
 
-        // Draft = 0 vem antes de Published = 1: rascunhos no topo
-        var items = await query
-            .OrderBy(x => x.Status)
-            .ThenByDescending(x => x.PublishedAt)
-            .ThenByDescending(x => x.CreatedAt)
+        var items = await Sort(query, request.SortBy, request.SortDesc)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(x => new ReleaseListItemResponse(
@@ -94,6 +91,65 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ReleaseListItemResponse>(items, page, pageSize, totalItems);
+    }
+
+    // coluna desconhecida ou vazia cai na ordem padrao: Draft = 0 vem antes de Published = 1,
+    // rascunhos no topo e depois as mais recentes. O Id no final desempata a paginacao
+    private static IQueryable<Release> Sort(IQueryable<Release> query, string? sortBy, bool desc)
+    {
+        IOrderedQueryable<Release> ordered;
+
+        switch (sortBy)
+        {
+            case "version":
+                // a tag nao ordena como texto (2.26.10 viria antes de 2.26.9): usa a ordem em que as versoes sairam
+                ordered = desc
+                    ? query.OrderByDescending(x => x.PublishedAt ?? x.CreatedAt)
+                    : query.OrderBy(x => x.PublishedAt ?? x.CreatedAt);
+                break;
+            case "title":
+                ordered = desc ? query.OrderByDescending(x => x.Title) : query.OrderBy(x => x.Title);
+                break;
+            case "status":
+                ordered = desc ? query.OrderByDescending(x => x.Status) : query.OrderBy(x => x.Status);
+                break;
+            case "publishedAt":
+                ordered = desc ? query.OrderByDescending(x => x.PublishedAt) : query.OrderBy(x => x.PublishedAt);
+                break;
+            case "commits":
+                ordered = desc
+                    ? query.OrderByDescending(x => x.Commits.Count)
+                    : query.OrderBy(x => x.Commits.Count);
+                break;
+            case "features":
+                ordered = SortByChangeType(query, ChangeType.Feature, desc);
+                break;
+            case "improvements":
+                ordered = SortByChangeType(query, ChangeType.Improvement, desc);
+                break;
+            case "fixes":
+                ordered = SortByChangeType(query, ChangeType.Fix, desc);
+                break;
+            default:
+                return query
+                    .OrderBy(x => x.Status)
+                    .ThenByDescending(x => x.PublishedAt)
+                    .ThenByDescending(x => x.CreatedAt)
+                    .ThenByDescending(x => x.Id);
+        }
+
+        return ordered.ThenByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id);
+    }
+
+    private static IOrderedQueryable<Release> SortByChangeType(IQueryable<Release> query, ChangeType changeType, bool desc)
+    {
+        if (desc)
+        {
+            return query.OrderByDescending(
+                x => x.Commits.Count(c => c.Analysis != null && c.Analysis.ChangeType == changeType));
+        }
+
+        return query.OrderBy(x => x.Commits.Count(c => c.Analysis != null && c.Analysis.ChangeType == changeType));
     }
 
     public async Task<ReleaseDetailResponse> GetAsync(int id, CancellationToken cancellationToken)

@@ -15,6 +15,7 @@ import {
 import type { PagedResult } from '@/api/types'
 import { PrereleaseBadge, ReleaseStatusBadge } from '@/components/ReleaseBadges'
 import { RowActions } from '@/components/RowActions'
+import { SortableHead } from '@/components/SortableHead'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -37,6 +38,7 @@ import {
 } from '@/components/ui/table'
 import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
+import { toSortQuery, type Sort } from '@/lib/sort'
 
 const TODAS = 'all'
 
@@ -55,6 +57,7 @@ function montarParametros(
   repositoryId: number,
   pagina: number,
   filtros: ReleaseFilterValues,
+  ordem: Sort,
 ): ListReleasesParams {
   return {
     repositoryId,
@@ -65,6 +68,7 @@ function montarParametros(
     to: filtros.to ? new Date(`${filtros.to}T23:59:59.999`).toISOString() : undefined,
     status: filtros.status || undefined,
     search: filtros.search.trim() || undefined,
+    ...toSortQuery(ordem),
   }
 }
 
@@ -91,13 +95,14 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
   const [erro, setErro] = useState<string | null>(null)
   const [pagina, setPagina] = useState(1)
   const [filtros, setFiltros] = useState<ReleaseFilterValues>(emptyFilters)
+  const [ordem, setOrdem] = useState<Sort>(null)
   const [enviandoId, setEnviandoId] = useState<number | null>(null)
 
   useEffect(() => {
     // so ignora a resposta se a tela ja mudou; cancelar gerava excecao no backend
     let ignorar = false
 
-    listReleases(montarParametros(repositoryId, pagina, filtros))
+    listReleases(montarParametros(repositoryId, pagina, filtros, ordem))
       .then((resposta) => {
         if (!ignorar) setResultado(resposta)
       })
@@ -111,7 +116,7 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
     return () => {
       ignorar = true
     }
-  }, [repositoryId, pagina, filtros])
+  }, [repositoryId, pagina, filtros, ordem])
 
   const algumaGerando = resultado !== null && resultado.items.some(gerandoConteudo)
 
@@ -122,7 +127,7 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
     }
 
     const timer = setInterval(() => {
-      listReleases(montarParametros(repositoryId, pagina, filtros))
+      listReleases(montarParametros(repositoryId, pagina, filtros, ordem))
         .then(setResultado)
         .catch(() => {
           // falha passageira: tenta de novo no proximo intervalo
@@ -132,14 +137,14 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
     return () => {
       clearInterval(timer)
     }
-  }, [algumaGerando, repositoryId, pagina, filtros])
+  }, [algumaGerando, repositoryId, pagina, filtros, ordem])
 
   async function gerarConteudo(release: ReleaseListItem) {
     setEnviandoId(release.id)
 
     try {
       await generateReleaseContent(release.id)
-      setResultado(await listReleases(montarParametros(repositoryId, pagina, filtros)))
+      setResultado(await listReleases(montarParametros(repositoryId, pagina, filtros, ordem)))
       toast.success(`Gerando o conteúdo da versão ${release.tagName}.`)
     } catch (e) {
       toast.error((e as Error).message)
@@ -160,6 +165,14 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
     setErro(null)
     setFiltros(novosFiltros)
     // filtro novo comeca da primeira pagina
+    setPagina(1)
+  }
+
+  // ordem nova comeca da primeira pagina, igual filtro novo
+  function ordenar(novaOrdem: Sort) {
+    setCarregando(true)
+    setErro(null)
+    setOrdem(novaOrdem)
     setPagina(1)
   }
 
@@ -204,14 +217,38 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-px" />
-                  <TableHead>Versão</TableHead>
-                  <TableHead>Título</TableHead>
-                  <TableHead>Situação</TableHead>
-                  <TableHead>Publicada em</TableHead>
-                  <TableHead className="text-right">Commits</TableHead>
-                  <TableHead className="text-right">Funcionalidades</TableHead>
-                  <TableHead className="text-right">Melhorias</TableHead>
-                  <TableHead className="text-right">Correções</TableHead>
+                  <SortableHead label="Versão" column="version" sort={ordem} onSort={ordenar} />
+                  <SortableHead label="Título" column="title" sort={ordem} onSort={ordenar} />
+                  <SortableHead label="Situação" column="status" sort={ordem} onSort={ordenar} />
+                  <SortableHead label="Publicada em" column="publishedAt" sort={ordem} onSort={ordenar} />
+                  <SortableHead
+                    label="Commits"
+                    column="commits"
+                    sort={ordem}
+                    onSort={ordenar}
+                    className="text-right"
+                  />
+                  <SortableHead
+                    label="Funcionalidades"
+                    column="features"
+                    sort={ordem}
+                    onSort={ordenar}
+                    className="text-right"
+                  />
+                  <SortableHead
+                    label="Melhorias"
+                    column="improvements"
+                    sort={ordem}
+                    onSort={ordenar}
+                    className="text-right"
+                  />
+                  <SortableHead
+                    label="Correções"
+                    column="fixes"
+                    sort={ordem}
+                    onSort={ordenar}
+                    className="text-right"
+                  />
                   <TableHead>Conteúdo</TableHead>
                 </TableRow>
               </TableHeader>

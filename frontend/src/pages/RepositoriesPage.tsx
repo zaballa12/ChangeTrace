@@ -4,6 +4,7 @@ import { deleteRepository } from '@/api/repositories'
 import type { Repository } from '@/api/types'
 import { RepositoryIcon } from '@/components/RepositoryIcon'
 import { RowActions } from '@/components/RowActions'
+import { SortableHead } from '@/components/SortableHead'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -18,6 +19,15 @@ import {
 } from '@/components/ui/table'
 import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
+import { sortRows, type Sort } from '@/lib/sort'
+
+function valorParaOrdenar(repositorio: Repository, coluna: string) {
+  if (coluna === 'name') return repositorio.fullName
+  if (coluna === 'branch') return repositorio.settings?.branch
+  if (coluna === 'status') return repositorio.settings?.isActive ? 'Ativo' : 'Inativo'
+  if (coluna === 'provider') return repositorio.settings?.aiProvider
+  return null
+}
 
 export function RepositoriesPage() {
   const navigate = useNavigate()
@@ -31,6 +41,7 @@ export function RepositoriesPage() {
     reload: carregar,
   } = useCurrentRepository()
   const [erroAcao, setErro] = useState<string | null>(null)
+  const [ordem, setOrdem] = useState<Sort>(null)
   const erro = erroAcao ?? erroLista
 
   function editar(repositorio: Repository) {
@@ -78,12 +89,12 @@ export function RepositoriesPage() {
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-px" />
-              <TableHead>Repositório</TableHead>
-              <TableHead>Branch</TableHead>
-              <TableHead>Situação</TableHead>
+              <SortableHead label="Repositório" column="name" sort={ordem} onSort={setOrdem} />
+              <SortableHead label="Branch" column="branch" sort={ordem} onSort={setOrdem} />
+              <SortableHead label="Situação" column="status" sort={ordem} onSort={setOrdem} />
               <TableHead>Token</TableHead>
               <TableHead>Secret</TableHead>
-              <TableHead>Provider</TableHead>
+              <SortableHead label="Provider" column="provider" sort={ordem} onSort={setOrdem} />
             </TableRow>
           </TableHeader>
 
@@ -96,7 +107,7 @@ export function RepositoriesPage() {
               </TableRow>
             )}
 
-            {repositorios.map((repositorio) => (
+            {sortRows(repositorios, ordem, valorParaOrdenar).map((repositorio) => (
               <TableRow
                 key={repositorio.id}
                 className="cursor-pointer"

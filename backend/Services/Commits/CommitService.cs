@@ -1,5 +1,6 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
@@ -89,8 +90,7 @@ public sealed class CommitService : ICommitService
 
         var totalItems = await query.CountAsync(cancellationToken);
 
-        var items = await query
-            .OrderByDescending(x => x.CommitTimestamp)
+        var items = await Sort(query, request.SortBy, request.SortDesc)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(x => new CommitListItemResponse(
@@ -112,6 +112,48 @@ public sealed class CommitService : ICommitService
             .ToListAsync(cancellationToken);
 
         return new PagedResult<CommitListItemResponse>(items, page, pageSize, totalItems);
+    }
+
+    // coluna desconhecida ou vazia cai na ordem padrao: mais recentes primeiro.
+    // O Id no final desempata, pra paginacao nao repetir nem pular commit
+    private static IQueryable<Commit> Sort(IQueryable<Commit> query, string? sortBy, bool desc)
+    {
+        IOrderedQueryable<Commit> ordered;
+
+        switch (sortBy)
+        {
+            case "message":
+                ordered = desc ? query.OrderByDescending(x => x.Message) : query.OrderBy(x => x.Message);
+                break;
+            case "author":
+                ordered = desc ? query.OrderByDescending(x => x.AuthorName) : query.OrderBy(x => x.AuthorName);
+                break;
+            case "date":
+                ordered = desc ? query.OrderByDescending(x => x.CommitTimestamp) : query.OrderBy(x => x.CommitTimestamp);
+                break;
+            case "changes":
+                ordered = desc
+                    ? query.OrderByDescending(x => x.Additions + x.Deletions)
+                    : query.OrderBy(x => x.Additions + x.Deletions);
+                break;
+            case "type":
+                ordered = desc
+                    ? query.OrderByDescending(x => x.Analysis!.ChangeType)
+                    : query.OrderBy(x => x.Analysis!.ChangeType);
+                break;
+            case "criticality":
+                ordered = desc
+                    ? query.OrderByDescending(x => x.Analysis!.Criticality)
+                    : query.OrderBy(x => x.Analysis!.Criticality);
+                break;
+            case "status":
+                ordered = desc ? query.OrderByDescending(x => x.Status) : query.OrderBy(x => x.Status);
+                break;
+            default:
+                return query.OrderByDescending(x => x.CommitTimestamp).ThenByDescending(x => x.Id);
+        }
+
+        return ordered.ThenByDescending(x => x.CommitTimestamp).ThenByDescending(x => x.Id);
     }
 
     public async Task<CommitDetailResponse> GetAsync(int id, CancellationToken cancellationToken)

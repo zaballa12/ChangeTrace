@@ -22,6 +22,9 @@ public sealed class ListCommitsRequest
 
     public CommitStatus? Status { get; init; }
 
+    public string? SortBy { get; init; }
+    public bool SortDesc { get; init; }
+
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
 }
