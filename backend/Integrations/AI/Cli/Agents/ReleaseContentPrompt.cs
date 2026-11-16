@@ -27,8 +27,15 @@ public static class ReleaseContentPrompt
         - title: curto, com até umas 10 palavras, sem nome de classe, método ou arquivo.
         - customerText: o que muda para quem usa o sistema, em linguagem de usuário, de uma a
           três frases. Use null quando audience for Internal.
-        - technicalText: o que foi feito, escrito para o time, de uma a três frases. Cite os
-          pontos de atenção quando houver.
+        - technicalText: texto para o time interno, pensado para suporte e produto, de duas a
+          quatro frases completas, fáceis de ler:
+          - Primeira frase: o que é e como funciona, na visão de quem usa o sistema.
+          - Depois, o que o suporte precisa saber para atender: onde configura, quando
+            acontece e quando não acontece, limitações e regras.
+          - Riscos de implantação só se forem relevantes, numa frase. Nada de roteiro de teste
+            ("validar", "testar", "conferir").
+          - Proibido: colunas, tabelas, scripts, refatoração, comentários de código e nomes
+            técnicos (classe, método, arquivo, campo do banco).
         - Caminho no sistema: alguns commits trazem "Onde fica", o caminho no menu até a
           mudança. Cite esse caminho no customerText e no technicalText quando ele ajuda a
           achar a mudança (uma configuração, uma tela nova, uma listagem que mudou), por
