@@ -53,14 +53,21 @@ public static class CommitAnalyzerPrompt
         - reviewEffort: de 1 a 5, o esforço para alguém revisar este commit (1 trivial,
           3 moderado, 5 muito alto). Considere tamanho, complexidade e risco, não só linhas.
         - modules: de 1 a 3 módulos afetados (veja a seção Módulos).
-        - location: o caminho no menu até onde a mudança aparece para o usuário, no formato
-          "Menu > Submenu > Tela", com os nomes como aparecem no sistema. Em configuração,
-          inclua a aba ou seção ("Configurações > Filial > aba Estoque"). Preencha só quando
-          a mudança tem um lugar para ir ver: configuração nova ou alterada, tela nova, ou uma
-          tela ou listagem específica que mudou. Para achar, procure no código onde o menu é
-          montado (layout, menu, rotas) a entrada que leva à tela alterada. Use null em rotina
-          automática, integração, script ou ajuste interno, e quando não encontrar no menu:
-          não invente caminho.
+        - location: o caminho no menu até onde a mudança aparece para o usuário. Preencha só
+          quando a mudança tem um lugar para ir ver: configuração nova ou alterada, tela nova,
+          ou uma tela ou listagem específica que mudou. Como montar:
+          - Abra o arquivo onde o menu é montado (layout, menu, rotas) e ache a entrada que
+            leva à tela alterada. Não deduza o caminho pelo nome da tela.
+          - Escreva os itens do menu exatamente como aparecem, do primeiro nível até a tela,
+            separados por " > ". Não acrescente nível que não existe no menu: um item de
+            primeiro nível fica sozinho ("Timeline"), sem "Home" na frente.
+          - Vá até a tela final, não pare num grupo ("Indicadores > Dashboards > Utilização",
+            não "Indicadores > Dashboards").
+          - Em configuração, acrescente a aba ou seção no fim ("Configurações > Filial > aba
+            Estoque").
+          - Só o caminho, sem explicação, parênteses ou observação.
+          Use null em rotina automática, integração, script ou ajuste interno, e quando não
+          encontrar a tela no menu: não invente caminho.
         - confidence: de 0 a 1, o quanto você confia nesta análise. Se o diff foi pequeno
           demais para concluir, ou se não conseguiu confirmar o contexto no código, use um
           valor baixo em vez de adivinhar.

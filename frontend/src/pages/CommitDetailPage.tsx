@@ -234,7 +234,7 @@ export function CommitDetailPage() {
                 </Bloco>
 
                 {commit.analysis.reviewEffort !== null && (
-                  <Bloco titulo="Indicadores">
+                  <Bloco titulo="Impacto técnico">
                     <Indicadores analysis={commit.analysis} />
                   </Bloco>
                 )}
