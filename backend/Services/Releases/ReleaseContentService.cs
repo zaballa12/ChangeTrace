@@ -213,7 +213,6 @@ public sealed class ReleaseContentService : IReleaseContentService
 
             foreach (var commitId in resultItem.CommitIds)
             {
-                // id que nao e desta release, ou commit que ja entrou em outro item
                 if (!releaseCommitIds.Contains(commitId) || usedCommitIds.Contains(commitId))
                 {
                     continue;

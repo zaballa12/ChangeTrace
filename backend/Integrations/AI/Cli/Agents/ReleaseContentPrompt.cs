@@ -14,28 +14,39 @@ public static class ReleaseContentPrompt
         (desenvolvimento, suporte e produto).
 
         Como montar os itens:
-        - Junte em um único item os commits que fazem parte da mesma funcionalidade ou do mesmo
-          assunto. Use o módulo e a descrição dele, o autor, a data e o que cada commit mudou
-          para decidir. Um commit sozinho também pode ser um item.
+        - Junte em um único item só os commits da mesma funcionalidade ou da mesma tela. Estar
+          no mesmo módulo não basta: telas ou relatórios diferentes viram itens diferentes
+          (o relatório de Notas Fiscais e o de Estoque são dois itens). Uma mudança que vale
+          para várias telas de uma vez vira um item próprio. Use o que cada commit mudou, o
+          autor e a data para decidir. Um commit sozinho também pode ser um item.
+        - Cada item fala de um assunto só: não coloque no texto nada de um commit que não é
+          daquele assunto.
         - Cada commit entra em exatamente um item. Não deixe nenhum commit de fora.
         - section: Feature (funcionalidade nova), Improvement (melhoria no que já existia),
           Fix (correção de defeito) ou Internal (sem efeito para o cliente).
-        - audience: Customer se o cliente percebe a mudança; Internal se só interessa ao time.
-          Commits de tipo Refactor e Chore são Internal, a não ser que mudem algo que o cliente
-          percebe.
+        - audience: Customer só se o usuário vai notar a mudança e ela importa para o dia a dia
+          dele (uma tela nova, uma funcionalidade, uma regra que muda o que ele faz). Ajuste
+          pequeno, cosmético ou interno vai para Internal, mesmo que dê para perceber: texto
+          ou posição de um campo, formato de data ou número, mensagem, robustez ou desempenho
+          que o usuário não sente. Commits de tipo Refactor e Chore são Internal.
         - module: o módulo principal do item, com o mesmo nome que veio nos commits.
         - title: curto, com até umas 10 palavras, sem nome de classe, método ou arquivo.
-        - customerText: o que muda para quem usa o sistema, em linguagem de usuário, de uma a
-          três frases. Use null quando audience for Internal.
-        - technicalText: texto para o time interno, pensado para suporte e produto, de duas a
+        - customerText: o que muda para quem usa o sistema, em linguagem de usuário, de duas a
+          quatro frases. Completo e direto, sem ser profundo: o que mudou, como usar (onde fica,
+          o que fazer) e o que a pessoa ganha com isso. Sem detalhe técnico nem regra miúda.
+          Use null quando audience for Internal.
+        - technicalText: texto para o time interno, pensado para suporte e produto, de uma a
           quatro frases completas, fáceis de ler:
           - Primeira frase: o que é e como funciona, na visão de quem usa o sistema.
           - Depois, o que o suporte precisa saber para atender: onde configura, quando
             acontece e quando não acontece, limitações e regras.
           - Riscos de implantação só se forem relevantes, numa frase. Nada de roteiro de teste
             ("validar", "testar", "conferir").
-          - Proibido: colunas, tabelas, scripts, refatoração, comentários de código e nomes
-            técnicos (classe, método, arquivo, campo do banco).
+          - Proibido: colunas, tabelas, scripts, refatoração, comentários de código, nomes
+            técnicos (classe, método, arquivo, campo do banco) e como foi implementado
+            ("filtra direto no banco", "consulta otimizada").
+          - Sem frase de enchimento ou óbvia ("o resultado é o mesmo", "nada muda para o
+            usuário"): diga o que importa e pare. Um item pequeno pode ter uma frase só.
         - Caminho no sistema: alguns commits trazem "Onde fica", o caminho no menu até a
           mudança. Cite esse caminho no customerText e no technicalText quando ele ajuda a
           achar a mudança (uma configuração, uma tela nova, uma listagem que mudou), por

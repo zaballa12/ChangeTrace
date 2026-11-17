@@ -254,14 +254,13 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                     onSort={ordenar}
                     className="text-right"
                   />
-                  <TableHead>Conteúdo</TableHead>
                 </TableRow>
               </TableHeader>
 
               <TableBody>
                 {resultado.items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                       Nenhuma release encontrada.
                     </TableCell>
                   </TableRow>
@@ -269,8 +268,17 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
 
                 {resultado.items.map((release) => (
                   <TableRow key={release.id} className="cursor-pointer" onClick={() => abrir(release)}>
+                    {/* acoes sempre na primeira coluna; stopPropagation: o clique nao abre a release */}
                     <TableCell>
-                      <RowActions onView={() => abrir(release)} />
+                      <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                        <RowActions onView={() => abrir(release)} />
+                        <BotaoConteudo
+                          release={release}
+                          enviando={enviandoId === release.id}
+                          onGerar={() => void gerarConteudo(release)}
+                          onAbrir={() => navigate(`/releases/${release.id}/conteudo`)}
+                        />
+                      </div>
                     </TableCell>
 
                     <TableCell>
@@ -310,15 +318,6 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                     <TableCell className="text-right tabular-nums">{release.improvements}</TableCell>
                     <TableCell className="text-right tabular-nums">{release.fixes}</TableCell>
 
-                    {/* stopPropagation: o clique no botao nao abre o detalhe da release */}
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <BotaoConteudo
-                        release={release}
-                        enviando={enviandoId === release.id}
-                        onGerar={() => void gerarConteudo(release)}
-                        onAbrir={() => navigate(`/releases/${release.id}/conteudo`)}
-                      />
-                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -367,23 +366,21 @@ function BotaoConteudo({ release, enviando, onGerar, onAbrir }: BotaoConteudoPro
   const rascunho = release.status === 'Draft'
 
   if (!rascunho && release.commits === 0) {
-    return <span className="text-muted-foreground">-</span>
+    return null
   }
 
   if (gerandoConteudo(release)) {
     return (
-      <Button variant="outline" size="sm" disabled>
+      <Button variant="ghost" size="icon-sm" title="Gerando conteúdo..." aria-label="Gerando conteúdo" disabled>
         <Loader2 className="animate-spin" />
-        Gerando...
       </Button>
     )
   }
 
   if (release.contentStatus === 'Done') {
     return (
-      <Button variant="outline" size="sm" onClick={onAbrir}>
+      <Button variant="ghost" size="icon-sm" title="Ver conteúdo" aria-label="Ver conteúdo" onClick={onAbrir}>
         <FileText />
-        Ver conteúdo
       </Button>
     )
   }
@@ -391,9 +388,15 @@ function BotaoConteudo({ release, enviando, onGerar, onAbrir }: BotaoConteudoPro
   // a tela de conteudo mostra o erro e deixa tentar de novo
   if (release.contentStatus === 'Failed') {
     return (
-      <Button variant="outline" size="sm" className="text-destructive" onClick={onAbrir}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        title="A geração do conteúdo falhou: ver erro"
+        aria-label="Ver erro da geração do conteúdo"
+        className="text-destructive hover:text-destructive"
+        onClick={onAbrir}
+      >
         <TriangleAlert />
-        Ver erro
       </Button>
     )
   }
@@ -402,18 +405,23 @@ function BotaoConteudo({ release, enviando, onGerar, onAbrir }: BotaoConteudoPro
     return (
       // o title fica no span: botao desabilitado nao mostra dica em todo navegador
       <span title={`${release.unanalyzedCommits} commit(s) sem análise. Analise todos para gerar o conteúdo.`}>
-        <Button variant="outline" size="sm" disabled>
+        <Button variant="ghost" size="icon-sm" aria-label="Gerar conteúdo" disabled>
           <Sparkles />
-          Gerar conteúdo
         </Button>
       </span>
     )
   }
 
   return (
-    <Button variant="outline" size="sm" disabled={enviando} onClick={onGerar}>
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      title="Gerar conteúdo"
+      aria-label="Gerar conteúdo"
+      disabled={enviando}
+      onClick={onGerar}
+    >
       <Sparkles />
-      Gerar conteúdo
     </Button>
   )
 }

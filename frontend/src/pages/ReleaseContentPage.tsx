@@ -211,8 +211,8 @@ function ConteudoDaVersao({ id }: { id: number }) {
       {gerando && (
         <Card>
           <CardContent className="flex items-center gap-3 text-sm text-muted-foreground">
-            <Loader2 className="size-5 shrink-0 animate-spin text-primary" />A IA está gerando o
-            conteúdo desta versão. Costuma levar alguns minutos, e esta tela se atualiza sozinha.
+            <Loader2 className="size-5 shrink-0 animate-spin text-primary" />
+            Gerando o conteúdo. Pode levar alguns minutos.
           </CardContent>
         </Card>
       )}
