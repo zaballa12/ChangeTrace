@@ -157,6 +157,12 @@
 }
 /* impressao (PDF) sai clara mesmo com a tela escura: fundo branco e texto escuro no papel */
 @media print {
+  /* sem isso o navegador nao imprime as cores das etiquetas e selos */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   .dark {
     color-scheme: light;
     --background: oklch(1 0 0);

@@ -49,6 +49,15 @@ const corDaSecao: Record<ReleaseContentSection, string> = {
   Internal: 'bg-zinc-500',
 }
 
+// etiqueta de tipo ao lado do titulo: ajuda a bater o olho, inclusive no PDF
+// HOT e o destaque da versao; o resto vai pela secao
+function etiquetaDoItem(item: ReleaseContentItem) {
+  if (item.isHighlight) return { texto: 'HOT', cor: 'bg-orange-500 text-white' }
+  if (item.section === 'Fix') return { texto: 'FIX', cor: 'bg-teal-500 text-white' }
+  if (item.section === 'Internal') return { texto: 'INTERNO', cor: 'bg-zinc-500 text-white' }
+  return { texto: 'NEW', cor: 'bg-blue-500 text-white' }
+}
+
 export function ReleaseContentPage() {
   const { id } = useParams()
 
@@ -452,6 +461,15 @@ function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
+        <Badge
+          className={cn(
+            'border-transparent px-1.5 text-[10px] font-bold tracking-wide',
+            etiquetaDoItem(item).cor,
+          )}
+        >
+          {etiquetaDoItem(item).texto}
+        </Badge>
+
         <h3 className="font-semibold leading-snug">{item.title}</h3>
 
         {item.isHighlight && (

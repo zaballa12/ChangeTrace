@@ -21,6 +21,10 @@ public static class ReleaseContentPrompt
           autor e a data para decidir. Um commit sozinho também pode ser um item.
         - Cada item fala de um assunto só: não coloque no texto nada de um commit que não é
           daquele assunto.
+        - Funcionalidade que ficou escondida ou desligada na versão (tirada do menu, oculta,
+          ainda incompleta) não é entrega: use section Internal e audience Internal, e comece
+          o technicalText com "Ainda não liberado:", dizendo em uma frase que ela foi
+          escondida e o que já existe no código. Não detalhe o funcionamento.
         - Cada commit entra em exatamente um item. Não deixe nenhum commit de fora.
         - section: Feature (funcionalidade nova), Improvement (melhoria no que já existia),
           Fix (correção de defeito) ou Internal (sem efeito para o cliente).
