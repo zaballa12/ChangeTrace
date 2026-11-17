@@ -207,7 +207,7 @@ public sealed class ReleaseContentService : IReleaseContentService
                 Module = resultItem.Module,
                 Title = resultItem.Title,
                 CustomerText = resultItem.CustomerText,
-                TechnicalText = resultItem.TechnicalText,
+                TechnicalText = resultItem.TechnicalText ?? string.Empty,
                 IsHighlight = resultItem.IsHighlight
             };
 
@@ -256,12 +256,22 @@ public sealed class ReleaseContentService : IReleaseContentService
                 Section = ReleaseContentSection.Internal,
                 Audience = ReleaseContentAudience.Internal,
                 Title = title,
-                TechnicalText = commit.Analysis!.Summary,
+                CustomerText = commit.Analysis!.Summary,
+                TechnicalText = string.Empty,
                 Position = items.Count
             };
 
             item.Commits.Add(new ReleaseContentItemCommit { CommitId = commit.Id });
             items.Add(item);
+        }
+
+        // secao e depois a ordem da IA, igual a tela
+        var number = 1;
+
+        foreach (var item in items.OrderBy(x => x.Section).ThenBy(x => x.Position))
+        {
+            item.Number = number;
+            number++;
         }
 
         return items;
@@ -328,6 +338,7 @@ public sealed class ReleaseContentService : IReleaseContentService
             .OrderBy(x => x.Position)
             .Select(x => new ReleaseContentItemResponse(
                 x.Id,
+                x.Number,
                 x.Section,
                 x.Audience,
                 x.Module,

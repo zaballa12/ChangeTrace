@@ -180,6 +180,7 @@ export type ReleaseContentItemCommit = {
 
 export type ReleaseContentItem = {
   id: number
+  number: number
   section: ReleaseContentSection
   audience: ReleaseContentAudience
   module: string | null

@@ -443,11 +443,10 @@ function Secao({ secao, itens, visao, aberta, onToggle }: SecaoProps) {
 }
 
 function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
-  let texto = item.technicalText
-
-  if (visao === 'cliente' && item.customerText) {
-    texto = item.customerText
-  }
+  // a descricao e a mesma nas duas visoes; o time ve tambem os detalhes de regra.
+  // Conteudo gerado antes disso pode ter item interno sem descricao: usa o texto do time
+  const descricao = item.customerText ?? item.technicalText
+  const detalhes = visao === 'time' && item.customerText ? item.technicalText : ''
 
   // dentro da secao "Interno" o selo seria repetido
   const mostrarSeloInterno =
@@ -461,6 +460,13 @@ function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
+        {/* so pro time: e como o suporte se refere ao item ("12 testado") */}
+        {visao === 'time' && (
+          <span className="min-w-6 font-mono text-sm font-semibold text-muted-foreground tabular-nums">
+            {item.number}.
+          </span>
+        )}
+
         <Badge
           className={cn(
             'border-transparent px-1.5 text-[10px] font-bold tracking-wide',
@@ -488,7 +494,14 @@ function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
         )}
       </div>
 
-      <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{texto}</p>
+      <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{descricao}</p>
+
+      {detalhes && (
+        <p className="rounded-md bg-muted/60 px-3 py-2 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+          <span className="font-medium text-foreground">Para o time: </span>
+          {detalhes}
+        </p>
+      )}
 
       {visao === 'time' && <CommitsDoItem commits={item.commits} />}
     </li>

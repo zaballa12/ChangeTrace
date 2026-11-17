@@ -16,8 +16,6 @@ const audienceTitles: Record<ReleaseContentAudience, string> = {
   Internal: 'Time',
 }
 
-const sectionOrder = Object.keys(sectionTitles) as ReleaseContentSection[]
-
 // ; e BOM: o Excel em portugues abre direto, com acentos e colunas certas
 const SEPARADOR = ';'
 
@@ -28,22 +26,22 @@ function celula(valor: string) {
 // a planilha leva tudo, dos dois publicos: quem abre filtra pela coluna Publico
 export function exportSpreadsheet(conteudo: ReleaseContent) {
   const cabecalho = [
+    'Nº',
     'Seção',
     'Público',
     'Módulo',
     'Título',
     'Destaque',
-    'Texto para o cliente',
-    'Texto técnico',
+    'Descrição',
+    'Detalhes para o time',
     'Commits',
   ]
 
-  const itens = [...conteudo.items].sort(
-    (a, b) => sectionOrder.indexOf(a.section) - sectionOrder.indexOf(b.section),
-  )
+  const itens = [...conteudo.items].sort((a, b) => a.number - b.number)
 
   const linhas = itens.map((item) =>
     [
+      String(item.number),
       sectionTitles[item.section],
       audienceTitles[item.audience],
       item.module ?? '',

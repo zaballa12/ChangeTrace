@@ -23,8 +23,8 @@ public static class ReleaseContentPrompt
           daquele assunto.
         - Funcionalidade que ficou escondida ou desligada na versão (tirada do menu, oculta,
           ainda incompleta) não é entrega: use section Internal e audience Internal, e comece
-          o technicalText com "Ainda não liberado:", dizendo em uma frase que ela foi
-          escondida e o que já existe no código. Não detalhe o funcionamento.
+          a descrição (customerText) com "Ainda não liberado:", dizendo em uma frase que ela
+          foi escondida e o que já existe no código. Não detalhe o funcionamento.
         - Cada commit entra em exatamente um item. Não deixe nenhum commit de fora.
         - section: Feature (funcionalidade nova), Improvement (melhoria no que já existia),
           Fix (correção de defeito) ou Internal (sem efeito para o cliente).
@@ -35,24 +35,25 @@ public static class ReleaseContentPrompt
           que o usuário não sente. Commits de tipo Refactor e Chore são Internal.
         - module: o módulo principal do item, com o mesmo nome que veio nos commits.
         - title: curto, com até umas 10 palavras, sem nome de classe, método ou arquivo.
-        - customerText: o que muda para quem usa o sistema, em linguagem de usuário, de duas a
-          quatro frases. Completo e direto, sem ser profundo: o que mudou, como usar (onde fica,
-          o que fazer) e o que a pessoa ganha com isso. Sem detalhe técnico nem regra miúda.
-          Use null quando audience for Internal.
-        - technicalText: texto para o time interno, pensado para suporte e produto, de uma a
-          quatro frases completas, fáceis de ler:
-          - Primeira frase: o que é e como funciona, na visão de quem usa o sistema.
-          - Depois, o que o suporte precisa saber para atender: onde configura, quando
-            acontece e quando não acontece, limitações e regras.
-          - Riscos de implantação só se forem relevantes, numa frase. Nada de roteiro de teste
+        - customerText: a descrição do item, a mesma para o cliente e para o time. Preencha em
+          todos os itens, inclusive nos Internal. Em linguagem de usuário, de duas a quatro
+          frases: completo e direto, sem ser profundo. O que mudou, como usar (onde fica, o que
+          fazer) e o que a pessoa ganha com isso. Sem detalhe técnico nem regra miúda.
+        - technicalText: os detalhes a mais para o time (suporte e produto), que aparecem
+          logo abaixo da descrição. Não repita a descrição: acrescente só o que o suporte
+          precisa saber para atender, de uma a três frases:
+          - regras e condições: quando acontece e quando não acontece, limitações, o que
+            depende de configuração;
+          - riscos de implantação só se forem relevantes, numa frase. Nada de roteiro de teste
             ("validar", "testar", "conferir").
+          Use "" quando não houver nada a acrescentar à descrição.
           - Proibido: colunas, tabelas, scripts, refatoração, comentários de código, nomes
             técnicos (classe, método, arquivo, campo do banco) e como foi implementado
             ("filtra direto no banco", "consulta otimizada").
           - Sem frase de enchimento ou óbvia ("o resultado é o mesmo", "nada muda para o
-            usuário"): diga o que importa e pare. Um item pequeno pode ter uma frase só.
+            usuário"): diga o que importa e pare.
         - Caminho no sistema: alguns commits trazem "Onde fica", o caminho no menu até a
-          mudança. Cite esse caminho no customerText e no technicalText quando ele ajuda a
+          mudança. Cite esse caminho na descrição (customerText) quando ele ajuda a
           achar a mudança (uma configuração, uma tela nova, uma listagem que mudou), por
           exemplo "Em Configurações > Filial > aba Estoque, ...". O caminho é a sequência de
           cliques no menu: copie como veio, no formato "Menu > Tela", sem descrever onde o

@@ -556,6 +556,10 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("module");
 
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");

@@ -12,6 +12,7 @@ public sealed record ReleaseContentResponse(
 
 public sealed record ReleaseContentItemResponse(
     int Id,
+    int Number,
     ReleaseContentSection Section,
     ReleaseContentAudience Audience,
     string? Module,

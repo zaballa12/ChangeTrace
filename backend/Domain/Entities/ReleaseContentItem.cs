@@ -26,5 +26,8 @@ public class ReleaseContentItem
 
     public int Position { get; set; }
 
+    // numero do item na versao, pro time se referir a ele ("12 testado"); segue a ordem da tela
+    public int Number { get; set; }
+
     public ICollection<ReleaseContentItemCommit> Commits { get; set; } = new List<ReleaseContentItemCommit>();
 }
