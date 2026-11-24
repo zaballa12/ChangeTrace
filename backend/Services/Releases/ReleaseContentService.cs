@@ -16,6 +16,9 @@ public interface IReleaseContentService
     Task QueueGenerationAsync(int releaseId, CancellationToken cancellationToken);
 
     Task GenerateAsync(int releaseId, CancellationToken cancellationToken);
+
+    Task UpdateItemAsync(
+        int releaseId, int itemId, UpdateReleaseContentItemRequest request, CancellationToken cancellationToken);
 }
 
 public sealed class ReleaseContentService : IReleaseContentService
@@ -287,6 +290,33 @@ public sealed class ReleaseContentService : IReleaseContentService
             .Where(x => x.Analysis != null)
             .OrderBy(x => x.CommitTimestamp)
             .ToListAsync(cancellationToken);
+    }
+
+    // o que a pessoa ajusta na tela depois de gerado; gerar de novo apaga os itens e as edicoes
+    public async Task UpdateItemAsync(
+        int releaseId, int itemId, UpdateReleaseContentItemRequest request, CancellationToken cancellationToken)
+    {
+        var item = await FindItemAsync(releaseId, itemId, cancellationToken);
+
+        item.Title = request.Title;
+        item.CustomerText = request.Description;
+        item.IsHighlight = request.IsHighlight;
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<ReleaseContentItem> FindItemAsync(
+        int releaseId, int itemId, CancellationToken cancellationToken)
+    {
+        var item = await _db.ReleaseContentItems
+            .FirstOrDefaultAsync(x => x.Id == itemId && x.ReleaseId == releaseId, cancellationToken);
+
+        if (item == null)
+        {
+            throw new NotFoundException($"Item {itemId} do conteúdo não encontrado.");
+        }
+
+        return item;
     }
 
     private async Task<Release> FindReleaseAsync(int releaseId, CancellationToken cancellationToken)

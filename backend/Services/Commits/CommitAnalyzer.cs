@@ -159,6 +159,26 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
                 .ToList()
         });
 
+        // decisao de negocio vai pra linha do tempo; se o commit ja tem uma (reanalise),
+        // fica a que esta la, que pode ter sido editada na tela
+        if (!string.IsNullOrWhiteSpace(result.Decision))
+        {
+            var hasDecision = await _db.Decisions.AnyAsync(x => x.CommitId == commit.Id, cancellationToken);
+
+            if (!hasDecision)
+            {
+                _db.Decisions.Add(new Decision
+                {
+                    RepositoryId = commit.RepositoryId,
+                    CommitId = commit.Id,
+                    DecidedAt = commit.CommitTimestamp,
+                    Title = result.Decision,
+                    Module = result.Modules.FirstOrDefault(),
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 

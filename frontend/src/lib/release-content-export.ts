@@ -35,6 +35,8 @@ export function exportSpreadsheet(conteudo: ReleaseContent) {
     'Descrição',
     'Detalhes para o time',
     'Commits',
+    'Testado',
+    'Observação do teste',
   ]
 
   const itens = [...conteudo.items].sort((a, b) => a.number - b.number)
@@ -50,6 +52,9 @@ export function exportSpreadsheet(conteudo: ReleaseContent) {
       item.customerText ?? '',
       item.technicalText,
       item.commits.map((commit) => commit.commitSha.slice(0, 7)).join(', '),
+      // em branco: quem testa preenche na planilha
+      '',
+      '',
     ]
       .map(celula)
       .join(SEPARADOR),

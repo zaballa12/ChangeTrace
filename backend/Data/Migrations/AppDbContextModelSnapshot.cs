@@ -366,6 +366,59 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.ToTable("commit_modules", (string)null);
                 });
 
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.Decision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CommitId")
+                        .HasColumnType("integer")
+                        .HasColumnName("commit_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Module")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("module");
+
+                    b.Property<int>("RepositoryId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repository_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_decisions");
+
+                    b.HasIndex("CommitId")
+                        .HasDatabaseName("ix_decisions_commit_id");
+
+                    b.HasIndex("RepositoryId")
+                        .HasDatabaseName("ix_decisions_repository_id");
+
+                    b.ToTable("decisions", (string)null);
+                });
+
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.PushEvent", b =>
                 {
                     b.Property<int>("Id")
@@ -480,6 +533,10 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("notes");
 
+                    b.Property<int?>("ParentReleaseId")
+                        .HasColumnType("integer")
+                        .HasColumnName("parent_release_id");
+
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
@@ -521,6 +578,9 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.HasIndex("GitHubReleaseId")
                         .IsUnique()
                         .HasDatabaseName("ix_releases_github_release_id");
+
+                    b.HasIndex("ParentReleaseId")
+                        .HasDatabaseName("ix_releases_parent_release_id");
 
                     b.HasIndex("RepositoryId", "TagName")
                         .IsUnique()
@@ -900,6 +960,26 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.Navigation("CommitAnalysis");
                 });
 
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.Decision", b =>
+                {
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.Commit", "Commit")
+                        .WithMany()
+                        .HasForeignKey("CommitId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_decisions_commits_commit_id");
+
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.Repository", "Repository")
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisions_repositories_repository_id");
+
+                    b.Navigation("Commit");
+
+                    b.Navigation("Repository");
+                });
+
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.PushEvent", b =>
                 {
                     b.HasOne("ChangeTrace.Api.Domain.Entities.Repository", "Repository")
@@ -914,12 +994,20 @@ namespace ChangeTrace.Api.Data.Migrations
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.Release", b =>
                 {
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.Release", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentReleaseId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_releases_releases_parent_release_id");
+
                     b.HasOne("ChangeTrace.Api.Domain.Entities.Repository", "Repository")
                         .WithMany("Releases")
                         .HasForeignKey("RepositoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_releases_repositories_repository_id");
+
+                    b.Navigation("Parent");
 
                     b.Navigation("Repository");
                 });

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ExternalLink, RefreshCw } from 'lucide-react'
+import { Link } from 'react-router'
+import { ExternalLink, Flame, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   analyzeRelease,
@@ -11,7 +12,7 @@ import type { ChangeType } from '@/api/types'
 import { BarListCard, type BarListItem } from '@/components/BarListCard'
 import { ChangeTypeBadge, CriticalityBadge } from '@/components/CommitBadges'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAlert } from '@/context/alert'
 import { useConfirm } from '@/context/confirm'
 
@@ -107,6 +108,8 @@ export function ReleaseSummaryPanel({ release, onAtualizada }: ReleaseSummaryPan
         </div>
       </div>
 
+      <Hotfixes release={release} />
+
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <Numero titulo="Commits" valor={summary.commits} detalhe={detalharCommits(summary)} />
         <Numero titulo="Funcionalidades" valor={contar('Feature')} />
@@ -161,6 +164,60 @@ export function ReleaseSummaryPanel({ release, onAtualizada }: ReleaseSummaryPan
         />
       </div>
     </div>
+  )
+}
+
+// os problemas que apareceram depois da versao: as releases de hotfix vinculadas a ela
+function Hotfixes({ release }: { release: ReleaseDetail }) {
+  if (release.hotfixes.length === 0) {
+    return null
+  }
+
+  const correcoes = release.hotfixes.reduce((total, x) => total + x.fixes, 0)
+  const partes = [`${correcoes} correção(ões)`]
+
+  const primeiro = release.hotfixes.find((x) => x.publishedAt !== null)
+
+  if (primeiro && primeiro.publishedAt && release.publishedAt) {
+    const dias =
+      (new Date(primeiro.publishedAt).getTime() - new Date(release.publishedAt).getTime()) / 86400000
+
+    partes.push(`primeiro hotfix ${formatarDias(Math.max(dias, 0))} depois da versão`)
+  }
+
+  return (
+    <Card className="border-orange-500/40">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Flame className="size-4 text-orange-500" />
+          Hotfixes desta versão ({release.hotfixes.length})
+          <span className="font-normal text-muted-foreground">· {partes.join(' · ')}</span>
+        </CardTitle>
+      </CardHeader>
+
+      <CardContent>
+        <ul className="divide-y rounded-lg border">
+          {release.hotfixes.map((hotfix) => (
+            <li key={hotfix.id}>
+              <Link
+                to={`/releases/${hotfix.id}`}
+                className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-muted/50"
+              >
+                <span className="font-mono font-medium">{hotfix.tagName}</span>
+                <span className="text-muted-foreground">
+                  {hotfix.publishedAt
+                    ? new Date(hotfix.publishedAt).toLocaleDateString('pt-BR')
+                    : 'rascunho'}
+                </span>
+                <span className="ml-auto text-muted-foreground tabular-nums">
+                  {hotfix.commits} commit(s) · {hotfix.fixes} correção(ões)
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   )
 }
 

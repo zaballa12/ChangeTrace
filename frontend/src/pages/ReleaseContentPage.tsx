@@ -7,6 +7,7 @@ import {
   ChevronsUpDown,
   FileDown,
   Loader2,
+  Pencil,
   RefreshCw,
   Sheet,
   Sparkles,
@@ -19,9 +20,11 @@ import {
 import {
   generateReleaseContent,
   getReleaseContent,
+  updateReleaseContentItem,
   type ReleaseContent,
   type ReleaseContentAttentionCommit,
   type ReleaseContentItem,
+  type ReleaseContentItemEdit,
   type ReleaseContentItemCommit,
   type ReleaseContentSection,
 } from '@/api/releases'
@@ -29,6 +32,8 @@ import { BackButton } from '@/components/BackButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConfirm } from '@/context/confirm'
 import { useAlert } from '@/context/alert'
@@ -121,7 +126,8 @@ function ConteudoDaVersao({ id }: { id: number }) {
     if (conteudo !== null && conteudo.status === 'Done') {
       const confirmado = await confirmar({
         title: 'Gerar o conteúdo de novo?',
-        description: 'O conteúdo atual desta versão é apagado e a IA gera outro no lugar.',
+        description:
+          'O conteúdo atual desta versão é apagado, junto com o que foi editado nele, e a IA gera outro no lugar.',
         confirmLabel: 'Gerar de novo',
       })
 
@@ -143,6 +149,23 @@ function ConteudoDaVersao({ id }: { id: number }) {
     } finally {
       setEnviando(false)
     }
+  }
+
+  async function salvarItem(item: ReleaseContentItem, dados: ReleaseContentItemEdit) {
+    await updateReleaseContentItem(id, item.id, dados)
+
+    setConteudo((atual) => {
+      if (atual === null) return atual
+
+      return {
+        ...atual,
+        items: atual.items.map((x) =>
+          x.id === item.id
+            ? { ...x, title: dados.title, customerText: dados.description, isHighlight: dados.isHighlight }
+            : x,
+        ),
+      }
+    })
   }
 
   if (carregando) {
@@ -245,7 +268,7 @@ function ConteudoDaVersao({ id }: { id: number }) {
           {visao === 'time' && <AtencaoNaImplantacao commits={conteudo.attentionCommits} />}
 
           {/* key: trocar de visao abre todas as secoes de novo */}
-          <Itens key={visao} conteudo={conteudo} visao={visao} />
+          <Itens key={visao} conteudo={conteudo} visao={visao} onSalvarItem={salvarItem} />
         </>
       )}
     </div>
@@ -328,7 +351,15 @@ function OpcaoDeVisao({ icone: Icone, titulo, descricao, quantidade, ativa, onCl
   )
 }
 
-function Itens({ conteudo, visao }: { conteudo: ReleaseContent; visao: Visao }) {
+type SalvarItem = (item: ReleaseContentItem, dados: ReleaseContentItemEdit) => Promise<void>
+
+type ItensProps = {
+  conteudo: ReleaseContent
+  visao: Visao
+  onSalvarItem: SalvarItem
+}
+
+function Itens({ conteudo, visao, onSalvarItem }: ItensProps) {
   const [recolhidas, setRecolhidas] = useState<ReleaseContentSection[]>([])
 
   const visiveis = itensDaVisao(conteudo, visao)
@@ -393,6 +424,7 @@ function Itens({ conteudo, visao }: { conteudo: ReleaseContent; visao: Visao }) 
           secao={secao}
           itens={visiveis.filter((item) => item.section === secao)}
           visao={visao}
+          onSalvarItem={onSalvarItem}
           aberta={!recolhidas.includes(secao)}
           onToggle={() => alternar(secao)}
         />
@@ -405,11 +437,12 @@ type SecaoProps = {
   secao: ReleaseContentSection
   itens: ReleaseContentItem[]
   visao: Visao
+  onSalvarItem: SalvarItem
   aberta: boolean
   onToggle: () => void
 }
 
-function Secao({ secao, itens, visao, aberta, onToggle }: SecaoProps) {
+function Secao({ secao, itens, visao, onSalvarItem, aberta, onToggle }: SecaoProps) {
   return (
     <Card className="gap-0 overflow-hidden py-0 print:break-inside-auto">
       <button
@@ -435,14 +468,23 @@ function Secao({ secao, itens, visao, aberta, onToggle }: SecaoProps) {
       {/* recolhida some da tela, mas sai inteira no PDF */}
       <ul className={cn('divide-y border-t', !aberta && 'hidden print:block')}>
         {itens.map((item) => (
-          <Item key={item.id} item={item} visao={visao} />
+          <Item key={item.id} item={item} visao={visao} onSalvar={onSalvarItem} />
         ))}
       </ul>
     </Card>
   )
 }
 
-function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
+type ItemProps = {
+  item: ReleaseContentItem
+  visao: Visao
+  onSalvar: SalvarItem
+}
+
+function Item({ item, visao, onSalvar }: ItemProps) {
+  const alertar = useAlert()
+  const [editando, setEditando] = useState(false)
+
   // a descricao e a mesma nas duas visoes; o time ve tambem os detalhes de regra.
   // Conteudo gerado antes disso pode ter item interno sem descricao: usa o texto do time
   const descricao = item.customerText ?? item.technicalText
@@ -451,6 +493,34 @@ function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
   // dentro da secao "Interno" o selo seria repetido
   const mostrarSeloInterno =
     visao === 'time' && item.audience === 'Internal' && item.section !== 'Internal'
+
+  async function alternarDestaque() {
+    try {
+      await onSalvar(item, {
+        title: item.title,
+        description: descricao,
+        isHighlight: !item.isHighlight,
+      })
+    } catch (e) {
+      await alertar({
+        title: 'Não foi possível salvar o item',
+        description: (e as Error).message,
+      })
+    }
+  }
+
+  if (editando) {
+    return (
+      <li className="border-l-2 border-l-primary px-5 py-4">
+        <EdicaoDoItem
+          item={item}
+          descricao={descricao}
+          onSalvar={(dados) => onSalvar(item, dados)}
+          onFechar={() => setEditando(false)}
+        />
+      </li>
+    )
+  }
 
   return (
     <li
@@ -492,6 +562,29 @@ function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
             {item.module}
           </Badge>
         )}
+
+        <div className="ml-auto flex items-center gap-0.5 print:hidden">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={item.isHighlight ? 'Tirar o destaque' : 'Marcar como destaque'}
+            aria-label={item.isHighlight ? 'Tirar o destaque' : 'Marcar como destaque'}
+            aria-pressed={item.isHighlight}
+            onClick={() => void alternarDestaque()}
+          >
+            <Star className={cn(item.isHighlight && 'fill-amber-400 text-amber-400')} />
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="Editar item"
+            aria-label="Editar item"
+            onClick={() => setEditando(true)}
+          >
+            <Pencil />
+          </Button>
+        </div>
       </div>
 
       <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{descricao}</p>
@@ -505,6 +598,72 @@ function Item({ item, visao }: { item: ReleaseContentItem; visao: Visao }) {
 
       {visao === 'time' && <CommitsDoItem commits={item.commits} />}
     </li>
+  )
+}
+
+type EdicaoDoItemProps = {
+  item: ReleaseContentItem
+  descricao: string
+  onSalvar: (dados: ReleaseContentItemEdit) => Promise<void>
+  onFechar: () => void
+}
+
+function EdicaoDoItem({ item, descricao, onSalvar, onFechar }: EdicaoDoItemProps) {
+  const alertar = useAlert()
+
+  const [titulo, setTitulo] = useState(item.title)
+  const [texto, setTexto] = useState(descricao)
+  const [salvando, setSalvando] = useState(false)
+
+  async function salvar(evento: React.FormEvent) {
+    evento.preventDefault()
+    setSalvando(true)
+
+    try {
+      await onSalvar({
+        title: titulo.trim(),
+        description: texto.trim(),
+        isHighlight: item.isHighlight,
+      })
+      onFechar()
+    } catch (e) {
+      await alertar({
+        title: 'Não foi possível salvar o item',
+        description: (e as Error).message,
+      })
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <form className="space-y-3" onSubmit={(e) => void salvar(e)}>
+      <Input
+        aria-label="Título"
+        value={titulo}
+        maxLength={300}
+        required
+        autoFocus
+        onChange={(e) => setTitulo(e.target.value)}
+      />
+
+      <Textarea
+        aria-label="Descrição"
+        value={texto}
+        maxLength={4000}
+        required
+        rows={4}
+        onChange={(e) => setTexto(e.target.value)}
+      />
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" disabled={salvando} onClick={onFechar}>
+          Cancelar
+        </Button>
+        <Button type="submit" size="sm" disabled={salvando}>
+          Salvar
+        </Button>
+      </div>
+    </form>
   )
 }
 

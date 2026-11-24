@@ -87,7 +87,9 @@ public sealed class ReleaseQueryService : IReleaseQueryService
                 x.Commits.Count(c => c.Analysis != null && c.Analysis.ChangeType == ChangeType.Fix),
                 x.Commits.Count(c => c.Status == CommitStatus.Pending || c.Status == CommitStatus.Processing),
                 x.Commits.Count(c => c.Status != CommitStatus.Analyzed && c.Status != CommitStatus.Skipped),
-                x.ContentStatus))
+                x.ContentStatus,
+                x.ParentReleaseId,
+                x.Parent != null ? x.Parent.TagName : null))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ReleaseListItemResponse>(items, page, pageSize, totalItems);
@@ -173,6 +175,7 @@ public sealed class ReleaseQueryService : IReleaseQueryService
 
         var summary = await BuildSummaryAsync(release.Id, release.PublishedAt, cancellationToken);
         var commits = await ListCommitsAsync(release.Id, cancellationToken);
+        var hotfixes = await ListHotfixesAsync(release.Id, cancellationToken);
 
         return new ReleaseDetailResponse(
             release.Id,
@@ -187,8 +190,26 @@ public sealed class ReleaseQueryService : IReleaseQueryService
             release.CreatedAt,
             release.PublishedAt,
             gitHubUrl,
+            release.ParentReleaseId,
+            hotfixes,
             summary,
             commits);
+    }
+
+    private async Task<List<ReleaseHotfixResponse>> ListHotfixesAsync(int releaseId, CancellationToken cancellationToken)
+    {
+        return await _db.Releases
+            .AsNoTracking()
+            .Where(x => x.ParentReleaseId == releaseId)
+            .OrderBy(x => x.PublishedAt ?? x.CreatedAt)
+            .Select(x => new ReleaseHotfixResponse(
+                x.Id,
+                x.TagName,
+                x.Status,
+                x.PublishedAt,
+                x.Commits.Count,
+                x.Commits.Count(c => c.Analysis != null && c.Analysis.ChangeType == ChangeType.Fix)))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<UnreleasedSummaryResponse> GetUnreleasedAsync(

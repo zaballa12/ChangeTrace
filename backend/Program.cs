@@ -6,6 +6,7 @@ using ChangeTrace.Api.Integrations.Git;
 using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Services.Commits;
 using ChangeTrace.Api.Services.Dashboard;
+using ChangeTrace.Api.Services.Decisions;
 using ChangeTrace.Api.Services.Releases;
 using ChangeTrace.Api.Services.Repositories;
 using ChangeTrace.Api.Workers;
@@ -53,6 +54,7 @@ builder.Services.AddScoped<IReleaseQueryService, ReleaseQueryService>();
 builder.Services.AddScoped<IReleaseService, ReleaseService>();
 builder.Services.AddScoped<IReleaseContentService, ReleaseContentService>();
 builder.Services.AddScoped<ICommitQueueService, CommitQueueService>();
+builder.Services.AddScoped<IDecisionService, DecisionService>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();
 builder.Services.AddHostedService<RepositoryMappingWorker>();

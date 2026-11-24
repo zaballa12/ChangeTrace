@@ -27,7 +27,7 @@ import {
   type UnreleasedSummary,
 } from '@/api/releases'
 import type { PagedResult } from '@/api/types'
-import { PrereleaseBadge, ReleaseStatusBadge } from '@/components/ReleaseBadges'
+import { HotfixBadge, PrereleaseBadge, ReleaseStatusBadge } from '@/components/ReleaseBadges'
 import { RowActions } from '@/components/RowActions'
 import { SortableHead } from '@/components/SortableHead'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -91,6 +91,26 @@ function montarParametros(
     search: filtros.search.trim() || undefined,
     ...toSortQuery(ordem),
   }
+}
+
+// na ordem padrao, cada hotfix fica logo abaixo da versao principal dele (se ela esta na pagina)
+function agruparHotfixes(releases: ReleaseListItem[]) {
+  const naPagina = new Set(releases.map((x) => x.id))
+  const agrupadas: ReleaseListItem[] = []
+
+  for (const release of releases) {
+    const eHotfixDeUmaDaPagina =
+      release.parentReleaseId !== null && naPagina.has(release.parentReleaseId)
+
+    if (eHotfixDeUmaDaPagina) {
+      continue
+    }
+
+    agrupadas.push(release)
+    agrupadas.push(...releases.filter((x) => x.parentReleaseId === release.id))
+  }
+
+  return agrupadas
 }
 
 function gerandoConteudo(release: ReleaseListItem) {
@@ -342,7 +362,7 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                   </TableRow>
                 )}
 
-                {resultado.items.map((release) => (
+                {(ordem === null ? agruparHotfixes(resultado.items) : resultado.items).map((release) => (
                   <TableRow key={release.id} className="cursor-pointer" onClick={() => abrir(release)}>
                     {/* acoes sempre na primeira coluna; stopPropagation: o clique nao abre a release */}
                     <TableCell>
@@ -362,8 +382,15 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                     </TableCell>
 
                     <TableCell>
-                      <div className="flex items-center gap-2">
+                      <div
+                        className="flex items-center gap-2"
+                        title={release.parentTagName ? `Hotfix da ${release.parentTagName}` : undefined}
+                      >
+                        {release.parentReleaseId !== null && (
+                          <span className="pl-3 text-muted-foreground">↳</span>
+                        )}
                         <span className="font-mono font-medium">{release.tagName}</span>
+                        {release.parentReleaseId !== null && <HotfixBadge />}
                         {release.isPrerelease && <PrereleaseBadge />}
                       </div>
                     </TableCell>

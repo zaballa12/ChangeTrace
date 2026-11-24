@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using ChangeTrace.Api.Domain.Enums;
 
 namespace ChangeTrace.Api.Api.Dtos;
@@ -23,6 +24,11 @@ public sealed record ReleaseContentItemResponse(
     IReadOnlyList<ReleaseContentItemCommitResponse> Commits);
 
 public sealed record ReleaseContentItemCommitResponse(int Id, string CommitSha, string Message);
+
+public sealed record UpdateReleaseContentItemRequest(
+    [Required, MaxLength(300)] string Title,
+    [Required, MaxLength(4000)] string Description,
+    bool IsHighlight);
 
 public sealed record ReleaseContentAttentionCommitResponse(
     int Id,

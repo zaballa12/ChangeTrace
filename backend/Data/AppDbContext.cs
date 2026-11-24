@@ -33,6 +33,7 @@ public class AppDbContext : DbContext
     public DbSet<CommitAnnotation> CommitAnnotations => Set<CommitAnnotation>();
     public DbSet<ReleaseContentItem> ReleaseContentItems => Set<ReleaseContentItem>();
     public DbSet<ReleaseContentItemCommit> ReleaseContentItemCommits => Set<ReleaseContentItemCommit>();
+    public DbSet<Decision> Decisions => Set<Decision>();
 
     //Add aqui DbSets de novas entidades que forem criadas
 
@@ -145,6 +146,12 @@ public class AppDbContext : DbContext
                 .HasForeignKey(x => x.RepositoryId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // excluir a versao principal solta os hotfixes dela, que voltam a ser versoes comuns
+            e.HasOne(x => x.Parent)
+                .WithMany()
+                .HasForeignKey(x => x.ParentReleaseId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             // uma release por tag no repositorio, como no GitHub
             e.HasIndex(x => new { x.RepositoryId, x.TagName }).IsUnique();
 
@@ -252,6 +259,25 @@ public class AppDbContext : DbContext
                 .WithMany(c => c.Annotations)
                 .HasForeignKey(x => x.CommitId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Decision>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Title).HasMaxLength(500).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(4000);
+            e.Property(x => x.Module).HasMaxLength(200);
+
+            e.HasOne(x => x.Repository)
+                .WithMany()
+                .HasForeignKey(x => x.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // o commit some (repositorio reimportado): a decisao continua na linha do tempo
+            e.HasOne(x => x.Commit)
+                .WithMany()
+                .HasForeignKey(x => x.CommitId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<ReleaseContentItem>(e =>

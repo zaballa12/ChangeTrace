@@ -15,6 +15,8 @@ public sealed class CommitAnalysisResult
 
     public string? Location { get; init; }
 
+    public string? Decision { get; init; }
+
     public bool ChangesDatabase { get; init; }
     public bool ChangesApi { get; init; }
     public bool AddsDependency { get; init; }

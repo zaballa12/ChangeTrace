@@ -37,7 +37,9 @@ public sealed record ReleaseListItemResponse(
     int Fixes,
     int PendingCommits,
     int UnanalyzedCommits,
-    ReleaseContentStatus? ContentStatus);
+    ReleaseContentStatus? ContentStatus,
+    int? ParentReleaseId,
+    string? ParentTagName);
 
 public sealed record ReleaseDetailResponse(
     int Id,
@@ -52,8 +54,18 @@ public sealed record ReleaseDetailResponse(
     DateTime CreatedAt,
     DateTime? PublishedAt,
     string? GitHubUrl,
+    int? ParentReleaseId,
+    IReadOnlyList<ReleaseHotfixResponse> Hotfixes,
     ReleaseSummaryResponse Summary,
     IReadOnlyList<ReleaseCommitResponse> Commits);
+
+public sealed record ReleaseHotfixResponse(
+    int Id,
+    string TagName,
+    ReleaseStatus Status,
+    DateTime? PublishedAt,
+    int Commits,
+    int Fixes);
 
 public sealed record ReleaseSummaryResponse(
     int Commits,
@@ -94,7 +106,8 @@ public sealed record CreateReleaseRequest(
     [MaxLength(400)] string? Target,
     [MaxLength(500)] string? Title,
     string? Notes,
-    bool IsPrerelease);
+    bool IsPrerelease,
+    int? ParentReleaseId);
 
 /// <summary>
 /// Alteracao da release. Rascunho: tudo muda. Publicada: so titulo, notas e pre-release
@@ -105,7 +118,8 @@ public sealed record UpdateReleaseRequest(
     [MaxLength(400)] string? Target,
     [MaxLength(500)] string? Title,
     string? Notes,
-    bool IsPrerelease);
+    bool IsPrerelease,
+    int? ParentReleaseId);
 
 public sealed record ReleasePreviewRequest(int RepositoryId, string TagName, string? Target);
 

@@ -1,4 +1,4 @@
-import { CircleCheck, FilePen, FlaskConical, GitBranch, Tag } from 'lucide-react'
+import { CircleCheck, FilePen, Flame, FlaskConical, GitBranch, Tag } from 'lucide-react'
 import type { ReleaseStatus } from '@/api/releases'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -33,6 +33,15 @@ export function PrereleaseBadge({ size = 'sm' }: { size?: BadgeSize }) {
     <Badge className={cn('gap-1.5 border-transparent bg-amber-400 text-amber-950', sizeClasses[size])}>
       <FlaskConical className={size === 'md' ? 'size-4' : 'size-3.5'} />
       Pré-release
+    </Badge>
+  )
+}
+
+export function HotfixBadge({ size = 'sm' }: { size?: BadgeSize }) {
+  return (
+    <Badge className={cn('gap-1.5 border-transparent bg-orange-500 text-white', sizeClasses[size])}>
+      <Flame className={size === 'md' ? 'size-4' : 'size-3.5'} />
+      Hotfix
     </Badge>
   )
 }

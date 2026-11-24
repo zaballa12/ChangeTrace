@@ -27,6 +27,9 @@ export type ReleaseListItem = {
   pendingCommits: number
   unanalyzedCommits: number
   contentStatus: ReleaseContentStatus | null
+  // preenchidos quando a release e um hotfix de outra versao
+  parentReleaseId: number | null
+  parentTagName: string | null
 }
 
 export type ReleaseSummary = {
@@ -68,8 +71,19 @@ export type ReleaseDetail = {
   createdAt: string
   publishedAt: string | null
   gitHubUrl: string | null
+  parentReleaseId: number | null
+  hotfixes: ReleaseHotfix[]
   summary: ReleaseSummary
   commits: ReleaseCommit[]
+}
+
+export type ReleaseHotfix = {
+  id: number
+  tagName: string
+  status: ReleaseStatus
+  publishedAt: string | null
+  commits: number
+  fixes: number
 }
 
 export type UnreleasedSummary = {
@@ -136,6 +150,7 @@ export type SaveReleaseRequest = {
   title: string | null
   notes: string | null
   isPrerelease: boolean
+  parentReleaseId: number | null
 }
 
 /** Cria um rascunho: fica só no ChangeTrace até ser publicado. */
@@ -212,6 +227,16 @@ export type ReleaseContent = {
 
 export function getReleaseContent(id: number) {
   return apiGet<ReleaseContent>(`/api/releases/${id}/content`)
+}
+
+export type ReleaseContentItemEdit = {
+  title: string
+  description: string
+  isHighlight: boolean
+}
+
+export function updateReleaseContentItem(id: number, itemId: number, body: ReleaseContentItemEdit) {
+  return apiSend<void>('PUT', `/api/releases/${id}/content/items/${itemId}`, body)
 }
 
 export function generateReleaseContent(id: number) {

@@ -169,6 +169,8 @@ public sealed class ReleaseCommitService : IReleaseCommitService
             existingBySha[commit.CommitSha] = commit;
         }
 
+        // commits soltos, pra reconhecer cherry-pick; so carrega se aparecer um sha desconhecido
+        List<Commit>? loose = null;
         var linked = 0;
 
         foreach (var candidate in candidates)
@@ -187,6 +189,24 @@ public sealed class ReleaseCommitService : IReleaseCommitService
                     linked++;
                 }
 
+                continue;
+            }
+
+            if (loose == null)
+            {
+                loose = await _db.Commits
+                    .Where(x => x.RepositoryId == repository.Id && x.ReleaseId == null)
+                    .ToListAsync(cancellationToken);
+            }
+
+            // cherry-pick: e a mesma mudanca que ja esta solta com outro sha (o original).
+            // Vincula o original, em vez de criar um segundo commit pra mesma coisa
+            var original = FindCherryPickOriginal(loose, candidate);
+
+            if (original != null)
+            {
+                original.Release = release;
+                linked++;
                 continue;
             }
 
@@ -215,5 +235,37 @@ public sealed class ReleaseCommitService : IReleaseCommitService
         }
 
         return linked;
+    }
+
+    // o cherry-pick muda o sha, mas mantem a mensagem e a data de autoria do commit original
+    private static Commit? FindCherryPickOriginal(List<Commit> loose, GitHubCommitListItem candidate)
+    {
+        var author = candidate.Commit.Author;
+
+        if (author == null)
+        {
+            return null;
+        }
+
+        var title = FirstLine(candidate.Commit.Message);
+        var authoredAt = author.Date.UtcDateTime;
+
+        foreach (var commit in loose)
+        {
+            // Release preenchida: ja foi vinculado nesta mesma rodada
+            if (commit.Release == null
+                && commit.CommitTimestamp == authoredAt
+                && FirstLine(commit.Message) == title)
+            {
+                return commit;
+            }
+        }
+
+        return null;
+    }
+
+    private static string FirstLine(string message)
+    {
+        return message.Split('\n')[0].Trim();
     }
 }

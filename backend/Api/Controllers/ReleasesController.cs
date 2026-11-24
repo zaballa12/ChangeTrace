@@ -120,6 +120,15 @@ public class ReleasesController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{id:int}/content/items/{itemId:int}")]
+    public async Task<IActionResult> UpdateContentItem(
+        int id, int itemId, UpdateReleaseContentItemRequest request, CancellationToken cancellationToken)
+    {
+        await _releaseContentService.UpdateItemAsync(id, itemId, request, cancellationToken);
+
+        return NoContent();
+    }
+
     /// <summary>Exclui a release, aqui e no GitHub. A tag continua existindo.</summary>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)

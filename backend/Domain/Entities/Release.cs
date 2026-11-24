@@ -46,6 +46,11 @@ public class Release
 
     public ICollection<Commit> Commits { get; set; } = new List<Commit>();
 
+    // hotfix: aponta pra versao principal que ele atualiza. So um nivel: a principal nao tem pai.
+    // Existe so no ChangeTrace, nao vai pro GitHub
+    public int? ParentReleaseId { get; set; }
+    public Release? Parent { get; set; }
+
     // conteudo da versao gerado pela IA: nulo enquanto ninguem pediu a geracao
     public ReleaseContentStatus? ContentStatus { get; set; }
 

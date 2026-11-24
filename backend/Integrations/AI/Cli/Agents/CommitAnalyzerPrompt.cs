@@ -68,6 +68,13 @@ public static class CommitAnalyzerPrompt
           - Só o caminho, sem explicação, parênteses ou observação.
           Use null em rotina automática, integração, script ou ajuste interno, e quando não
           encontrar a tela no menu: não invente caminho.
+        - decision: a decisão de negócio que este commit coloca em prática, em uma frase que
+          diz a regra como ela passa a valer ("O estoque só vai para a doca quando a separação
+          é concluída"). Preencha só quando o commit muda como um processo do negócio
+          funciona: uma regra, a ordem de um fluxo, o que é automático ou obrigatório. Use
+          null em tela, relatório, correção de defeito, desempenho e ajuste interno: a grande
+          maioria dos commits não tem decisão. Se a mensagem do commit tiver "DECISÃO:" (ou
+          "DECISAO:"), sempre preencha, usando o texto que vem depois como base.
         - confidence: de 0 a 1, o quanto você confia nesta análise. Se o diff foi pequeno
           demais para concluir, ou se não conseguiu confirmar o contexto no código, use um
           valor baixo em vez de adivinhar.
@@ -88,6 +95,7 @@ public static class CommitAnalyzerPrompt
           "reviewEffort": 1,
           "modules": ["string"],
           "location": "string",
+          "decision": "string",
           "confidence": 0.0
         }
         """;

@@ -5,11 +5,13 @@ import { toast } from 'sonner'
 import {
   createRelease,
   getRelease,
+  listReleases,
   listTags,
   previewRelease,
   publishRelease,
   updateRelease,
   type ReleaseDetail,
+  type ReleaseListItem,
   type ReleasePreview,
   type SaveReleaseRequest,
 } from '@/api/releases'
@@ -29,6 +31,13 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfirm } from '@/context/confirm'
@@ -39,6 +48,21 @@ const hints = {
   target:
     'Branch onde a tag nova nasce, no último commit dela no momento de publicar. Em branco: a branch de desenvolvimento. Se a tag já existe, ela já aponta pra um commit e o target é ignorado.',
   prerelease: 'Versão de teste, que não é de produção, como 2.0.0-beta.1.',
+  parent:
+    'Preencha quando esta release é um hotfix: escolha a versão que ela corrige. As correções dela passam a contar para a versão principal. Isso fica só no ChangeTrace, não vai pro GitHub.',
+}
+
+const SEM_PRINCIPAL = 'nenhuma'
+
+// "v2.26.11.2" -> "2.26.11": a numeracao sem a ultima casa, pra sugerir a versao principal
+function baseDaVersao(tag: string) {
+  const partes = tag.trim().replace(/^v/i, '').split('.')
+
+  if (partes.length < 2) {
+    return null
+  }
+
+  return partes.slice(0, -1).join('.')
 }
 
 export function NewReleasePage() {
@@ -129,6 +153,9 @@ function FormRelease({ repositoryId, defaultBranch, release, onAtualizada }: For
   const [notes, setNotes] = useState(release?.notes ?? '')
   const [isPrerelease, setIsPrerelease] = useState(release?.isPrerelease ?? false)
   const [tags, setTags] = useState<string[]>([])
+  const [principais, setPrincipais] = useState<ReleaseListItem[]>([])
+  // null = a pessoa ainda nao mexeu no campo: vale o que esta gravado ou a sugestao
+  const [principalEscolhida, setPrincipalEscolhida] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -149,7 +176,43 @@ function FormRelease({ repositoryId, defaultBranch, release, onAtualizada }: For
     }
   }, [repositoryId])
 
+  // versoes que podem ser a principal: as que nao sao hotfix de ninguem
+  useEffect(() => {
+    let ignorar = false
+
+    listReleases({ repositoryId, pageSize: 100 })
+      .then((resposta) => {
+        if (!ignorar) setPrincipais(resposta.items.filter((x) => x.parentReleaseId === null))
+      })
+      .catch(() => {
+        // sem a lista, o campo fica so com "Nenhuma"
+      })
+
+    return () => {
+      ignorar = true
+    }
+  }, [repositoryId])
+
   const tagExiste = tags.includes(tagName.trim())
+
+  const opcoesDePrincipal = principais.filter((x) => x.id !== release?.id)
+  const temHotfixes = release !== null && release.hotfixes.length > 0
+
+  let principal = SEM_PRINCIPAL
+
+  if (principalEscolhida !== null) {
+    principal = principalEscolhida
+  } else if (release !== null) {
+    if (release.parentReleaseId !== null) principal = String(release.parentReleaseId)
+  } else {
+    // release nova: sugere a versao de mesma numeracao base, se existir
+    const baseDigitada = baseDaVersao(tagName)
+    const sugerida = opcoesDePrincipal.find(
+      (x) => baseDigitada !== null && baseDaVersao(x.tagName) === baseDigitada,
+    )
+
+    if (sugerida) principal = String(sugerida.id)
+  }
 
   function montarPedido(): SaveReleaseRequest {
     return {
@@ -158,6 +221,7 @@ function FormRelease({ repositoryId, defaultBranch, release, onAtualizada }: For
       title: title.trim() || null,
       notes: notes.trim() || null,
       isPrerelease,
+      parentReleaseId: principal === SEM_PRINCIPAL ? null : Number(principal),
     }
   }
 
@@ -321,6 +385,40 @@ function FormRelease({ repositoryId, defaultBranch, release, onAtualizada }: For
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
+            </div>
+
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="principal">
+                Versão principal <FieldHint>{hints.parent}</FieldHint>
+              </Label>
+              <Select
+                value={principal}
+                disabled={temHotfixes}
+                onValueChange={(v) => setPrincipalEscolhida(v as string)}
+              >
+                <SelectTrigger id="principal" className="w-full">
+                  <SelectValue>
+                    {(v: string) => {
+                      if (v === SEM_PRINCIPAL) return 'Nenhuma (esta é uma versão principal)'
+                      const escolhida = opcoesDePrincipal.find((x) => String(x.id) === v)
+                      return escolhida ? `Hotfix da ${escolhida.tagName}` : v
+                    }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SEM_PRINCIPAL}>Nenhuma (esta é uma versão principal)</SelectItem>
+                  {opcoesDePrincipal.map((x) => (
+                    <SelectItem key={x.id} value={String(x.id)}>
+                      {x.tagName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {temHotfixes && (
+                <p className="text-xs text-muted-foreground">
+                  Esta versão tem hotfixes vinculados, então não pode virar hotfix de outra.
+                </p>
+              )}
             </div>
 
             <label className="flex items-center gap-2 text-sm">

@@ -163,6 +163,8 @@ public sealed class ReleaseService : IReleaseService
             throw new ConflictException($"Já existe o rascunho {draft}. Publique ou exclua ele antes de criar outro.");
         }
 
+        await EnsureParentIsValidAsync(repository.Id, null, request.ParentReleaseId, cancellationToken);
+
         var release = new Release
         {
             RepositoryId = repository.Id,
@@ -171,6 +173,7 @@ public sealed class ReleaseService : IReleaseService
             Title = request.Title,
             Notes = request.Notes,
             IsPrerelease = request.IsPrerelease,
+            ParentReleaseId = request.ParentReleaseId,
             Status = ReleaseStatus.Draft,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -190,6 +193,8 @@ public sealed class ReleaseService : IReleaseService
         var release = await FindReleaseAsync(id, cancellationToken);
         var repository = release.Repository!;
 
+        await EnsureParentIsValidAsync(repository.Id, release.Id, request.ParentReleaseId, cancellationToken);
+
         if (release.Status == ReleaseStatus.Draft)
         {
             var tagName = request.TagName.Trim();
@@ -201,6 +206,7 @@ public sealed class ReleaseService : IReleaseService
             release.Title = request.Title;
             release.Notes = request.Notes;
             release.IsPrerelease = request.IsPrerelease;
+            release.ParentReleaseId = request.ParentReleaseId;
             release.UpdatedAt = DateTime.UtcNow;
 
             await _db.SaveChangesAsync(cancellationToken);
@@ -222,6 +228,10 @@ public sealed class ReleaseService : IReleaseService
             () => _github.UpdateReleaseAsync(repository, release.GitHubReleaseId!.Value, githubRequest, cancellationToken));
 
         await _releaseMirrorService.SavePublishedAsync(repository, githubRelease, CommitStatus.Pending, cancellationToken);
+
+        // a versao principal so existe aqui: o GitHub nao sabe dela
+        release.ParentReleaseId = request.ParentReleaseId;
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task PublishAsync(int id, CancellationToken cancellationToken)
@@ -298,6 +308,45 @@ public sealed class ReleaseService : IReleaseService
     }
 
     /// <summary>Uma release por tag no repositorio, como no GitHub.</summary>
+    // hotfix aponta pra versao principal, e so tem um nivel
+    private async Task EnsureParentIsValidAsync(
+        int repositoryId, int? releaseId, int? parentReleaseId, CancellationToken cancellationToken)
+    {
+        if (parentReleaseId == null)
+        {
+            return;
+        }
+
+        if (parentReleaseId == releaseId)
+        {
+            throw new BusinessException("Uma versão não pode ser hotfix dela mesma.");
+        }
+
+        var parent = await _db.Releases
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == parentReleaseId && x.RepositoryId == repositoryId, cancellationToken);
+
+        if (parent == null)
+        {
+            throw new NotFoundException($"Release {parentReleaseId} não encontrada neste repositório.");
+        }
+
+        if (parent.ParentReleaseId != null)
+        {
+            throw new BusinessException($"A {parent.TagName} já é hotfix de outra versão. Escolha a versão principal.");
+        }
+
+        if (releaseId != null)
+        {
+            var hasHotfixes = await _db.Releases.AnyAsync(x => x.ParentReleaseId == releaseId, cancellationToken);
+
+            if (hasHotfixes)
+            {
+                throw new BusinessException("Esta versão tem hotfixes vinculados, então não pode virar hotfix de outra.");
+            }
+        }
+    }
+
     private async Task EnsureTagIsFreeAsync(
         int repositoryId, string tagName, int? ignoreReleaseId, CancellationToken cancellationToken)
     {
