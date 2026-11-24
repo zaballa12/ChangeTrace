@@ -152,6 +152,17 @@ public sealed class ReleaseService : IReleaseService
 
         await EnsureTagIsFreeAsync(repository.Id, tagName, null, cancellationToken);
 
+        // um rascunho por vez: e nele que os commits novos vao entrando
+        var draft = await _db.Releases
+            .Where(x => x.RepositoryId == repository.Id && x.Status == ReleaseStatus.Draft)
+            .Select(x => x.TagName)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (draft != null)
+        {
+            throw new ConflictException($"Já existe o rascunho {draft}. Publique ou exclua ele antes de criar outro.");
+        }
+
         var release = new Release
         {
             RepositoryId = repository.Id,
@@ -168,6 +179,9 @@ public sealed class ReleaseService : IReleaseService
         _db.Releases.Add(release);
         await _db.SaveChangesAsync(cancellationToken);
 
+        // os commits desde a ultima versao publicada ja entram no rascunho
+        await _releaseCommitService.LinkCommitsAsync(repository, release, CommitStatus.Pending, cancellationToken);
+
         return release.Id;
     }
 
@@ -182,14 +196,17 @@ public sealed class ReleaseService : IReleaseService
 
             await EnsureTagIsFreeAsync(repository.Id, tagName, release.Id, cancellationToken);
 
+            // o target nao muda depois de criado: os commits ja foram vinculados por ele
             release.TagName = tagName;
-            release.Target = ResolveTarget(repository, request.Target);
             release.Title = request.Title;
             release.Notes = request.Notes;
             release.IsPrerelease = request.IsPrerelease;
             release.UpdatedAt = DateTime.UtcNow;
 
             await _db.SaveChangesAsync(cancellationToken);
+
+            // pega o que chegou no branch desde a criacao (sem webhook, os commits novos so entram assim)
+            await _releaseCommitService.LinkCommitsAsync(repository, release, CommitStatus.Pending, cancellationToken);
             return;
         }
 

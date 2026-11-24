@@ -17,6 +17,7 @@ import { BackButton } from '@/components/BackButton'
 import { ChangeTypeBadge } from '@/components/CommitBadges'
 import { FieldHint } from '@/components/FieldHint'
 import { ReleaseStatusBadge, ReleaseTagBadge } from '@/components/ReleaseBadges'
+import { ReleaseSummaryPanel } from '@/components/ReleaseSummaryPanel'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -104,6 +105,7 @@ function CarregarRelease({ id }: { id: number }) {
       repositoryId={current.id}
       defaultBranch={current.settings?.branch ?? 'main'}
       release={release}
+      onAtualizada={setRelease}
     />
   )
 }
@@ -112,9 +114,10 @@ type FormReleaseProps = {
   repositoryId: number
   defaultBranch: string
   release: ReleaseDetail | null
+  onAtualizada?: (release: ReleaseDetail) => void
 }
 
-function FormRelease({ repositoryId, defaultBranch, release }: FormReleaseProps) {
+function FormRelease({ repositoryId, defaultBranch, release, onAtualizada }: FormReleaseProps) {
   const navigate = useNavigate()
   const confirmar = useConfirm()
 
@@ -175,7 +178,7 @@ function FormRelease({ repositoryId, defaultBranch, release }: FormReleaseProps)
     setErro(null)
 
     try {
-      const id = await gravar()
+      await gravar()
 
       if (publicada) {
         toast.success('Release atualizada no GitHub.')
@@ -183,7 +186,7 @@ function FormRelease({ repositoryId, defaultBranch, release }: FormReleaseProps)
         toast.success('Rascunho salvo.')
       }
 
-      navigate(`/releases/${id}`)
+      navigate('/releases')
     } catch (e) {
       setErro((e as Error).message)
     } finally {
@@ -220,19 +223,15 @@ function FormRelease({ repositoryId, defaultBranch, release }: FormReleaseProps)
     }
   }
 
-  let voltarPara = '/releases'
-
-  if (release !== null) {
-    voltarPara = `/releases/${release.id}`
-  }
-
+  // uma tela so pra editar e ver: os campos em cima e, na release ja criada, os numeros embaixo
   return (
-    <form className="space-y-5" onSubmit={(e) => void salvar(e)}>
+    <div className="space-y-5">
+      <form className="space-y-5" onSubmit={(e) => void salvar(e)}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <BackButton to={voltarPara} label={release === null ? 'Releases' : release.tagName} />
+          <BackButton to="/releases" label="Releases" />
           <h2 className="text-xl font-semibold tracking-tight">
-            {release === null ? 'Nova release' : `Editar ${release.tagName}`}
+            {release === null ? 'Nova release' : <span className="font-mono">{release.tagName}</span>}
           </h2>
           {release !== null && <ReleaseStatusBadge value={release.status} />}
         </div>
@@ -307,7 +306,8 @@ function FormRelease({ repositoryId, defaultBranch, release }: FormReleaseProps)
                 id="target"
                 className="font-mono"
                 placeholder={defaultBranch}
-                disabled={publicada || tagExiste}
+                // depois de criada o target nao muda: os commits ja foram vinculados por ele
+                disabled={release !== null || tagExiste}
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
               />
@@ -351,10 +351,16 @@ function FormRelease({ repositoryId, defaultBranch, release }: FormReleaseProps)
         </CardContent>
       </Card>
 
-      {!publicada && (
+      {/* a previa so faz sentido antes de criar: depois os commits ja estao na release */}
+      {release === null && (
         <PreviaCommits repositoryId={repositoryId} tagName={tagName.trim()} target={target.trim()} />
       )}
-    </form>
+      </form>
+
+      {release !== null && onAtualizada && (
+        <ReleaseSummaryPanel release={release} onAtualizada={onAtualizada} />
+      )}
+    </div>
   )
 }
 

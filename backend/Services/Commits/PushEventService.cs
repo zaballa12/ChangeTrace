@@ -1,4 +1,5 @@
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
@@ -80,6 +81,14 @@ public sealed class PushEventService : IPushEventService
             .Select(x => x.CommitSha)
             .ToListAsync(cancellationToken);
 
+        // com rascunho aberto nesse branch, o commit novo ja entra nele
+        var draft = await _db.Releases
+            .FirstOrDefaultAsync(
+                x => x.RepositoryId == repository.Id
+                     && x.Status == ReleaseStatus.Draft
+                     && x.Target == repository.Settings.Branch,
+                cancellationToken);
+
         foreach (var commit in payload.Commits.DistinctBy(x => x.Id))
         {
             if (existingShas.Contains(commit.Id))
@@ -96,7 +105,8 @@ public sealed class PushEventService : IPushEventService
                 AuthorEmail = commit.Author?.Email,
                 CommitTimestamp = commit.Timestamp.UtcDateTime,
                 CommitUrl = commit.Url,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                Release = draft
             });
         }
 

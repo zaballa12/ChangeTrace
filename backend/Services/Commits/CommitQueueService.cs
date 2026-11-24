@@ -63,7 +63,8 @@ public sealed class CommitQueueService : ICommitQueueService
 
     public async Task<int> QueueUnreleasedAsync(int repositoryId, CancellationToken cancellationToken)
     {
-        var commits = _db.Commits.Where(x => x.RepositoryId == repositoryId && x.ReleaseId == null);
+        var commits = _db.Commits.Where(
+            x => x.RepositoryId == repositoryId && (x.ReleaseId == null || x.Release!.Status == ReleaseStatus.Draft));
 
         return await QueueAsync(commits, cancellationToken);
     }

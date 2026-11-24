@@ -196,7 +196,8 @@ public sealed class ReleaseQueryService : IReleaseQueryService
     {
         var commits = _db.Commits
             .AsNoTracking()
-            .Where(x => x.RepositoryId == repositoryId && x.ReleaseId == null);
+            .Where(x => x.RepositoryId == repositoryId
+                        && (x.ReleaseId == null || x.Release!.Status == ReleaseStatus.Draft));
 
         // uma ida ao banco so, com todas as contagens
         var totais = await commits

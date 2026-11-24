@@ -1,5 +1,6 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -80,7 +81,8 @@ public sealed class CommitService : ICommitService
 
         if (request.Unreleased)
         {
-            query = query.Where(x => x.ReleaseId == null);
+            // em desenvolvimento: solto ou no rascunho, que ainda nao saiu
+            query = query.Where(x => x.ReleaseId == null || x.Release!.Status == ReleaseStatus.Draft);
         }
 
         if (request.Status != null)

@@ -1,12 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { FileText, Filter, GitBranch, Loader2, Plus, RefreshCw, Sparkles, TriangleAlert, X } from 'lucide-react'
+import {
+  FileText,
+  Filter,
+  GitBranch,
+  Loader2,
+  MoreHorizontal,
+  Plus,
+  RefreshCw,
+  Rocket,
+  Sparkles,
+  TriangleAlert,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import {
   analyzeUnreleased,
+  deleteRelease,
   generateReleaseContent,
   getUnreleased,
   listReleases,
+  publishRelease,
   type ListReleasesParams,
   type ReleaseListItem,
   type ReleaseStatus,
@@ -16,7 +30,13 @@ import type { PagedResult } from '@/api/types'
 import { PrereleaseBadge, ReleaseStatusBadge } from '@/components/ReleaseBadges'
 import { RowActions } from '@/components/RowActions'
 import { SortableHead } from '@/components/SortableHead'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -90,6 +110,7 @@ export function ReleasesPage() {
 
 function ReleasesList({ repositoryId }: { repositoryId: number }) {
   const alertar = useAlert()
+  const confirmar = useConfirm()
   const navigate = useNavigate()
 
   const [resultado, setResultado] = useState<PagedResult<ReleaseListItem> | null>(null)
@@ -179,6 +200,61 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
     setErro(null)
     setOrdem(novaOrdem)
     setPagina(1)
+  }
+
+  async function excluir(release: ReleaseListItem) {
+    let descricao = 'O rascunho é apagado do ChangeTrace. Os commits voltam pra Em desenvolvimento.'
+
+    if (release.status !== 'Draft') {
+      descricao =
+        'A release é apagada aqui e no GitHub. A tag continua existindo no GitHub. Os commits voltam pra Em desenvolvimento.'
+    }
+
+    const confirmado = await confirmar({
+      title: `Excluir a release ${release.tagName}?`,
+      description: descricao,
+      confirmLabel: 'Excluir',
+      destructive: true,
+    })
+
+    if (!confirmado) {
+      return
+    }
+
+    try {
+      await deleteRelease(release.id)
+      setResultado(await listReleases(montarParametros(repositoryId, pagina, filtros, ordem)))
+      toast.success('Release excluída.')
+    } catch (e) {
+      await alertar({
+        title: 'Não foi possível excluir',
+        description: (e as Error).message,
+      })
+    }
+  }
+
+  async function publicar(release: ReleaseListItem) {
+    const confirmado = await confirmar({
+      title: `Publicar a versão ${release.tagName} no GitHub?`,
+      description:
+        'A release é criada no GitHub. Se a tag ainda não existir, ela é criada no último commit do target.',
+      confirmLabel: 'Publicar',
+    })
+
+    if (!confirmado) {
+      return
+    }
+
+    try {
+      await publishRelease(release.id)
+      setResultado(await listReleases(montarParametros(repositoryId, pagina, filtros, ordem)))
+      toast.success('Release publicada no GitHub.')
+    } catch (e) {
+      await alertar({
+        title: 'Não foi possível publicar',
+        description: (e as Error).message,
+      })
+    }
   }
 
   function abrir(release: ReleaseListItem) {
@@ -271,12 +347,16 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
                     {/* acoes sempre na primeira coluna; stopPropagation: o clique nao abre a release */}
                     <TableCell>
                       <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                        <RowActions onView={() => abrir(release)} />
-                        <BotaoConteudo
+                        <RowActions
+                          onEdit={() => abrir(release)}
+                          onDelete={() => void excluir(release)}
+                        />
+                        <MaisAcoes
                           release={release}
                           enviando={enviandoId === release.id}
+                          onPublicar={() => void publicar(release)}
                           onGerar={() => void gerarConteudo(release)}
-                          onAbrir={() => navigate(`/releases/${release.id}/conteudo`)}
+                          onAbrirConteudo={() => navigate(`/releases/${release.id}/conteudo`)}
                         />
                       </div>
                     </TableCell>
@@ -354,75 +434,105 @@ function ReleasesList({ repositoryId }: { repositoryId: number }) {
   )
 }
 
-type BotaoConteudoProps = {
+type MaisAcoesProps = {
   release: ReleaseListItem
   enviando: boolean
+  onPublicar: () => void
   onGerar: () => void
-  onAbrir: () => void
+  onAbrirConteudo: () => void
 }
 
-function BotaoConteudo({ release, enviando, onGerar, onAbrir }: BotaoConteudoProps) {
-  // rascunho nao tem commits vinculados: o backend calcula o intervalo e valida ao gerar
-  const rascunho = release.status === 'Draft'
+// "..." da linha: ver a release e a acao de conteudo, que muda com a situacao da geracao
+function MaisAcoes({
+  release,
+  enviando,
+  onPublicar,
+  onGerar,
+  onAbrirConteudo,
+}: MaisAcoesProps) {
+  // publicada sem commits nao tem nada pra oferecer aqui
+  if (release.status !== 'Draft' && release.commits === 0) {
+    return null
+  }
 
-  if (!rascunho && release.commits === 0) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
+        title="Mais ações"
+        aria-label="Mais ações"
+      >
+        <MoreHorizontal />
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent>
+        <ItemConteudo
+          release={release}
+          enviando={enviando}
+          onGerar={onGerar}
+          onAbrirConteudo={onAbrirConteudo}
+        />
+
+        {release.status === 'Draft' && (
+          <DropdownMenuItem onClick={onPublicar}>
+            <Rocket />
+            Publicar no GitHub
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+type ItemConteudoProps = Pick<MaisAcoesProps, 'release' | 'enviando' | 'onGerar' | 'onAbrirConteudo'>
+
+function ItemConteudo({ release, enviando, onGerar, onAbrirConteudo }: ItemConteudoProps) {
+  if (release.commits === 0) {
     return null
   }
 
   if (gerandoConteudo(release)) {
     return (
-      <Button variant="ghost" size="icon-sm" title="Gerando conteúdo..." aria-label="Gerando conteúdo" disabled>
+      <DropdownMenuItem disabled>
         <Loader2 className="animate-spin" />
-      </Button>
+        Gerando conteúdo...
+      </DropdownMenuItem>
     )
   }
 
   if (release.contentStatus === 'Done') {
     return (
-      <Button variant="ghost" size="icon-sm" title="Ver conteúdo" aria-label="Ver conteúdo" onClick={onAbrir}>
+      <DropdownMenuItem onClick={onAbrirConteudo}>
         <FileText />
-      </Button>
+        Ver conteúdo
+      </DropdownMenuItem>
     )
   }
 
   // a tela de conteudo mostra o erro e deixa tentar de novo
   if (release.contentStatus === 'Failed') {
     return (
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        title="A geração do conteúdo falhou: ver erro"
-        aria-label="Ver erro da geração do conteúdo"
-        className="text-destructive hover:text-destructive"
-        onClick={onAbrir}
-      >
+      <DropdownMenuItem className="text-destructive" onClick={onAbrirConteudo}>
         <TriangleAlert />
-      </Button>
+        Ver erro do conteúdo
+      </DropdownMenuItem>
     )
   }
 
-  if (!rascunho && release.unanalyzedCommits > 0) {
+  if (release.unanalyzedCommits > 0) {
     return (
-      // o title fica no span: botao desabilitado nao mostra dica em todo navegador
-      <span title={`${release.unanalyzedCommits} commit(s) sem análise. Analise todos para gerar o conteúdo.`}>
-        <Button variant="ghost" size="icon-sm" aria-label="Gerar conteúdo" disabled>
-          <Sparkles />
-        </Button>
-      </span>
+      <DropdownMenuItem disabled>
+        <Sparkles />
+        Gerar conteúdo ({release.unanalyzedCommits} sem análise)
+      </DropdownMenuItem>
     )
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      title="Gerar conteúdo"
-      aria-label="Gerar conteúdo"
-      disabled={enviando}
-      onClick={onGerar}
-    >
+    <DropdownMenuItem disabled={enviando} onClick={onGerar}>
       <Sparkles />
-    </Button>
+      Gerar conteúdo
+    </DropdownMenuItem>
   )
 }
 

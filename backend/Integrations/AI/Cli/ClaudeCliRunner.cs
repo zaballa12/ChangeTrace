@@ -126,8 +126,15 @@ public sealed class ClaudeCliRunner
 
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException(
-                $"Claude CLI terminou com exit code {process.ExitCode}. stderr: {Truncate(stderr)}");
+            // o motivo de verdade (login expirado, limite de uso) vem no "result" do stdout, nao no stderr
+            var motivo = ReadResult(stdout);
+
+            if (string.IsNullOrWhiteSpace(motivo))
+            {
+                motivo = $"exit code {process.ExitCode}. stderr: {Truncate(stderr)}";
+            }
+
+            throw new InvalidOperationException($"Claude CLI falhou: {motivo}");
         }
 
         if (!string.IsNullOrWhiteSpace(stderr))
@@ -136,6 +143,20 @@ public sealed class ClaudeCliRunner
         }
 
         return stdout;
+    }
+
+    private static string? ReadResult(string stdout)
+    {
+        try
+        {
+            using var envelope = JsonDocument.Parse(stdout);
+
+            return envelope.RootElement.TryGetProperty("result", out var result) ? result.GetString() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

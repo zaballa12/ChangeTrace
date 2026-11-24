@@ -44,7 +44,15 @@ public sealed class ReleaseCommitService : IReleaseCommitService
     public async Task<int> LinkCommitsAsync(
         Repository repository, Release release, CommitStatus newCommitStatus, CancellationToken cancellationToken)
     {
-        var candidates = await FindCommitsAsync(repository, release.TagName, release.TagName, cancellationToken);
+        // rascunho: a tag ainda nao existe, o intervalo vai ate a ponta do target
+        var headRef = release.TagName;
+
+        if (release.Status == ReleaseStatus.Draft && release.Target != null)
+        {
+            headRef = release.Target;
+        }
+
+        var candidates = await FindCommitsAsync(repository, release.TagName, headRef, cancellationToken);
         var linked = await LinkAsync(repository, release, candidates, newCommitStatus, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
