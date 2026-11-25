@@ -21,7 +21,7 @@ public sealed class SecretConverter : ValueConverter<string?, string>
 
     private static string? Unprotect(IDataProtector protector, ILogger logger, string stored)
     {
-        // valor gravado antes da criptografia: o SecretEncryptionMigrator cifra no proximo start
+        // valor gravado sem criptografia: devolve como esta; ao salvar de novo ja grava cifrado
         if (!stored.StartsWith(Prefix, StringComparison.Ordinal))
         {
             return stored;

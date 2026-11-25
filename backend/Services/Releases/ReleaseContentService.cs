@@ -363,7 +363,8 @@ public sealed class ReleaseContentService : IReleaseContentService
                     .Select(c => new ReleaseContentItemCommitResponse(
                         c.CommitId,
                         c.Commit!.CommitSha,
-                        c.Commit.Message))
+                        c.Commit.Message,
+                        c.Commit.Tickets))
                     .ToList()))
             .ToListAsync(cancellationToken);
     }

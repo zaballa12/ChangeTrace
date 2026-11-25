@@ -23,7 +23,7 @@ public sealed record ReleaseContentItemResponse(
     bool IsHighlight,
     IReadOnlyList<ReleaseContentItemCommitResponse> Commits);
 
-public sealed record ReleaseContentItemCommitResponse(int Id, string CommitSha, string Message);
+public sealed record ReleaseContentItemCommitResponse(int Id, string CommitSha, string Message, string? Tickets);
 
 public sealed record UpdateReleaseContentItemRequest(
     [Required, MaxLength(300)] string Title,

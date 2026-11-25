@@ -8,6 +8,7 @@ import {
   ChangeTypeBadge,
   CommitStatusBadge,
   CriticalityBadge,
+  TicketBadge,
 } from '@/components/CommitBadges'
 import { CommitFilters } from '@/components/CommitFilters'
 import { CommitLegend } from '@/components/CommitLegend'
@@ -197,6 +198,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                   <TableHead className="w-px" />
                   <TableHead className="w-[90px]">SHA</TableHead>
                   <TableHead>Versão</TableHead>
+                  <TableHead>Ticket</TableHead>
                   <SortableHead label="Mensagem" column="message" sort={ordem} onSort={ordenar} />
                   <SortableHead label="Autor" column="author" sort={ordem} onSort={ordenar} />
                   <SortableHead label="Data" column="date" sort={ordem} onSort={ordenar} />
@@ -216,7 +218,7 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
               <TableBody>
                 {resultado.items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={11} className="h-24 text-center text-muted-foreground">
                       Nenhum commit encontrado.
                     </TableCell>
                   </TableRow>
@@ -247,6 +249,12 @@ function CommitsList({ repositoryId }: { repositoryId: number }) {
                       ) : (
                         <DevelopmentBadge />
                       )}
+                    </TableCell>
+
+                    <TableCell className="space-x-1 whitespace-nowrap">
+                      {commit.tickets?.split(', ').map((ticket) => (
+                        <TicketBadge key={ticket} ticket={ticket} />
+                      ))}
                     </TableCell>
 
                     <TableCell className="max-w-md truncate font-medium">

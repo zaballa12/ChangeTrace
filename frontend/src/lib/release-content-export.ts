@@ -1,6 +1,7 @@
 import type {
   ReleaseContent,
   ReleaseContentAudience,
+  ReleaseContentItem,
   ReleaseContentSection,
 } from '@/api/releases'
 
@@ -14,6 +15,13 @@ export const sectionTitles: Record<ReleaseContentSection, string> = {
 const audienceTitles: Record<ReleaseContentAudience, string> = {
   Customer: 'Cliente',
   Internal: 'Time',
+}
+
+// os tickets do item sao os dos commits dele ("2602, 2811" em cada commit)
+export function ticketsDoItem(item: ReleaseContentItem) {
+  const tickets = item.commits.flatMap((commit) => (commit.tickets ? commit.tickets.split(', ') : []))
+
+  return [...new Set(tickets)]
 }
 
 // ; e BOM: o Excel em portugues abre direto, com acentos e colunas certas
@@ -35,6 +43,7 @@ export function exportSpreadsheet(conteudo: ReleaseContent) {
     'Descrição',
     'Detalhes para o time',
     'Commits',
+    'Tickets',
     'Testado',
     'Observação do teste',
   ]
@@ -52,6 +61,7 @@ export function exportSpreadsheet(conteudo: ReleaseContent) {
       item.customerText ?? '',
       item.technicalText,
       item.commits.map((commit) => commit.commitSha.slice(0, 7)).join(', '),
+      ticketsDoItem(item).join(', '),
       // em branco: quem testa preenche na planilha
       '',
       '',

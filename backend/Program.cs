@@ -43,7 +43,6 @@ builder.Services.AddScoped<IRepositoryMapper, RepositoryMapper>();
 builder.Services.AddScoped<IRepositoryService, RepositoryService>();
 builder.Services.AddScoped<IRepositoryContextService, RepositoryContextService>();
 builder.Services.AddScoped<ICommitService, CommitService>();
-builder.Services.AddScoped<IAnnotationService, AnnotationService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IPushEventService, PushEventService>();
 builder.Services.AddScoped<IHistoryImportService, HistoryImportService>();
@@ -90,9 +89,6 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
-
-    SecretEncryptionMigrator.EncryptPlainSecrets(
-        db, scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
 }
 
 // Configure the HTTP request pipeline.

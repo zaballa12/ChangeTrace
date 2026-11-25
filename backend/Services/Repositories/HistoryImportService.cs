@@ -164,6 +164,7 @@ public sealed class HistoryImportService : IHistoryImportService
                 Status = CommitStatus.NotAnalyzed,
                 CommitSha = githubCommit.Sha,
                 Message = githubCommit.Commit.Message,
+                Tickets = CommitTickets.Extract(githubCommit.Commit.Message),
                 CommitUrl = githubCommit.HtmlUrl,
                 CreatedAt = DateTime.UtcNow
             };

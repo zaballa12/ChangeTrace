@@ -99,6 +99,7 @@ public sealed class CommitService : ICommitService
                 x.Id,
                 x.CommitSha,
                 x.Message,
+                x.Tickets,
                 x.AuthorName,
                 x.CommitTimestamp,
                 x.Additions,
@@ -208,12 +209,7 @@ public sealed class CommitService : ICommitService
                         x.Analysis.Provider,
                         x.Analysis.Model,
                         x.Analysis.AnalyzedAt,
-                        x.Analysis.Modules.Select(m => m.ModuleName).ToList()),
-                x.Annotations
-                    .OrderByDescending(a => a.CreatedAt)
-                    .Select(a => new CommitAnnotationResponse(
-                        a.Id, a.Content, a.Author, a.CreatedAt, a.UpdatedAt))
-                    .ToList()))
+                        x.Analysis.Modules.Select(m => m.ModuleName).ToList())))
             .FirstOrDefaultAsync(cancellationToken);
 
         if (commit == null)

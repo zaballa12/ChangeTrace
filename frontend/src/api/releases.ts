@@ -191,6 +191,7 @@ export type ReleaseContentItemCommit = {
   id: number
   commitSha: string
   message: string
+  tickets: string | null
 }
 
 export type ReleaseContentItem = {

@@ -1,4 +1,5 @@
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
@@ -101,6 +102,7 @@ public sealed class PushEventService : IPushEventService
                 RepositoryId = repository.Id,
                 CommitSha = commit.Id,
                 Message = commit.Message,
+                Tickets = CommitTickets.Extract(commit.Message),
                 AuthorName = commit.Author?.Name,
                 AuthorEmail = commit.Author?.Email,
                 CommitTimestamp = commit.Timestamp.UtcDateTime,

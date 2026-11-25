@@ -56,6 +56,7 @@ export type CommitListItem = {
   id: number
   commitSha: string
   message: string
+  tickets: string | null
   authorName: string | null
   commitTimestamp: string
   additions: number
@@ -102,14 +103,6 @@ export type CommitAnalysis = {
   modules: string[]
 }
 
-export type CommitAnnotation = {
-  id: number
-  content: string
-  author: string | null
-  createdAt: string
-  updatedAt: string | null
-}
-
 export type CommitDetail = {
   id: number
   commitSha: string
@@ -131,7 +124,6 @@ export type CommitDetail = {
   releaseTag: string | null
   files: CommitFile[]
   analysis: CommitAnalysis | null
-  annotations: CommitAnnotation[]
 }
 
 export type RepositorySettings = {

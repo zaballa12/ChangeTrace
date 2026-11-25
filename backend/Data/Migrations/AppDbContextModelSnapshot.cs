@@ -105,6 +105,11 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
+                    b.Property<string>("Tickets")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("tickets");
+
                     b.HasKey("Id")
                         .HasName("pk_commits");
 
@@ -238,47 +243,6 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasDatabaseName("ix_commit_analyses_criticality");
 
                     b.ToTable("commit_analyses", (string)null);
-                });
-
-            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.CommitAnnotation", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Author")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("author");
-
-                    b.Property<int>("CommitId")
-                        .HasColumnType("integer")
-                        .HasColumnName("commit_id");
-
-                    b.Property<string>("Content")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)")
-                        .HasColumnName("content");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("Id")
-                        .HasName("pk_commit_annotations");
-
-                    b.HasIndex("CommitId")
-                        .HasDatabaseName("ix_commit_annotations_commit_id");
-
-                    b.ToTable("commit_annotations", (string)null);
                 });
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.CommitFile", b =>
@@ -924,18 +888,6 @@ namespace ChangeTrace.Api.Data.Migrations
                     b.Navigation("Commit");
                 });
 
-            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.CommitAnnotation", b =>
-                {
-                    b.HasOne("ChangeTrace.Api.Domain.Entities.Commit", "Commit")
-                        .WithMany("Annotations")
-                        .HasForeignKey("CommitId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_commit_annotations_commits_commit_id");
-
-                    b.Navigation("Commit");
-                });
-
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.CommitFile", b =>
                 {
                     b.HasOne("ChangeTrace.Api.Domain.Entities.Commit", "Commit")
@@ -1084,8 +1036,6 @@ namespace ChangeTrace.Api.Data.Migrations
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.Commit", b =>
                 {
                     b.Navigation("Analysis");
-
-                    b.Navigation("Annotations");
 
                     b.Navigation("Files");
                 });

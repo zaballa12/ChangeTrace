@@ -216,6 +216,7 @@ public sealed class ReleaseCommitService : IReleaseCommitService
                 Status = newCommitStatus,
                 CommitSha = candidate.Sha,
                 Message = candidate.Commit.Message,
+                Tickets = CommitTickets.Extract(candidate.Commit.Message),
                 CommitUrl = candidate.HtmlUrl,
                 CreatedAt = DateTime.UtcNow,
                 Release = release

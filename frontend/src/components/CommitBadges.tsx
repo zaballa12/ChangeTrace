@@ -128,3 +128,12 @@ export function CommitStatusBadge({ value, size = 'sm' }: { value: CommitStatus;
     </Badge>
   )
 }
+
+export function TicketBadge({ ticket }: { ticket: string }) {
+  return (
+    <span className="inline-flex overflow-hidden rounded-md align-middle text-xs leading-5 font-semibold">
+      <span className="bg-cyan-500 px-1.5 text-[10px] tracking-wider text-cyan-950">TKT</span>
+      <span className="bg-cyan-500/15 px-1.5 font-mono text-cyan-300 tabular-nums">{ticket}</span>
+    </span>
+  )
+}

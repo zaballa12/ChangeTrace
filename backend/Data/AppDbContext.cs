@@ -30,7 +30,6 @@ public class AppDbContext : DbContext
     public DbSet<CommitFile> CommitFiles => Set<CommitFile>();
     public DbSet<CommitAnalysis> CommitAnalyses => Set<CommitAnalysis>();
     public DbSet<CommitModule> CommitModules => Set<CommitModule>();
-    public DbSet<CommitAnnotation> CommitAnnotations => Set<CommitAnnotation>();
     public DbSet<ReleaseContentItem> ReleaseContentItems => Set<ReleaseContentItem>();
     public DbSet<ReleaseContentItemCommit> ReleaseContentItemCommits => Set<ReleaseContentItemCommit>();
     public DbSet<Decision> Decisions => Set<Decision>();
@@ -168,6 +167,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.CommitSha).HasMaxLength(40).IsRequired();
             e.Property(x => x.AuthorName).HasMaxLength(200);
             e.Property(x => x.AuthorEmail).HasMaxLength(320);
+            e.Property(x => x.Tickets).HasMaxLength(200);
 
             e.HasOne(x => x.Repository)
                 .WithMany(r => r.Commits)
@@ -247,18 +247,6 @@ public class AppDbContext : DbContext
 
             // "modulos mais alterados" agrupa por nome
             e.HasIndex(x => x.ModuleName);
-        });
-
-        modelBuilder.Entity<CommitAnnotation>(e =>
-        {
-            e.HasKey(x => x.Id);
-            e.Property(x => x.Content).HasMaxLength(4000).IsRequired();
-            e.Property(x => x.Author).HasMaxLength(200);
-
-            e.HasOne(x => x.Commit)
-                .WithMany(c => c.Annotations)
-                .HasForeignKey(x => x.CommitId)
-                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Decision>(e =>

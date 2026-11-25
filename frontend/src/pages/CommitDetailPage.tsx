@@ -317,30 +317,6 @@ export function CommitDetailPage() {
           )}
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Anotações ({commit.annotations.length})</CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          {commit.annotations.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma anotação.</p>
-          ) : (
-            <ul className="divide-y">
-              {commit.annotations.map((anotacao) => (
-                <li key={anotacao.id} className="py-3 first:pt-0 last:pb-0">
-                  <p className="text-sm">{anotacao.content}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {anotacao.author ?? 'sem autor'} ·{' '}
-                    {new Date(anotacao.createdAt).toLocaleString('pt-BR')}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
     </div>
   )
 }

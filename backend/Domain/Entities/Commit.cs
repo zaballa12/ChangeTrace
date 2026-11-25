@@ -18,6 +18,9 @@ public class Commit
     public string CommitSha { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
 
+    // tickets citados na mensagem, como "2602, 2811"
+    public string? Tickets { get; set; }
+
     public string? AuthorName { get; set; }
     public string? AuthorEmail { get; set; }
 
@@ -39,5 +42,4 @@ public class Commit
 
     public ICollection<CommitFile> Files { get; set; } = new List<CommitFile>();
     public CommitAnalysis? Analysis { get; set; }
-    public ICollection<CommitAnnotation> Annotations { get; set; } = new List<CommitAnnotation>();
 }

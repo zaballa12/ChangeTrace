@@ -29,6 +29,7 @@ import {
   type ReleaseContentSection,
 } from '@/api/releases'
 import { BackButton } from '@/components/BackButton'
+import { TicketBadge } from '@/components/CommitBadges'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -37,7 +38,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConfirm } from '@/context/confirm'
 import { useAlert } from '@/context/alert'
-import { exportPdf, exportSpreadsheet, sectionTitles } from '@/lib/release-content-export'
+import {
+  exportPdf,
+  exportSpreadsheet,
+  sectionTitles,
+  ticketsDoItem,
+} from '@/lib/release-content-export'
 import { cn } from '@/lib/utils'
 
 const INTERVALO_ATUALIZACAO_MS = 5000
@@ -264,6 +270,13 @@ function ConteudoDaVersao({ id }: { id: number }) {
       {pronto && (
         <>
           <SeletorDeVisao conteudo={conteudo} visao={visao} onChange={setVisao} />
+
+          {visao === 'time' && (
+            <p className="text-xs text-muted-foreground print:hidden">
+              Para o ticket aparecer no item, cite <span className="font-mono">TKT 1234</span> na
+              mensagem do commit.
+            </p>
+          )}
 
           {visao === 'time' && <AtencaoNaImplantacao commits={conteudo.attentionCommits} />}
 
@@ -547,6 +560,10 @@ function Item({ item, visao, onSalvar }: ItemProps) {
         </Badge>
 
         <h3 className="font-semibold leading-snug">{item.title}</h3>
+
+        {ticketsDoItem(item).map((ticket) => (
+          <TicketBadge key={ticket} ticket={ticket} />
+        ))}
 
         {item.isHighlight && (
           <Badge className="gap-1 border-transparent bg-amber-400 text-amber-950">

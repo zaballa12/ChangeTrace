@@ -33,6 +33,7 @@ public sealed record CommitListItemResponse(
     int Id,
     string CommitSha,
     string Message,
+    string? Tickets,
     string? AuthorName,
     DateTime CommitTimestamp,
     int Additions,
@@ -66,8 +67,7 @@ public sealed record CommitDetailResponse(
     int? ReleaseId,
     string? ReleaseTag,
     IReadOnlyList<CommitFileResponse> Files,
-    CommitAnalysisResponse? Analysis,
-    IReadOnlyList<CommitAnnotationResponse> Annotations);
+    CommitAnalysisResponse? Analysis);
 
 public sealed record CommitFileResponse(
     string FileName,
@@ -97,23 +97,5 @@ public sealed record CommitAnalysisResponse(
     string? Model,
     DateTime AnalyzedAt,
     IReadOnlyList<string> Modules);
-
-public sealed record CommitAnnotationResponse(
-    int Id,
-    string Content,
-    string? Author,
-    DateTime CreatedAt,
-    DateTime? UpdatedAt)
-{
-    public static CommitAnnotationResponse From(CommitAnnotation annotation)
-    {
-        return new CommitAnnotationResponse(
-            annotation.Id,
-            annotation.Content,
-            annotation.Author,
-            annotation.CreatedAt,
-            annotation.UpdatedAt);
-    }
-}
 
 public sealed record QueueAnalysisResponse(int Queued);
