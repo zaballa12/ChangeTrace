@@ -39,4 +39,12 @@ public class RepositoryContextController : ControllerBase
     {
         return await _contextService.RemapAsync(repositoryId, cancellationToken);
     }
+
+    // coloca na fila a revisao: a IA ajusta o que ficou desatualizado sem refazer do zero
+    [HttpPost("review")]
+    public async Task<ActionResult<RepositoryContextResponse>> Review(
+        int repositoryId, CancellationToken cancellationToken)
+    {
+        return await _contextService.RequestReviewAsync(repositoryId, cancellationToken);
+    }
 }

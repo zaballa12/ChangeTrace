@@ -13,6 +13,9 @@ public sealed class ClaudeCliProvider : IAIProvider
     // explorar um repositorio grande leva bem mais que analisar um commit
     private static readonly TimeSpan RepositoryMappingTimeout = TimeSpan.FromMinutes(30);
 
+    // olha so o que mudou, mas ainda precisa confirmar no codigo
+    private static readonly TimeSpan ContextReviewTimeout = TimeSpan.FromMinutes(20);
+
     private static readonly TimeSpan ReleaseContentTimeout = TimeSpan.FromMinutes(10);
 
     private readonly ClaudeCliRunner _runner;
@@ -40,6 +43,16 @@ public sealed class ClaudeCliProvider : IAIProvider
 
         return await _runner.RunAsync<RepositoryMappingResult>(
             prompt, codePath, RepositoryMappingTimeout, cancellationToken);
+    }
+
+    public async Task<ContextReviewResult> ReviewContextAsync(
+        ContextReviewInput input, CancellationToken cancellationToken)
+    {
+        var codePath = RequireCodePath(input.CodePath);
+        var prompt = ContextReviewPrompt.Build(input);
+
+        return await _runner.RunAsync<ContextReviewResult>(
+            prompt, codePath, ContextReviewTimeout, cancellationToken);
     }
 
     public async Task<ReleaseContentResult> GenerateReleaseContentAsync(

@@ -10,7 +10,10 @@ public sealed record RepositoryContextResponse(
     IReadOnlyList<RepositoryModuleDto> Modules,
     DateTime UpdatedAt,
     MappingStatus MappingStatus,
-    string? MappingError)
+    string? MappingError,
+    MappingStatus? ReviewStatus,
+    string? ReviewError,
+    DateTime? ReviewedAt)
 {
     public static RepositoryContextResponse From(RepositoryContext context)
     {
@@ -27,7 +30,10 @@ public sealed record RepositoryContextResponse(
             modules,
             context.UpdatedAt,
             context.MappingStatus,
-            context.MappingError);
+            context.MappingError,
+            context.ReviewStatus,
+            context.ReviewError,
+            context.ReviewedAt);
     }
 }
 

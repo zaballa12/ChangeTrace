@@ -13,6 +13,9 @@ public interface ICommitService
         ListCommitsRequest request, CancellationToken cancellationToken);
 
     Task<CommitDetailResponse> GetAsync(int id, CancellationToken cancellationToken);
+
+    Task<List<CommitAnalysis>> ListAnalysesSinceAsync(
+        int repositoryId, DateTime? since, int limit, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -157,6 +160,27 @@ public sealed class CommitService : ICommitService
         }
 
         return ordered.ThenByDescending(x => x.CommitTimestamp).ThenByDescending(x => x.Id);
+    }
+
+    // analises mais recentes primeiro, com o commit e os modulos. since nulo: desde o comeco
+    public async Task<List<CommitAnalysis>> ListAnalysesSinceAsync(
+        int repositoryId, DateTime? since, int limit, CancellationToken cancellationToken)
+    {
+        var query = _db.CommitAnalyses
+            .AsNoTracking()
+            .Include(x => x.Commit)
+            .Include(x => x.Modules)
+            .Where(x => x.Commit!.RepositoryId == repositoryId);
+
+        if (since != null)
+        {
+            query = query.Where(x => x.AnalyzedAt > since);
+        }
+
+        return await query
+            .OrderByDescending(x => x.AnalyzedAt)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<CommitDetailResponse> GetAsync(int id, CancellationToken cancellationToken)

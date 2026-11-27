@@ -11,5 +11,7 @@ public interface IAIProvider
 
     Task<RepositoryMappingResult> MapRepositoryAsync(RepositoryMappingInput input, CancellationToken cancellationToken);
 
+    Task<ContextReviewResult> ReviewContextAsync(ContextReviewInput input, CancellationToken cancellationToken);
+
     Task<ReleaseContentResult> GenerateReleaseContentAsync(ReleaseContentInput input, CancellationToken cancellationToken);
 }

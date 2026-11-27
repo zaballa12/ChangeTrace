@@ -4,6 +4,7 @@ using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
+using ChangeTrace.Api.Integrations.AI.Cli.Agents;
 using ChangeTrace.Api.Integrations.AI.Contracts;
 
 namespace ChangeTrace.Api.Services.Repositories;
@@ -19,6 +20,12 @@ public interface IRepositoryContextService
     Task<RepositoryContextResponse> RemapAsync(int repositoryId, CancellationToken cancellationToken);
 
     Task SaveMappingAsync(int repositoryId, RepositoryMappingResult result, CancellationToken cancellationToken);
+
+    Task<RepositoryContextResponse> RequestReviewAsync(int repositoryId, CancellationToken cancellationToken);
+
+    Task<int> ApplyReviewAsync(
+        int repositoryId, ContextReviewResult result, string codePath, DateTime reviewedAt,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -80,6 +87,10 @@ public sealed class RepositoryContextService : IRepositoryContextService
         context.Summary = null;
         ReplaceModules(context, new List<RepositoryModule>());
 
+        // o mapeamento refaz tudo: revisao na fila perde o sentido
+        if (context.ReviewStatus == MappingStatus.Pending)
+            context.ReviewStatus = null;
+
         // Pending coloca o repositorio na fila do RepositoryMappingWorker
         context.MappingStatus = MappingStatus.Pending;
         context.MappingError = null;
@@ -105,7 +116,210 @@ public sealed class RepositoryContextService : IRepositoryContextService
         context.Summary = result.Summary;
         ReplaceModules(context, modules);
 
+        // mapear olha o codigo inteiro: conta como revisao
+        context.ReviewedAt = DateTime.UtcNow;
+
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<RepositoryContextResponse> RequestReviewAsync(
+        int repositoryId, CancellationToken cancellationToken)
+    {
+        var context = await FindAsync(repositoryId, tracking: true, cancellationToken);
+
+        if (context.MappingStatus is MappingStatus.Pending or MappingStatus.Running)
+            throw new BusinessException("O repositório está sendo mapeado. Revise depois que terminar.");
+
+        if (context.Summary == null && context.Modules.Count == 0)
+            throw new BusinessException("Não há contexto para revisar. Mapeie o repositório primeiro.");
+
+        // Pending coloca na fila do RepositoryMappingWorker
+        context.ReviewStatus = MappingStatus.Pending;
+        context.ReviewError = null;
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return RepositoryContextResponse.From(context);
+    }
+
+    // aplica sozinho o que a revisao propos. A IA nao e conferida pelo prompt: o que nao passa
+    // nas regras daqui (pasta que nao existe, modulo repetido, secao que nao existe) e descartado
+    public async Task<int> ApplyReviewAsync(
+        int repositoryId, ContextReviewResult result, string codePath, DateTime reviewedAt,
+        CancellationToken cancellationToken)
+    {
+        var context = await FindAsync(repositoryId, tracking: true, cancellationToken);
+        var now = DateTime.UtcNow;
+        var applied = 0;
+
+        foreach (var change in result.Changes)
+        {
+            if (!Enum.TryParse<ContextChangeType>(change.Type, ignoreCase: true, out var type))
+                continue;
+
+            var record = type switch
+            {
+                ContextChangeType.NewModule => AddModule(context, change, codePath),
+                ContextChangeType.UpdateModule => UpdateModule(context, change, codePath),
+                ContextChangeType.UpdateSummarySection => UpdateSummarySection(context, change, codePath),
+                _ => null
+            };
+
+            if (record == null)
+                continue;
+
+            record.RepositoryId = repositoryId;
+            record.Type = type;
+            // motivo longo demais nao pode derrubar a gravacao da revisao inteira
+            record.Reason = change.Reason?.Length > 2000 ? change.Reason[..2000] : change.Reason;
+            record.CreatedAt = now;
+            _db.RepositoryContextChanges.Add(record);
+
+            applied++;
+        }
+
+        if (applied > 0)
+            context.UpdatedAt = now;
+
+        context.ReviewedAt = reviewedAt;
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return applied;
+    }
+
+    private static RepositoryContextChange? AddModule(
+        RepositoryContext context, ContextReviewResultChange change, string codePath)
+    {
+        var name = change.Module?.Trim();
+
+        if (string.IsNullOrEmpty(name) || name.Length > 200 || string.IsNullOrWhiteSpace(change.Description))
+            return null;
+
+        if (name.Equals(CommitAnalyzerPrompt.OtherModule, StringComparison.OrdinalIgnoreCase) ||
+            FindModule(context, name) != null)
+            return null;
+
+        var module = CreateModule(name, change.Description, change.Paths);
+
+        if (module.Description!.Length > 1000 || !PathsExist(codePath, module.Paths))
+            return null;
+
+        context.Modules.Add(module);
+
+        return new RepositoryContextChange { Target = name, After = FormatModule(module) };
+    }
+
+    private static RepositoryContextChange? UpdateModule(
+        RepositoryContext context, ContextReviewResultChange change, string codePath)
+    {
+        var module = FindModule(context, change.Module);
+
+        if (module == null)
+            return null;
+
+        // confere a lista final de pastas mesmo quando so a descricao muda: pasta que sumiu
+        // significa que a IA devia ter mandado a lista nova
+        var description = string.IsNullOrWhiteSpace(change.Description) ? module.Description : change.Description.Trim();
+        var paths = change.Paths == null ? module.Paths : CreateModule(null, null, change.Paths).Paths;
+
+        if (description?.Length > 1000 || !PathsExist(codePath, paths))
+            return null;
+
+        var before = FormatModule(module);
+
+        module.Description = description;
+        module.Paths = paths.ToList();
+
+        var after = FormatModule(module);
+
+        if (after == before)
+            return null;
+
+        return new RepositoryContextChange { Target = module.Name, Before = before, After = after };
+    }
+
+    // troca so o texto de uma secao do resumo, entre o titulo dela e o titulo da proxima
+    private static RepositoryContextChange? UpdateSummarySection(
+        RepositoryContext context, ContextReviewResultChange change, string codePath)
+    {
+        var section = ContextReviewPrompt.SummarySections
+            .FirstOrDefault(x => x.Equals(change.Section?.Trim(), StringComparison.OrdinalIgnoreCase));
+        var content = change.Content?.Trim();
+
+        if (section == null || string.IsNullOrEmpty(content) || context.Summary == null)
+            return null;
+
+        var evidence = CreateModule(null, null, change.Evidence).Paths;
+
+        if (!PathsExist(codePath, evidence))
+            return null;
+
+        var lines = context.Summary.Replace("\r\n", "\n").Split('\n');
+        var start = Array.FindIndex(lines, x => IsSectionTitle(x, section));
+
+        // o usuario pode ter apagado ou renomeado o titulo na tela
+        if (start < 0)
+            return null;
+
+        var end = Array.FindIndex(lines, start + 1, x => ContextReviewPrompt.SummarySections.Any(s => IsSectionTitle(x, s)));
+
+        if (end < 0)
+            end = lines.Length;
+
+        var before = string.Join("\n", lines[(start + 1)..end]).Trim();
+
+        if (before == content)
+            return null;
+
+        var summary = string.Join("\n", lines[..(start + 1)]) + "\n" + content;
+
+        if (end < lines.Length)
+            summary += "\n\n" + string.Join("\n", lines[end..]);
+
+        context.Summary = summary;
+
+        return new RepositoryContextChange { Target = section, Before = before, After = content };
+    }
+
+    private static bool IsSectionTitle(string line, string section)
+    {
+        return line.Trim().TrimEnd(':').Trim().Equals(section, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static RepositoryModule? FindModule(RepositoryContext context, string? name)
+    {
+        var cleanName = name?.Trim();
+
+        return context.Modules.FirstOrDefault(x => x.Name.Trim().Equals(cleanName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // a prova do ajuste: toda pasta ou arquivo citado tem que existir no checkout
+    private static bool PathsExist(string codePath, IReadOnlyCollection<string> paths)
+    {
+        if (paths.Count == 0)
+            return false;
+
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(codePath)) + Path.DirectorySeparatorChar;
+
+        foreach (var path in paths)
+        {
+            var fullPath = Path.GetFullPath(Path.Combine(root, path.TrimStart('/', '\\')));
+
+            // caminho com .. nao pode apontar pra fora do repositorio, e a raiz inteira nao prova nada
+            if (!fullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static string FormatModule(RepositoryModule module)
+    {
+        return $"{module.Description}\nPastas: {string.Join(", ", module.Paths)}";
     }
 
     private async Task<RepositoryContext> FindAsync(

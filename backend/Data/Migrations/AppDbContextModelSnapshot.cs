@@ -732,6 +732,19 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("repository_id");
 
+                    b.Property<string>("ReviewError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("review_error");
+
+                    b.Property<int?>("ReviewStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("review_status");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
                     b.Property<string>("Summary")
                         .HasColumnType("text")
                         .HasColumnName("summary");
@@ -751,6 +764,56 @@ namespace ChangeTrace.Api.Data.Migrations
                         .HasDatabaseName("ix_repository_contexts_repository_id");
 
                     b.ToTable("repository_contexts", (string)null);
+                });
+
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.RepositoryContextChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("After")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("after");
+
+                    b.Property<string>("Before")
+                        .HasColumnType("text")
+                        .HasColumnName("before");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("RepositoryId")
+                        .HasColumnType("integer")
+                        .HasColumnName("repository_id");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("target");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_repository_context_changes");
+
+                    b.HasIndex("RepositoryId")
+                        .HasDatabaseName("ix_repository_context_changes_repository_id");
+
+                    b.ToTable("repository_context_changes", (string)null);
                 });
 
             modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.RepositoryModule", b =>
@@ -1005,6 +1068,18 @@ namespace ChangeTrace.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_repository_contexts_repositories_repository_id");
+
+                    b.Navigation("Repository");
+                });
+
+            modelBuilder.Entity("ChangeTrace.Api.Domain.Entities.RepositoryContextChange", b =>
+                {
+                    b.HasOne("ChangeTrace.Api.Domain.Entities.Repository", "Repository")
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_repository_context_changes_repositories_repository_id");
 
                     b.Navigation("Repository");
                 });

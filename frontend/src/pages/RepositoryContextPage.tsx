@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { Clock, Loader2, Plus, RotateCcw, Save, Trash2, TriangleAlert } from 'lucide-react'
+import {
+  Clock,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Save,
+  ScanSearch,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import {
   getRepositoryContext,
   remapRepository,
+  reviewRepositoryContext,
   updateRepositoryContext,
 } from '@/api/repository-context'
 import type { RepositoryContext } from '@/api/types'
@@ -160,6 +170,15 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
     }
   }
 
+  async function revisar() {
+    try {
+      preencher(await reviewRepositoryContext(repositoryId))
+      toast.success('Revisão na fila. Leva alguns minutos.')
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
   if (!contexto) {
     return erro ? (
       <p className="text-sm text-destructive">Erro ao carregar o contexto: {erro}</p>
@@ -172,6 +191,8 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
   const vazio = !contexto.summary && contexto.modules.length === 0
   // so na fila bloqueia: "rodando" pode ter travado (backend parado no meio) e o botao destrava
   const naFila = contexto.mappingStatus === 'Pending'
+  const mapeando = naFila || contexto.mappingStatus === 'Running'
+  const revisaoNaFila = contexto.reviewStatus === 'Pending'
 
   return (
     <form className="space-y-5" onSubmit={(e) => void salvar(e)}>
@@ -184,6 +205,16 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
         </div>
 
         <div className="flex gap-2">
+          {/* revisar precisa de contexto pra ajustar; durante o mapeamento ele ainda nao existe */}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={vazio || mapeando || revisaoNaFila}
+            onClick={() => void revisar()}
+          >
+            <ScanSearch />
+            Revisar
+          </Button>
           {/* ja na fila: clicar de novo nao muda nada */}
           <Button
             type="button"
@@ -202,6 +233,7 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
       </div>
 
       <SituacaoMapeamento contexto={contexto} />
+      <SituacaoRevisao contexto={contexto} />
 
       {erro && <p className="text-sm text-destructive">{erro}</p>}
 
@@ -321,6 +353,51 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
         </CardContent>
       </Card>
     </form>
+  )
+}
+
+function SituacaoRevisao({ contexto }: { contexto: RepositoryContext }) {
+  if (contexto.reviewStatus === null || contexto.reviewStatus === 'Done') {
+    return null
+  }
+
+  if (contexto.reviewStatus === 'Failed') {
+    return (
+      <Card className="border-destructive/40">
+        <CardContent className="flex items-start gap-3">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-destructive" />
+          <div className="min-w-0 space-y-1">
+            <p className="font-medium">A revisão falhou</p>
+            <p className="text-sm break-words text-muted-foreground">{contexto.reviewError}</p>
+            <p className="text-sm text-muted-foreground">
+              O contexto continua como estava. Clique em Revisar para tentar de novo.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const rodando = contexto.reviewStatus === 'Running'
+
+  return (
+    <Card className="border-primary/40">
+      <CardContent className="flex items-start gap-3">
+        {rodando ? (
+          <Loader2 className="mt-0.5 size-5 shrink-0 animate-spin text-primary" />
+        ) : (
+          <Clock className="mt-0.5 size-5 shrink-0 text-primary" />
+        )}
+        <div className="space-y-1">
+          <p className="font-medium">{rodando ? 'Revisando o contexto' : 'Revisão na fila'}</p>
+          <p className="text-sm text-muted-foreground">
+            A IA compara o contexto com o código atual e ajusta sozinha o que ficou desatualizado;
+            leva alguns minutos. Recarregue a página para ver o resultado antes de editar e
+            salvar, senão o que você salvar substitui os ajustes.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 

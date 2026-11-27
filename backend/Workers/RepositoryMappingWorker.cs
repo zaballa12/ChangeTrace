@@ -36,8 +36,9 @@ public class RepositoryMappingWorker : BackgroundService
         {
             try
             {
-                // enquanto tiver repositorio na fila, processa sem esperar o intervalo
-                while (await ProcessNextAsync(stoppingToken))
+                // enquanto tiver repositorio na fila, processa sem esperar o intervalo.
+                // mapeamento e revisao no mesmo laco: os dois usam o worktree context, um de cada vez
+                while (await ProcessNextAsync(stoppingToken) || await ProcessNextReviewAsync(stoppingToken))
                 {
                 }
             }
@@ -81,7 +82,8 @@ public class RepositoryMappingWorker : BackgroundService
                 throw new InvalidOperationException($"Repositorio {repository.FullName} sem RepositorySettings.");
             }
 
-            var codePath = await gitWorkspace.CheckoutAsync(repository, repository.Settings.Branch, stoppingToken);
+            var codePath = await gitWorkspace.CheckoutAsync(
+                repository, repository.Settings.Branch, GitWorkspace.ContextWorktree, stoppingToken);
             await mapper.MapAsync(repository, codePath, stoppingToken);
 
             context.MappingStatus = MappingStatus.Done;
@@ -105,6 +107,65 @@ public class RepositoryMappingWorker : BackgroundService
                 .ExecuteUpdateAsync(x => x
                     .SetProperty(c => c.MappingStatus, MappingStatus.Failed)
                     .SetProperty(c => c.MappingError, mensagem), stoppingToken);
+        }
+
+        return true;
+    }
+
+    private async Task<bool> ProcessNextReviewAsync(CancellationToken stoppingToken)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var gitWorkspace = scope.ServiceProvider.GetRequiredService<IGitWorkspace>();
+        var reviewer = scope.ServiceProvider.GetRequiredService<IContextReviewer>();
+
+        var context = await db.RepositoryContexts
+            .Include(x => x.Repository!).ThenInclude(x => x.Settings)
+            .Where(x => x.ReviewStatus == MappingStatus.Pending)
+            .OrderBy(x => x.UpdatedAt)
+            .FirstOrDefaultAsync(stoppingToken);
+
+        if (context == null)
+        {
+            return false;
+        }
+
+        context.ReviewStatus = MappingStatus.Running;
+        context.ReviewError = null;
+        await db.SaveChangesAsync(stoppingToken);
+
+        try
+        {
+            var repository = context.Repository!;
+
+            if (repository.Settings == null)
+            {
+                throw new InvalidOperationException($"Repositorio {repository.FullName} sem RepositorySettings.");
+            }
+
+            var codePath = await gitWorkspace.CheckoutAsync(
+                repository, repository.Settings.Branch, GitWorkspace.ContextWorktree, stoppingToken);
+            await reviewer.ReviewAsync(repository, codePath, stoppingToken);
+
+            context.ReviewStatus = MappingStatus.Done;
+            await db.SaveChangesAsync(stoppingToken);
+        }
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Erro ao revisar o contexto do repositorio {Id}", context.RepositoryId);
+
+            var mensagem = ex.Message;
+
+            if (mensagem.Length > MaxErrorLength)
+            {
+                mensagem = mensagem.Substring(0, MaxErrorLength);
+            }
+
+            await db.RepositoryContexts
+                .Where(x => x.Id == context.Id)
+                .ExecuteUpdateAsync(x => x
+                    .SetProperty(c => c.ReviewStatus, MappingStatus.Failed)
+                    .SetProperty(c => c.ReviewError, mensagem), stoppingToken);
         }
 
         return true;

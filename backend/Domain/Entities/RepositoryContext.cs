@@ -26,6 +26,15 @@ public class RepositoryContext
 
     public string? MappingError { get; set; }
 
+    // revisao: ajusta o contexto sem refazer do zero. Nulo enquanto nunca foi pedida;
+    // Pending coloca na fila do RepositoryMappingWorker
+    public MappingStatus? ReviewStatus { get; set; }
+
+    public string? ReviewError { get; set; }
+
+    // ultima revisao ou mapeamento: a proxima revisao olha os commits analisados depois disso
+    public DateTime? ReviewedAt { get; set; }
+
     /// <summary>Lista oficial: a analise de commit so usa nomes daqui.</summary>
     public ICollection<RepositoryModule> Modules { get; set; } = new List<RepositoryModule>();
 }

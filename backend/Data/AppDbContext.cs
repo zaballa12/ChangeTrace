@@ -24,6 +24,7 @@ public class AppDbContext : DbContext
     public DbSet<RepositorySettings> RepositorySettings => Set<RepositorySettings>();
     public DbSet<RepositoryContext> RepositoryContexts => Set<RepositoryContext>();
     public DbSet<RepositoryModule> RepositoryModules => Set<RepositoryModule>();
+    public DbSet<RepositoryContextChange> RepositoryContextChanges => Set<RepositoryContextChange>();
     public DbSet<PushEvent> PushEvents => Set<PushEvent>();
     public DbSet<Commit> Commits => Set<Commit>();
     public DbSet<Release> Releases => Set<Release>();
@@ -83,6 +84,7 @@ public class AppDbContext : DbContext
         {
             e.HasKey(x => x.Id);
             e.Property(x => x.MappingError).HasMaxLength(2000);
+            e.Property(x => x.ReviewError).HasMaxLength(2000);
 
             // um contexto por repositorio
             e.HasOne(x => x.Repository)
@@ -109,6 +111,21 @@ public class AppDbContext : DbContext
 
             // nome repetido deixaria a classificacao ambigua
             e.HasIndex(x => new { x.RepositoryContextId, x.Name }).IsUnique();
+        });
+
+        modelBuilder.Entity<RepositoryContextChange>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Target).HasMaxLength(200).IsRequired();
+            e.Property(x => x.After).IsRequired();
+            e.Property(x => x.Reason).HasMaxLength(2000);
+
+            e.HasOne(x => x.Repository)
+                .WithMany()
+                .HasForeignKey(x => x.RepositoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasIndex(x => x.RepositoryId);
         });
 
         modelBuilder.Entity<PushEvent>(e =>

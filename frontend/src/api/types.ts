@@ -182,6 +182,10 @@ export type RepositoryContext = {
   updatedAt: string
   mappingStatus: MappingStatus
   mappingError: string | null
+  /** Nulo enquanto nunca foi pedida. */
+  reviewStatus: MappingStatus | null
+  reviewError: string | null
+  reviewedAt: string | null
 }
 
 export type MappingStatus = 'Pending' | 'Running' | 'Done' | 'Failed'

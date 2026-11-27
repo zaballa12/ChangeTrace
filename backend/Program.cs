@@ -39,6 +39,7 @@ builder.Services.AddScoped<IAIProviderFactory, AIProviderFactory>();
 
 builder.Services.AddScoped<ICommitAnalyzer, CommitAnalyzer>();
 builder.Services.AddScoped<IRepositoryMapper, RepositoryMapper>();
+builder.Services.AddScoped<IContextReviewer, ContextReviewer>();
 // services das telas: regras e gravacoes; os controllers so cuidam de HTTP
 builder.Services.AddScoped<IRepositoryService, RepositoryService>();
 builder.Services.AddScoped<IRepositoryContextService, RepositoryContextService>();

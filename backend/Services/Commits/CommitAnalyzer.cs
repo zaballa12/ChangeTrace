@@ -78,7 +78,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         if (settings.AiProvider.IsCli())
         {
             codePath = await _gitWorkspace.CheckoutAsync(
-                commit.Repository, commit.CommitSha, cancellationToken);
+                commit.Repository, commit.CommitSha, GitWorkspace.CommitWorktree, cancellationToken);
         }
 
         var input = BuildInput(commit, commitDetail, codePath);
