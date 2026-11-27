@@ -168,12 +168,7 @@ public sealed class RepositoryContextService : IRepositoryContextService
             if (record == null)
                 continue;
 
-            record.RepositoryId = repositoryId;
-            record.Type = type;
-            // motivo longo demais nao pode derrubar a gravacao da revisao inteira
-            record.Reason = change.Reason?.Length > 2000 ? change.Reason[..2000] : change.Reason;
-            record.CreatedAt = now;
-            _db.RepositoryContextChanges.Add(record);
+            AddChange(record, repositoryId, type, change.Reason, now);
 
             applied++;
         }
@@ -186,6 +181,18 @@ public sealed class RepositoryContextService : IRepositoryContextService
         await _db.SaveChangesAsync(cancellationToken);
 
         return applied;
+    }
+
+    private void AddChange(
+        RepositoryContextChange change, int repositoryId, ContextChangeType type, string? reason, DateTime now)
+    {
+        change.RepositoryId = repositoryId;
+        change.Type = type;
+        // motivo longo demais nao pode derrubar a gravacao da revisao inteira
+        change.Reason = reason?.Length > 2000 ? reason[..2000] : reason;
+        change.CreatedAt = now;
+
+        _db.RepositoryContextChanges.Add(change);
     }
 
     private static RepositoryContextChange? AddModule(

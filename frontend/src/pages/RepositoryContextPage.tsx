@@ -202,6 +202,12 @@ function ContextoRepositorio({ repositoryId, fullName }: { repositoryId: number;
           <p className="text-sm text-muted-foreground">
             O que a IA sabe sobre {fullName} antes de analisar cada commit.
           </p>
+          {/* o mapeamento tambem conta: ele olha o codigo inteiro */}
+          {contexto.reviewedAt && (
+            <p className="text-xs text-muted-foreground">
+              Revisado pela IA em {new Date(contexto.reviewedAt).toLocaleString('pt-BR')}
+            </p>
+          )}
         </div>
 
         <div className="flex gap-2">
