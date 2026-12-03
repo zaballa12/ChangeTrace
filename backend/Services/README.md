@@ -21,7 +21,9 @@ GerarConteudo(id)
 
 Os pequenos são **privados** (só o próprio service usa). Viram **públicos** quando outra classe precisa chamar, como um worker.
 
-Nos nomes, use `Delete`, não `Remove`.
+Só vale a pena separar quando a consulta tem algum tamanho, tem regra junto ou se repete. Consulta simples, de uma ou duas linhas, fica no próprio método: método que só chama outro método deixa o código picotado.
+
+Nos nomes, métodos que fazem a mesma ação usam o mesmo verbo: `Create`, `Update`, `Delete`, `Find`, `List`. A variação vai depois do verbo. Ex.: `CreateAsync` (pela tela) e `CreateFromCommitAsync` (pela análise do commit), no `DecisionService`. E ficam próximos no arquivo e na interface, um embaixo do outro. Use `Delete`, não `Remove`.
 
 ## 3. Consultas de lista
 - **A tela, com filtros que o usuário combina** (data, criticidade, módulo...): um método só, que recebe um objeto com os filtros. Ex.: `CommitService.ListAsync(ListCommitsRequest)`.

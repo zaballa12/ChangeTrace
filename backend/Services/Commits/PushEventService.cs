@@ -3,6 +3,7 @@ using ChangeTrace.Api.Domain;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
+using ChangeTrace.Api.Services.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Services.Commits;
@@ -22,11 +23,13 @@ public interface IPushEventService
 public sealed class PushEventService : IPushEventService
 {
     private readonly AppDbContext _db;
+    private readonly IRepositoryService _repositoryService;
     private readonly ILogger<PushEventService> _logger;
 
-    public PushEventService(AppDbContext db, ILogger<PushEventService> logger)
+    public PushEventService(AppDbContext db, IRepositoryService repositoryService, ILogger<PushEventService> logger)
     {
         _db = db;
+        _repositoryService = repositoryService;
         _logger = logger;
     }
 
@@ -41,11 +44,9 @@ public sealed class PushEventService : IPushEventService
             gitHubRepositoryId = payload.Repository.Id;
         }
 
-        var repository = await _db.Repositories
-            .Include(x => x.Settings)
-            .FirstOrDefaultAsync(x => x.GitHubRepositoryId == gitHubRepositoryId, cancellationToken);
+        var repository = await _repositoryService.FindByGitHubIdAsync(gitHubRepositoryId, cancellationToken);
 
-        if (repository == null || repository.Settings == null || !repository.Settings.IsActive)
+        if (repository?.Settings == null)
         {
             _logger.LogInformation("Push de {Repo} ignorado (repositorio nao cadastrado ou inativo)",
                 payload.Repository?.FullName);

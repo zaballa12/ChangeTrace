@@ -31,6 +31,8 @@ public interface IRepositoryService
 
     Task<string?> GetWebhookSecretAsync(long gitHubRepositoryId, CancellationToken cancellationToken);
 
+    Task<Repository?> FindByGitHubIdAsync(long gitHubRepositoryId, CancellationToken cancellationToken);
+
     Task<RepositoryResponse> UploadIconAsync(
         int id, Stream content, long length, string contentType, CancellationToken cancellationToken);
 
@@ -299,6 +301,22 @@ public sealed class RepositoryService : IRepositoryService
         repository.IconUpdatedAt = null;
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    // webhooks do GitHub: nulo quando o repositorio nao esta cadastrado ou esta inativo
+    public async Task<Repository?> FindByGitHubIdAsync(
+        long gitHubRepositoryId, CancellationToken cancellationToken)
+    {
+        var repository = await _db.Repositories
+            .Include(x => x.Settings)
+            .FirstOrDefaultAsync(x => x.GitHubRepositoryId == gitHubRepositoryId, cancellationToken);
+
+        if (repository == null || repository.Settings == null || !repository.Settings.IsActive)
+        {
+            return null;
+        }
+
+        return repository;
     }
 
     private async Task<Repository> FindAsync(int id, bool tracking, CancellationToken cancellationToken)

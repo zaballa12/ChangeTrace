@@ -7,6 +7,7 @@ using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
 using ChangeTrace.Api.Integrations.AI.Contracts;
+using ChangeTrace.Api.Services.Decisions;
 
 namespace ChangeTrace.Api.Services.Commits;
 
@@ -25,6 +26,7 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
     private readonly IGitHubClient _github;
     private readonly IAIProviderFactory _aiProviderFactory;
     private readonly IGitWorkspace _gitWorkspace;
+    private readonly IDecisionService _decisionService;
     private readonly ILogger<CommitAnalyzer> _logger;
 
     public CommitAnalyzer(
@@ -32,12 +34,14 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
         IGitHubClient github,
         IAIProviderFactory aiProviderFactory,
         IGitWorkspace gitWorkspace,
+        IDecisionService decisionService,
         ILogger<CommitAnalyzer> logger)
     {
         _db = db;
         _github = github;
         _aiProviderFactory = aiProviderFactory;
         _gitWorkspace = gitWorkspace;
+        _decisionService = decisionService;
         _logger = logger;
     }
 
@@ -159,24 +163,11 @@ public sealed class CommitAnalyzer : ICommitAnalyzer
                 .ToList()
         });
 
-        // decisao de negocio vai pra linha do tempo; se o commit ja tem uma (reanalise),
-        // fica a que esta la, que pode ter sido editada na tela
+        // decisao de negocio vai pra linha do tempo
         if (!string.IsNullOrWhiteSpace(result.Decision))
         {
-            var hasDecision = await _db.Decisions.AnyAsync(x => x.CommitId == commit.Id, cancellationToken);
-
-            if (!hasDecision)
-            {
-                _db.Decisions.Add(new Decision
-                {
-                    RepositoryId = commit.RepositoryId,
-                    CommitId = commit.Id,
-                    DecidedAt = commit.CommitTimestamp,
-                    Title = result.Decision,
-                    Module = result.Modules.FirstOrDefault(),
-                    CreatedAt = DateTime.UtcNow
-                });
-            }
+            await _decisionService.CreateFromCommitAsync(
+                commit, result.Decision, result.Modules.FirstOrDefault(), cancellationToken);
         }
 
         await _db.SaveChangesAsync(cancellationToken);

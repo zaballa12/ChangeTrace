@@ -1,7 +1,6 @@
-using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
-using Microsoft.EntityFrameworkCore;
+using ChangeTrace.Api.Services.Repositories;
 
 namespace ChangeTrace.Api.Services.Releases;
 
@@ -12,16 +11,16 @@ public interface IReleaseEventService
 
 public sealed class ReleaseEventService : IReleaseEventService
 {
-    private readonly AppDbContext _db;
+    private readonly IRepositoryService _repositoryService;
     private readonly IReleaseMirrorService _releaseMirrorService;
     private readonly ILogger<ReleaseEventService> _logger;
 
     public ReleaseEventService(
-        AppDbContext db,
+        IRepositoryService repositoryService,
         IReleaseMirrorService releaseMirrorService,
         ILogger<ReleaseEventService> logger)
     {
-        _db = db;
+        _repositoryService = repositoryService;
         _releaseMirrorService = releaseMirrorService;
         _logger = logger;
     }
@@ -35,11 +34,9 @@ public sealed class ReleaseEventService : IReleaseEventService
             gitHubRepositoryId = payload.Repository.Id;
         }
 
-        var repository = await _db.Repositories
-            .Include(x => x.Settings)
-            .FirstOrDefaultAsync(x => x.GitHubRepositoryId == gitHubRepositoryId, cancellationToken);
+        var repository = await _repositoryService.FindByGitHubIdAsync(gitHubRepositoryId, cancellationToken);
 
-        if (repository == null || repository.Settings == null || !repository.Settings.IsActive)
+        if (repository == null)
         {
             _logger.LogInformation("Release de {Repo} ignorada (repositorio nao cadastrado ou inativo)",
                 payload.Repository?.FullName);

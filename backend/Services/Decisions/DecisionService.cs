@@ -13,6 +13,8 @@ public interface IDecisionService
     Task<DecisionResponse> CreateAsync(
         int repositoryId, SaveDecisionRequest request, CancellationToken cancellationToken);
 
+    Task CreateFromCommitAsync(Commit commit, string title, string? module, CancellationToken cancellationToken);
+
     Task<DecisionResponse> UpdateAsync(int id, SaveDecisionRequest request, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
@@ -72,6 +74,30 @@ public sealed class DecisionService : IDecisionService
 
         return new DecisionResponse(
             decision.Id, decision.DecidedAt, decision.Title, decision.Description, decision.Module, null, null, null);
+    }
+
+    // decisao que a IA achou na analise do commit. Nao salva: vai pro banco junto com a analise,
+    // no SaveChanges de quem chamou. Se o commit ja tem uma (reanalise), fica a que esta la,
+    // que pode ter sido editada na tela
+    public async Task CreateFromCommitAsync(
+        Commit commit, string title, string? module, CancellationToken cancellationToken)
+    {
+        var hasDecision = await _db.Decisions.AnyAsync(x => x.CommitId == commit.Id, cancellationToken);
+
+        if (hasDecision)
+        {
+            return;
+        }
+
+        _db.Decisions.Add(new Decision
+        {
+            RepositoryId = commit.RepositoryId,
+            CommitId = commit.Id,
+            DecidedAt = commit.CommitTimestamp,
+            Title = title,
+            Module = module,
+            CreatedAt = DateTime.UtcNow
+        });
     }
 
     public async Task<DecisionResponse> UpdateAsync(

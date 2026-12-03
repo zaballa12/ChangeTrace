@@ -49,29 +49,20 @@ public sealed class CommitQueueService : ICommitQueueService
 
     public async Task<int> QueueReleaseAsync(int releaseId, CancellationToken cancellationToken)
     {
-        var exists = await _db.Releases.AnyAsync(x => x.Id == releaseId, cancellationToken);
-
-        if (!exists)
-        {
-            throw new NotFoundException($"Release {releaseId} não encontrada.");
-        }
-
-        var commits = _db.Commits.Where(x => x.ReleaseId == releaseId);
-
-        return await QueueAsync(commits, cancellationToken);
+        return await _db.Commits
+            .Where(x => x.ReleaseId == releaseId)
+            .Where(x => x.Status == CommitStatus.NotAnalyzed || x.Status == CommitStatus.Failed)
+            .ExecuteUpdateAsync(x => x
+                .SetProperty(c => c.Status, CommitStatus.Pending)
+                .SetProperty(c => c.ErrorMessage, (string?)null),
+                cancellationToken);
     }
 
+    // em desenvolvimento: solto ou no rascunho, que ainda nao saiu
     public async Task<int> QueueUnreleasedAsync(int repositoryId, CancellationToken cancellationToken)
     {
-        var commits = _db.Commits.Where(
-            x => x.RepositoryId == repositoryId && (x.ReleaseId == null || x.Release!.Status == ReleaseStatus.Draft));
-
-        return await QueueAsync(commits, cancellationToken);
-    }
-
-    private static async Task<int> QueueAsync(IQueryable<Commit> commits, CancellationToken cancellationToken)
-    {
-        return await commits
+        return await _db.Commits
+            .Where(x => x.RepositoryId == repositoryId && (x.ReleaseId == null || x.Release!.Status == ReleaseStatus.Draft))
             .Where(x => x.Status == CommitStatus.NotAnalyzed || x.Status == CommitStatus.Failed)
             .ExecuteUpdateAsync(x => x
                 .SetProperty(c => c.Status, CommitStatus.Pending)
