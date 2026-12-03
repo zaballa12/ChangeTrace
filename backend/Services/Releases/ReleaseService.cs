@@ -16,6 +16,8 @@ public interface IReleaseService
 
     Task<ReleasePreviewResponse> PreviewAsync(ReleasePreviewRequest request, CancellationToken cancellationToken);
 
+    Task<Release?> FindDraftAsync(int repositoryId, CancellationToken cancellationToken);
+
     Task<int> CreateDraftAsync(CreateReleaseRequest request, CancellationToken cancellationToken);
 
     Task UpdateAsync(int id, UpdateReleaseRequest request, CancellationToken cancellationToken);
@@ -145,6 +147,13 @@ public sealed class ReleaseService : IReleaseService
         return new ReleasePreviewResponse(tagExists, headRef, commits);
     }
 
+    // um rascunho por vez: e nele que os commits novos vao entrando
+    public async Task<Release?> FindDraftAsync(int repositoryId, CancellationToken cancellationToken)
+    {
+        return await _db.Releases
+            .FirstOrDefaultAsync(x => x.RepositoryId == repositoryId && x.Status == ReleaseStatus.Draft, cancellationToken);
+    }
+
     public async Task<int> CreateDraftAsync(CreateReleaseRequest request, CancellationToken cancellationToken)
     {
         var repository = await FindRepositoryAsync(request.RepositoryId, cancellationToken);
@@ -152,15 +161,11 @@ public sealed class ReleaseService : IReleaseService
 
         await EnsureTagIsFreeAsync(repository.Id, tagName, null, cancellationToken);
 
-        // um rascunho por vez: e nele que os commits novos vao entrando
-        var draft = await _db.Releases
-            .Where(x => x.RepositoryId == repository.Id && x.Status == ReleaseStatus.Draft)
-            .Select(x => x.TagName)
-            .FirstOrDefaultAsync(cancellationToken);
+        var draft = await FindDraftAsync(repository.Id, cancellationToken);
 
         if (draft != null)
         {
-            throw new ConflictException($"Já existe o rascunho {draft}. Publique ou exclua ele antes de criar outro.");
+            throw new ConflictException($"Já existe o rascunho {draft.TagName}. Publique ou exclua ele antes de criar outro.");
         }
 
         await EnsureParentIsValidAsync(repository.Id, null, request.ParentReleaseId, cancellationToken);

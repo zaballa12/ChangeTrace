@@ -1,8 +1,10 @@
 using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
+using ChangeTrace.Api.Domain;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Exceptions;
+using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Services.Commits;
@@ -16,6 +18,13 @@ public interface ICommitService
 
     Task<List<CommitAnalysis>> ListAnalysesSinceAsync(
         int repositoryId, DateTime? since, int limit, CancellationToken cancellationToken);
+
+    Task CreateFromHistoryAsync(
+        Repository repository, IReadOnlyList<GitHubCommitListItem> githubCommits, CancellationToken cancellationToken);
+
+    Task<int> CreateFromPushAsync(
+        Repository repository, int pushEventId, IReadOnlyList<PushCommitDto> pushCommits, int? releaseId,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -242,5 +251,95 @@ public sealed class CommitService : ICommitService
         }
 
         return commit;
+    }
+
+    // importacao do historico: tudo entra como "nao analisado". Merge e commit que ja esta
+    // no banco (veio pelo webhook) ficam de fora
+    public async Task CreateFromHistoryAsync(
+        Repository repository, IReadOnlyList<GitHubCommitListItem> githubCommits, CancellationToken cancellationToken)
+    {
+        var existingShas = await _db.Commits
+            .Where(x => x.RepositoryId == repository.Id)
+            .Select(x => x.CommitSha)
+            .ToListAsync(cancellationToken);
+
+        var existing = new HashSet<string>(existingShas);
+
+        foreach (var githubCommit in githubCommits)
+        {
+            if (githubCommit.IsMerge() || existing.Contains(githubCommit.Sha))
+            {
+                continue;
+            }
+
+            var commit = new Commit
+            {
+                RepositoryId = repository.Id,
+                Status = CommitStatus.NotAnalyzed,
+                CommitSha = githubCommit.Sha,
+                Message = githubCommit.Commit.Message,
+                Tickets = CommitTickets.Extract(githubCommit.Commit.Message),
+                CommitUrl = githubCommit.HtmlUrl,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var author = githubCommit.Commit.Author;
+
+            if (author != null)
+            {
+                commit.AuthorName = author.Name;
+                commit.AuthorEmail = author.Email;
+                commit.CommitTimestamp = author.Date.UtcDateTime;
+            }
+
+            _db.Commits.Add(commit);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    // webhook de push: devolve quantos commits entraram na fila. releaseId e o rascunho aberto,
+    // se houver. Commit que ja esta no banco (reentrega do webhook, force push, importacao
+    // do historico) fica de fora
+    public async Task<int> CreateFromPushAsync(
+        Repository repository, int pushEventId, IReadOnlyList<PushCommitDto> pushCommits, int? releaseId,
+        CancellationToken cancellationToken)
+    {
+        var receivedShas = pushCommits.Select(x => x.Id).ToList();
+        var existingShas = await _db.Commits
+            .Where(x => x.RepositoryId == repository.Id && receivedShas.Contains(x.CommitSha))
+            .Select(x => x.CommitSha)
+            .ToListAsync(cancellationToken);
+
+        var created = 0;
+
+        foreach (var pushCommit in pushCommits.DistinctBy(x => x.Id))
+        {
+            if (existingShas.Contains(pushCommit.Id))
+            {
+                continue;
+            }
+
+            _db.Commits.Add(new Commit
+            {
+                RepositoryId = repository.Id,
+                PushEventId = pushEventId,
+                CommitSha = pushCommit.Id,
+                Message = pushCommit.Message,
+                Tickets = CommitTickets.Extract(pushCommit.Message),
+                AuthorName = pushCommit.Author?.Name,
+                AuthorEmail = pushCommit.Author?.Email,
+                CommitTimestamp = pushCommit.Timestamp.UtcDateTime,
+                CommitUrl = pushCommit.Url,
+                CreatedAt = DateTime.UtcNow,
+                ReleaseId = releaseId
+            });
+
+            created++;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return created;
     }
 }

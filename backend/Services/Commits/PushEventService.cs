@@ -1,10 +1,8 @@
 using ChangeTrace.Api.Data;
-using ChangeTrace.Api.Domain;
-using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
+using ChangeTrace.Api.Services.Releases;
 using ChangeTrace.Api.Services.Repositories;
-using Microsoft.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Services.Commits;
 
@@ -24,12 +22,21 @@ public sealed class PushEventService : IPushEventService
 {
     private readonly AppDbContext _db;
     private readonly IRepositoryService _repositoryService;
+    private readonly ICommitService _commitService;
+    private readonly IReleaseService _releaseService;
     private readonly ILogger<PushEventService> _logger;
 
-    public PushEventService(AppDbContext db, IRepositoryService repositoryService, ILogger<PushEventService> logger)
+    public PushEventService(
+        AppDbContext db,
+        IRepositoryService repositoryService,
+        ICommitService commitService,
+        IReleaseService releaseService,
+        ILogger<PushEventService> logger)
     {
         _db = db;
         _repositoryService = repositoryService;
+        _commitService = commitService;
+        _releaseService = releaseService;
         _logger = logger;
     }
 
@@ -76,49 +83,19 @@ public sealed class PushEventService : IPushEventService
             ReceivedAt = DateTime.UtcNow
         };
 
-        // commits que ja entraram na fila antes (reentrega do webhook, force push, importacao do historico)
-        var receivedShas = payload.Commits.Select(x => x.Id).ToList();
-        var existingShas = await _db.Commits
-            .Where(x => x.RepositoryId == repository.Id && receivedShas.Contains(x.CommitSha))
-            .Select(x => x.CommitSha)
-            .ToListAsync(cancellationToken);
-
         // com rascunho aberto nesse branch, o commit novo ja entra nele
-        var draft = await _db.Releases
-            .FirstOrDefaultAsync(
-                x => x.RepositoryId == repository.Id
-                     && x.Status == ReleaseStatus.Draft
-                     && x.Target == repository.Settings.Branch,
-                cancellationToken);
-
-        foreach (var commit in payload.Commits.DistinctBy(x => x.Id))
-        {
-            if (existingShas.Contains(commit.Id))
-            {
-                continue;
-            }
-
-            pushEvent.Commits.Add(new Commit
-            {
-                RepositoryId = repository.Id,
-                CommitSha = commit.Id,
-                Message = commit.Message,
-                Tickets = CommitTickets.Extract(commit.Message),
-                AuthorName = commit.Author?.Name,
-                AuthorEmail = commit.Author?.Email,
-                CommitTimestamp = commit.Timestamp.UtcDateTime,
-                CommitUrl = commit.Url,
-                CreatedAt = DateTime.UtcNow,
-                Release = draft
-            });
-        }
+        var draft = await _releaseService.FindDraftAsync(repository.Id, cancellationToken);
+        int? draftId = draft?.Target == repository.Settings.Branch ? draft.Id : null;
 
         _db.PushEvents.Add(pushEvent);
         await _db.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Push em {Repo} {Ref}: {Total} commit(s) na fila",
-            repository.FullName, pushEvent.Ref, pushEvent.Commits.Count);
+        var created = await _commitService.CreateFromPushAsync(
+            repository, pushEvent.Id, payload.Commits, draftId, cancellationToken);
 
-        return new PushRegistration(pushEvent.Id, pushEvent.Commits.Count);
+        _logger.LogInformation("Push em {Repo} {Ref}: {Total} commit(s) na fila",
+            repository.FullName, pushEvent.Ref, created);
+
+        return new PushRegistration(pushEvent.Id, created);
     }
 }

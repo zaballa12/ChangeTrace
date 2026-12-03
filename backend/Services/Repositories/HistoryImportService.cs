@@ -37,6 +37,7 @@ public sealed class HistoryImportService : IHistoryImportService
     private readonly IGitHubClient _github;
     private readonly IReleaseMirrorService _releaseMirrorService;
     private readonly ICommitQueueService _commitQueueService;
+    private readonly ICommitService _commitService;
     private readonly ILogger<HistoryImportService> _logger;
 
     public HistoryImportService(
@@ -44,12 +45,14 @@ public sealed class HistoryImportService : IHistoryImportService
         IGitHubClient github,
         IReleaseMirrorService releaseMirrorService,
         ICommitQueueService commitQueueService,
+        ICommitService commitService,
         ILogger<HistoryImportService> logger)
     {
         _db = db;
         _github = github;
         _releaseMirrorService = releaseMirrorService;
         _commitQueueService = commitQueueService;
+        _commitService = commitService;
         _logger = logger;
     }
 
@@ -100,7 +103,7 @@ public sealed class HistoryImportService : IHistoryImportService
         var branchCommits = await _github.ListCommitsAsync(
             repository, repository.Settings!.Branch, null, cancellationToken);
 
-        await AddNewCommitsAsync(repository, branchCommits, cancellationToken);
+        await _commitService.CreateFromHistoryAsync(repository, branchCommits, cancellationToken);
 
         // 2. releases da menor versao pra maior: cada uma pega so o intervalo dela.
         // Cada release e gravada na hora: se algo falhar no meio, nada fica duplicado
@@ -133,55 +136,6 @@ public sealed class HistoryImportService : IHistoryImportService
             repository.FullName, releases.Count, repository.HistoryImportedCommits, queued);
 
         return RepositoryResponse.From(repository);
-    }
-
-    private async Task AddNewCommitsAsync(
-        Repository repository, IReadOnlyList<GitHubCommitListItem> githubCommits, CancellationToken cancellationToken)
-    {
-        // commits que ja estao no banco (vieram pelo webhook) nao entram de novo
-        var existingShas = await _db.Commits
-            .Where(x => x.RepositoryId == repository.Id)
-            .Select(x => x.CommitSha)
-            .ToListAsync(cancellationToken);
-
-        var existing = new HashSet<string>(existingShas);
-
-        foreach (var githubCommit in githubCommits)
-        {
-            if (githubCommit.IsMerge())
-            {
-                continue;
-            }
-
-            if (existing.Contains(githubCommit.Sha))
-            {
-                continue;
-            }
-
-            var commit = new Commit
-            {
-                RepositoryId = repository.Id,
-                Status = CommitStatus.NotAnalyzed,
-                CommitSha = githubCommit.Sha,
-                Message = githubCommit.Commit.Message,
-                Tickets = CommitTickets.Extract(githubCommit.Commit.Message),
-                CommitUrl = githubCommit.HtmlUrl,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            var author = githubCommit.Commit.Author;
-
-            if (author != null)
-            {
-                commit.AuthorName = author.Name;
-                commit.AuthorEmail = author.Email;
-                commit.CommitTimestamp = author.Date.UtcDateTime;
-            }
-
-            _db.Commits.Add(commit);
-        }
-
-        await _db.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<List<GitHubReleaseResponse>> ListPublishedReleasesAsync(
