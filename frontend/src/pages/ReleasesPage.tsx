@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
   FileText,
-  Filter,
   GitBranch,
   Loader2,
   MoreHorizontal,
@@ -11,7 +10,6 @@ import {
   Rocket,
   Sparkles,
   TriangleAlert,
-  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -27,6 +25,8 @@ import {
   type UnreleasedSummary,
 } from '@/api/releases'
 import type { PagedResult } from '@/api/types'
+import { DatePicker } from '@/components/DatePicker'
+import { FilterCard } from '@/components/FilterCard'
 import { HotfixBadge, PrereleaseBadge, ReleaseStatusBadge } from '@/components/ReleaseBadges'
 import { RowActions } from '@/components/RowActions'
 import { SortableHead } from '@/components/SortableHead'
@@ -59,6 +59,7 @@ import {
 import { useConfirm } from '@/context/confirm'
 import { useCurrentRepository } from '@/context/current-repository'
 import { useAlert } from '@/context/alert'
+import { describePeriod } from '@/lib/period'
 import { toSortQuery, type Sort } from '@/lib/sort'
 
 const TODAS = 'all'
@@ -664,94 +665,88 @@ function FiltrosReleases({ applied, onApply }: FiltrosReleasesProps) {
   // rascunho: o que esta nos campos so vira filtro ao clicar em Filtrar
   const [draft, setDraft] = useState(applied)
 
-  // sempre um objeto novo: filtro igual ao anterior tambem refaz a busca
-  function aplicar(evento: React.FormEvent) {
-    evento.preventDefault()
-    onApply({ ...draft })
-  }
-
+  // onApply recebe sempre um objeto novo: filtro igual ao anterior tambem refaz a busca
   function limpar() {
     setDraft(emptyFilters)
     onApply({ ...emptyFilters })
   }
 
   return (
-    <Card>
-      <CardContent>
-        <form className="flex flex-wrap items-end gap-3" onSubmit={aplicar}>
-          <div className="space-y-1.5">
-            <Label htmlFor="releaseFrom">Publicada de</Label>
-            <Input
-              id="releaseFrom"
-              type="date"
-              value={draft.from}
-              onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-            />
-          </div>
+    <FilterCard
+      chips={descreverFiltros(applied)}
+      onApply={() => onApply({ ...draft })}
+      onClear={limpar}
+    >
+      <div className="space-y-1.5">
+        <Label htmlFor="releaseFrom">Publicada de</Label>
+        <DatePicker
+          id="releaseFrom"
+          value={draft.from}
+          onChange={(v) => setDraft({ ...draft, from: v })}
+        />
+      </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="releaseTo">Até</Label>
-            <Input
-              id="releaseTo"
-              type="date"
-              value={draft.to}
-              onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-            />
-          </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="releaseTo">Até</Label>
+        <DatePicker
+          id="releaseTo"
+          value={draft.to}
+          onChange={(v) => setDraft({ ...draft, to: v })}
+        />
+      </div>
 
-          <div className="w-44 space-y-1.5">
-            <Label htmlFor="releaseStatus">Situação</Label>
-            <Select
-              value={draft.status || TODAS}
-              onValueChange={(v) => {
-                let status: ReleaseStatus | '' = ''
+      <div className="space-y-1.5">
+        <Label htmlFor="releaseStatus">Situação</Label>
+        <Select
+          value={draft.status || TODAS}
+          onValueChange={(v) => {
+            let status: ReleaseStatus | '' = ''
 
-                if (v !== TODAS) {
-                  status = v as ReleaseStatus
-                }
+            if (v !== TODAS) {
+              status = v as ReleaseStatus
+            }
 
-                setDraft({ ...draft, status })
-              }}
-            >
-              <SelectTrigger id="releaseStatus" className="w-full">
-                <SelectValue>
-                  {(v: string) => {
-                    if (v === 'Draft') return 'Rascunho'
-                    if (v === 'Published') return 'Publicada'
-                    return 'Todas'
-                  }}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={TODAS}>Todas</SelectItem>
-                <SelectItem value="Draft">Rascunho</SelectItem>
-                <SelectItem value="Published">Publicada</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+            setDraft({ ...draft, status })
+          }}
+        >
+          <SelectTrigger id="releaseStatus" className="w-full">
+            <SelectValue>
+              {(v: string) => (v === TODAS ? 'Todas' : rotuloSituacao[v as ReleaseStatus])}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={TODAS}>Todas</SelectItem>
+            <SelectItem value="Draft">Rascunho</SelectItem>
+            <SelectItem value="Published">Publicada</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
-          <div className="min-w-56 flex-1 space-y-1.5">
-            <Label htmlFor="releaseSearch">Busca</Label>
-            <Input
-              id="releaseSearch"
-              placeholder="Tag ou título"
-              value={draft.search}
-              onChange={(e) => setDraft({ ...draft, search: e.target.value })}
-            />
-          </div>
-
-          <div className="flex gap-2">
-            <Button type="submit">
-              <Filter />
-              Filtrar
-            </Button>
-            <Button type="button" variant="ghost" onClick={limpar}>
-              <X />
-              Limpar
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+      <div className="space-y-1.5">
+        <Label htmlFor="releaseSearch">Busca</Label>
+        <Input
+          id="releaseSearch"
+          placeholder="Tag ou título"
+          value={draft.search}
+          onChange={(e) => setDraft({ ...draft, search: e.target.value })}
+        />
+      </div>
+    </FilterCard>
   )
+}
+
+const rotuloSituacao: Record<ReleaseStatus, string> = {
+  Draft: 'Rascunho',
+  Published: 'Publicada',
+}
+
+function descreverFiltros(filtros: ReleaseFilterValues) {
+  const chips: string[] = []
+  const periodo = describePeriod(filtros.from, filtros.to)
+
+  if (periodo) chips.push(periodo)
+  if (filtros.status) chips.push(rotuloSituacao[filtros.status])
+  if (filtros.search.trim()) chips.push(`busca: ${filtros.search.trim()}`)
+
+  return chips
 }

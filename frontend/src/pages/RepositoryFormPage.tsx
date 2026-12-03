@@ -51,11 +51,11 @@ const hints = {
     'Só os pushes nessa branch entram na análise. Pushes em outras branches chegam e são ignorados. Em branco, usa a branch padrão do repositório.',
   active: 'Repositório inativo tem os pushes ignorados: nada entra na fila de análise.',
   gitHubToken:
-    'Personal Access Token (fine-grained) usado para ler os commits, clonar o repositório e criar, editar ou excluir releases no GitHub. Obrigatório com provider de CLI. Crie em GitHub > Settings > Developer settings > Fine-grained tokens, só para este repositório, com a permissão Contents: Read and write.',
+    'Dá acesso ao repositório no GitHub. Gere em GitHub > Settings > Developer settings > Fine-grained tokens, com permissão Contents: Read and write.',
   gitHubWebhookSecret:
-    'Senha combinada entre o GitHub e o ChangeTrace: o GitHub assina cada envio com ela e o ChangeTrace recusa o que não bater. No repositório do GitHub, em Settings > Webhooks, crie o webhook com a URL /api/github/webhook do ChangeTrace, Content type application/json, este mesmo secret e os eventos Pushes e Releases.',
+    'Garante que os avisos de push vêm mesmo do GitHub. Defina um valor e use o mesmo no webhook do repositório, em GitHub > Settings > Webhooks.',
   aiProvider:
-    'Qual IA analisa os commits. Os de CLI rodam nesta máquina e exploram o código do repositório, que o ChangeTrace clona sozinho com o token; os de API recebem só o diff, pela internet.',
+    'IA que analisa os commits. As de CLI rodam local e leem o código do repositório inteiro. As de API veem só as mudanças de cada commit.',
   icon: 'Imagem que identifica o repositório no cabeçalho e nas listagens.',
 }
 
