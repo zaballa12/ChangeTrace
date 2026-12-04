@@ -2,11 +2,13 @@
 using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Integrations.AI;
 using ChangeTrace.Api.Integrations.AI.Cli;
+using ChangeTrace.Api.Integrations.AI.Embeddings;
 using ChangeTrace.Api.Integrations.Git;
 using ChangeTrace.Api.Integrations.GitHub;
 using ChangeTrace.Api.Services.Commits;
 using ChangeTrace.Api.Services.Dashboard;
 using ChangeTrace.Api.Services.Decisions;
+using ChangeTrace.Api.Services.History;
 using ChangeTrace.Api.Services.Releases;
 using ChangeTrace.Api.Services.Repositories;
 using ChangeTrace.Api.Workers;
@@ -37,6 +39,7 @@ builder.Services.AddScoped<IGitWorkspace, GitWorkspace>();
 builder.Services.AddScoped<ClaudeCliRunner>();
 builder.Services.AddScoped<IAIProvider, ClaudeCliProvider>();
 builder.Services.AddScoped<IAIProviderFactory, AIProviderFactory>();
+builder.Services.AddSingleton<IEmbeddingProvider, OpenAIEmbeddingProvider>();
 
 builder.Services.AddScoped<ICommitAnalyzer, CommitAnalyzer>();
 builder.Services.AddScoped<IRepositoryMapper, RepositoryMapper>();
@@ -56,10 +59,12 @@ builder.Services.AddScoped<IReleaseService, ReleaseService>();
 builder.Services.AddScoped<IReleaseContentService, ReleaseContentService>();
 builder.Services.AddScoped<ICommitQueueService, CommitQueueService>();
 builder.Services.AddScoped<IDecisionService, DecisionService>();
+builder.Services.AddScoped<IHistoryEmbeddingService, HistoryEmbeddingService>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();
 builder.Services.AddHostedService<RepositoryMappingWorker>();
 builder.Services.AddHostedService<ReleaseContentWorker>();
+builder.Services.AddHostedService<HistoryEmbeddingWorker>();
 
 // chaves que cifram os segredos no banco: perder a pasta significa cadastrar os tokens de novo.
 // ficam fora do banco de proposito, para um dump do banco nao levar segredo e chave juntos

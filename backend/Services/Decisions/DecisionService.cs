@@ -10,6 +10,8 @@ public interface IDecisionService
 {
     Task<IReadOnlyList<DecisionResponse>> ListAsync(int repositoryId, CancellationToken cancellationToken);
 
+    Task<List<Decision>> ListWithoutEmbeddingAsync(int limit, CancellationToken cancellationToken);
+
     Task<DecisionResponse> CreateAsync(
         int repositoryId, SaveDecisionRequest request, CancellationToken cancellationToken);
 
@@ -46,6 +48,16 @@ public sealed class DecisionService : IDecisionService
                 x.CommitId,
                 x.Commit != null ? x.Commit.CommitSha : null,
                 x.Commit != null && x.Commit.Release != null ? x.Commit.Release.TagName : null))
+            .ToListAsync(cancellationToken);
+    }
+
+    // decisoes que ainda nao tem vetor. Com tracking: quem chama grava o vetor e salva
+    public async Task<List<Decision>> ListWithoutEmbeddingAsync(int limit, CancellationToken cancellationToken)
+    {
+        return await _db.Decisions
+            .Where(x => x.Embedding == null)
+            .OrderBy(x => x.Id)
+            .Take(limit)
             .ToListAsync(cancellationToken);
     }
 
@@ -109,6 +121,8 @@ public sealed class DecisionService : IDecisionService
         decision.Title = request.Title;
         decision.Description = request.Description;
         decision.Module = request.Module;
+        // o texto mudou: o vetor e gerado de novo pelo worker
+        decision.Embedding = null;
 
         await _db.SaveChangesAsync(cancellationToken);
 

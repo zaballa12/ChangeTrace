@@ -19,6 +19,8 @@ public interface ICommitService
     Task<List<CommitAnalysis>> ListAnalysesSinceAsync(
         int repositoryId, DateTime? since, int limit, CancellationToken cancellationToken);
 
+    Task<List<CommitAnalysis>> ListAnalysesWithoutEmbeddingAsync(int limit, CancellationToken cancellationToken);
+
     Task CreateFromHistoryAsync(
         Repository repository, IReadOnlyList<GitHubCommitListItem> githubCommits, CancellationToken cancellationToken);
 
@@ -188,6 +190,20 @@ public sealed class CommitService : ICommitService
 
         return await query
             .OrderByDescending(x => x.AnalyzedAt)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+    }
+
+    // analises que ainda nao tem vetor, com o commit e os modulos pra montar o texto.
+    // Com tracking: quem chama grava o vetor e salva
+    public async Task<List<CommitAnalysis>> ListAnalysesWithoutEmbeddingAsync(
+        int limit, CancellationToken cancellationToken)
+    {
+        return await _db.CommitAnalyses
+            .Include(x => x.Commit)
+            .Include(x => x.Modules)
+            .Where(x => x.Embedding == null)
+            .OrderBy(x => x.Id)
             .Take(limit)
             .ToListAsync(cancellationToken);
     }
