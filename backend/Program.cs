@@ -12,6 +12,7 @@ using ChangeTrace.Api.Services.Repositories;
 using ChangeTrace.Api.Workers;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Pgvector.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using Scalar.AspNetCore;
 
@@ -76,7 +77,7 @@ if (OperatingSystem.IsWindows())
 }
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Default"), x => x.UseVector())
         // tabelas e colunas em snake_case (commit_analyses, commit_sha): no Postgres
         // dispensa aspas nas consultas, porque ele so preserva maiusculas entre aspas
         .UseSnakeCaseNamingConvention()

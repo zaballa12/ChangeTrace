@@ -1,4 +1,5 @@
 ﻿using ChangeTrace.Api.Domain.Enums;
+using Pgvector;
 
 namespace ChangeTrace.Api.Domain.Entities;
 
@@ -42,6 +43,9 @@ public class CommitAnalysis
     public string? Model { get; set; }
 
     public DateTime AnalyzedAt { get; set; }
+
+    // vetor do texto da analise, pra busca por assunto. Nulo enquanto nao foi gerado
+    public Vector? Embedding { get; set; }
 
     public ICollection<CommitModule> Modules { get; set; } = new List<CommitModule>();
 }

@@ -39,6 +39,9 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // pgvector: coluna de vetor pra busca por assunto no historico
+        modelBuilder.HasPostgresExtension("vector");
+
         modelBuilder.Entity<Repository>(e =>
         {
             e.HasKey(x => x.Id);
@@ -238,6 +241,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.Location).HasMaxLength(500);
             e.Property(x => x.Model).HasMaxLength(100);
             e.Property(x => x.Confidence).HasPrecision(3, 2);
+            e.Property(x => x.Embedding).HasColumnType("vector(1536)");
 
             // uma analise por commit
             e.HasOne(x => x.Commit)
@@ -272,6 +276,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.Title).HasMaxLength(500).IsRequired();
             e.Property(x => x.Description).HasMaxLength(4000);
             e.Property(x => x.Module).HasMaxLength(200);
+            e.Property(x => x.Embedding).HasColumnType("vector(1536)");
 
             e.HasOne(x => x.Repository)
                 .WithMany()

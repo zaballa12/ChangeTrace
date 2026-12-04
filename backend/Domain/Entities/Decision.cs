@@ -1,3 +1,5 @@
+using Pgvector;
+
 namespace ChangeTrace.Api.Domain.Entities;
 
 // decisao de negocio do projeto, na linha do tempo: a IA registra pela analise do commit
@@ -21,4 +23,7 @@ public class Decision
     public string? Module { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    // vetor do titulo e da descricao, pra busca por assunto. Nulo enquanto nao foi gerado
+    public Vector? Embedding { get; set; }
 }
