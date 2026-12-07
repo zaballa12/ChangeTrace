@@ -18,6 +18,9 @@ public sealed class ClaudeCliProvider : IAIProvider
 
     private static readonly TimeSpan ReleaseContentTimeout = TimeSpan.FromMinutes(10);
 
+    // alguem esta esperando na tela
+    private static readonly TimeSpan HistoryQuestionTimeout = TimeSpan.FromMinutes(3);
+
     private readonly ClaudeCliRunner _runner;
 
     public ClaudeCliProvider(ClaudeCliRunner runner)
@@ -58,14 +61,37 @@ public sealed class ClaudeCliProvider : IAIProvider
     public async Task<ReleaseContentResult> GenerateReleaseContentAsync(
         ReleaseContentInput input, CancellationToken cancellationToken)
     {
-        // nao precisa do codigo: roda numa pasta vazia, sem disputar o repositorio com a analise de commits
-        var emptyDirectory = Path.Combine(Path.GetTempPath(), "changetrace-release-content");
-        Directory.CreateDirectory(emptyDirectory);
-
         var prompt = ReleaseContentPrompt.Build(input);
 
         return await _runner.RunAsync<ReleaseContentResult>(
-            prompt, emptyDirectory, ReleaseContentTimeout, cancellationToken);
+            prompt, EmptyDirectory(), ReleaseContentTimeout, cancellationToken);
+    }
+
+    public async Task<HistoryFilter> InterpretHistoryQuestionAsync(
+        HistoryInterpretInput input, CancellationToken cancellationToken)
+    {
+        var prompt = HistoryInterpretPrompt.Build(input);
+
+        return await _runner.RunAsync<HistoryFilter>(
+            prompt, EmptyDirectory(), HistoryQuestionTimeout, cancellationToken);
+    }
+
+    public async Task<HistoryAnswerResult> AnswerHistoryQuestionAsync(
+        HistoryAnswerInput input, CancellationToken cancellationToken)
+    {
+        var prompt = HistoryAnswerPrompt.Build(input);
+
+        return await _runner.RunAsync<HistoryAnswerResult>(
+            prompt, EmptyDirectory(), HistoryQuestionTimeout, cancellationToken);
+    }
+
+    // pra quem nao precisa do codigo: roda numa pasta vazia, sem disputar o repositorio com a analise de commits
+    private static string EmptyDirectory()
+    {
+        var emptyDirectory = Path.Combine(Path.GetTempPath(), "changetrace-release-content");
+        Directory.CreateDirectory(emptyDirectory);
+
+        return emptyDirectory;
     }
 
     private static string RequireCodePath(string? codePath)

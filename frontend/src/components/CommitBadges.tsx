@@ -1,4 +1,5 @@
 import {
+  Bug,
   CircleCheck,
   CircleDashed,
   CircleSlash,
@@ -6,6 +7,12 @@ import {
   Clock,
   Loader2,
   type LucideIcon,
+  Recycle,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  Wrench,
+  Zap,
 } from 'lucide-react'
 import type { ChangeType, CommitStatus, Criticality } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +38,16 @@ const changeTypeStyles: Record<ChangeType, string> = {
   Chore: 'bg-zinc-500 text-white',
 }
 
+const changeTypeIcons: Record<ChangeType, LucideIcon> = {
+  Feature: Sparkles,
+  Improvement: TrendingUp,
+  Fix: Bug,
+  Refactor: Recycle,
+  Performance: Zap,
+  Security: ShieldCheck,
+  Chore: Wrench,
+}
+
 type BadgeSize = 'sm' | 'md'
 
 const sizeClasses: Record<BadgeSize, string> = {
@@ -47,8 +64,11 @@ export function CriticalityBadge({ value, size = 'sm' }: { value: Criticality; s
 }
 
 export function ChangeTypeBadge({ value, size = 'sm' }: { value: ChangeType; size?: BadgeSize }) {
+  const Icon = changeTypeIcons[value]
+
   return (
-    <Badge className={cn('border-transparent', changeTypeStyles[value], sizeClasses[size])}>
+    <Badge className={cn('gap-1.5 border-transparent', changeTypeStyles[value], sizeClasses[size])}>
+      <Icon className={size === 'md' ? 'size-4' : 'size-3.5'} />
       {value}
     </Badge>
   )

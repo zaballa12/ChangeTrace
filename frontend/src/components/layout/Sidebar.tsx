@@ -7,6 +7,7 @@ import {
   GitCommitHorizontal,
   History,
   LayoutDashboard,
+  MessagesSquare,
   Settings,
   Tag,
   type LucideIcon,
@@ -19,6 +20,7 @@ const mainItems: MenuItem[] = [
   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
   { label: 'Commits', to: '/commits', icon: GitCommitHorizontal },
   { label: 'Timeline', to: '/timeline', icon: History },
+  { label: 'Pergunte ao histórico', to: '/pergunte', icon: MessagesSquare },
   { label: 'Releases', to: '/releases', icon: Tag },
 ]
 

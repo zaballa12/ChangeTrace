@@ -3,6 +3,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { CommitDetailPage } from './pages/CommitDetailPage'
 import { CommitsPage } from './pages/CommitsPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { HistoryPage } from './pages/HistoryPage'
 import { ReleaseContentPage } from './pages/ReleaseContentPage'
 import { EditReleasePage, NewReleasePage } from './pages/ReleaseFormPage'
 import { ReleasesPage } from './pages/ReleasesPage'
@@ -20,6 +21,7 @@ function App() {
         <Route path="/commits" element={<CommitsPage />} />
         <Route path="/commits/:id" element={<CommitDetailPage />} />
         <Route path="/timeline" element={<TimelinePage />} />
+        <Route path="/pergunte" element={<HistoryPage />} />
         <Route path="/releases" element={<ReleasesPage />} />
         <Route path="/releases/nova" element={<NewReleasePage />} />
         <Route path="/releases/:id" element={<EditReleasePage />} />

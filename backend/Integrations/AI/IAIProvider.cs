@@ -14,4 +14,8 @@ public interface IAIProvider
     Task<ContextReviewResult> ReviewContextAsync(ContextReviewInput input, CancellationToken cancellationToken);
 
     Task<ReleaseContentResult> GenerateReleaseContentAsync(ReleaseContentInput input, CancellationToken cancellationToken);
+
+    Task<HistoryFilter> InterpretHistoryQuestionAsync(HistoryInterpretInput input, CancellationToken cancellationToken);
+
+    Task<HistoryAnswerResult> AnswerHistoryQuestionAsync(HistoryAnswerInput input, CancellationToken cancellationToken);
 }

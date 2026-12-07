@@ -4,8 +4,11 @@ using ChangeTrace.Api.Domain;
 using ChangeTrace.Api.Domain.Enums;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Exceptions;
+using ChangeTrace.Api.Integrations.AI.Contracts;
 using ChangeTrace.Api.Integrations.GitHub.Dtos;
 using Microsoft.EntityFrameworkCore;
+using Pgvector;
+using Pgvector.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Services.Commits;
 
@@ -20,6 +23,9 @@ public interface ICommitService
         int repositoryId, DateTime? since, int limit, CancellationToken cancellationToken);
 
     Task<List<CommitAnalysis>> ListAnalysesWithoutEmbeddingAsync(int limit, CancellationToken cancellationToken);
+
+    Task<List<CommitAnalysis>> ListAnalysesForHistoryAsync(
+        int repositoryId, HistoryFilter filter, Vector? subject, int limit, CancellationToken cancellationToken);
 
     Task CreateFromHistoryAsync(
         Repository repository, IReadOnlyList<GitHubCommitListItem> githubCommits, CancellationToken cancellationToken);
@@ -206,6 +212,61 @@ public sealed class CommitService : ICommitService
             .OrderBy(x => x.Id)
             .Take(limit)
             .ToListAsync(cancellationToken);
+    }
+
+    // analises pro "pergunte ao historico": os filtros cortam, o assunto ordena (as mais
+    // proximas primeiro). Sem assunto, as mais recentes
+    public async Task<List<CommitAnalysis>> ListAnalysesForHistoryAsync(
+        int repositoryId, HistoryFilter filter, Vector? subject, int limit, CancellationToken cancellationToken)
+    {
+        IQueryable<CommitAnalysis> query = _db.CommitAnalyses
+            .AsNoTracking()
+            .Include(x => x.Commit!).ThenInclude(x => x.Release)
+            .Include(x => x.Modules)
+            .Where(x => x.Commit!.RepositoryId == repositoryId);
+
+        if (!string.IsNullOrWhiteSpace(filter.Module))
+        {
+            query = query.Where(x => x.Modules.Any(m => m.ModuleName == filter.Module));
+        }
+
+        if (filter.FromUtc != null)
+        {
+            query = query.Where(x => x.Commit!.CommitTimestamp >= filter.FromUtc);
+        }
+
+        if (filter.ToUtcExclusive != null)
+        {
+            query = query.Where(x => x.Commit!.CommitTimestamp < filter.ToUtcExclusive);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.ReleaseTag))
+        {
+            query = query.Where(x => x.Commit!.Release!.TagName == filter.ReleaseTag);
+        }
+
+        if (filter.ChangeType != null)
+        {
+            query = query.Where(x => x.ChangeType == filter.ChangeType);
+        }
+
+        if (filter.MinCriticality != null)
+        {
+            query = query.Where(x => x.Criticality >= filter.MinCriticality);
+        }
+
+        if (subject != null)
+        {
+            query = query
+                .Where(x => x.Embedding != null)
+                .OrderBy(x => x.Embedding!.CosineDistance(subject));
+        }
+        else
+        {
+            query = query.OrderByDescending(x => x.Commit!.CommitTimestamp);
+        }
+
+        return await query.Take(limit).ToListAsync(cancellationToken);
     }
 
     public async Task<CommitDetailResponse> GetAsync(int id, CancellationToken cancellationToken)

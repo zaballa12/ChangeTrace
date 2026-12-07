@@ -60,6 +60,7 @@ builder.Services.AddScoped<IReleaseContentService, ReleaseContentService>();
 builder.Services.AddScoped<ICommitQueueService, CommitQueueService>();
 builder.Services.AddScoped<IDecisionService, DecisionService>();
 builder.Services.AddScoped<IHistoryEmbeddingService, HistoryEmbeddingService>();
+builder.Services.AddScoped<IHistoryService, HistoryService>();
 
 builder.Services.AddHostedService<CommitQueueWorker>();
 builder.Services.AddHostedService<RepositoryMappingWorker>();

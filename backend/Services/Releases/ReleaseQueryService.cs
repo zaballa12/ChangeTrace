@@ -14,6 +14,8 @@ public interface IReleaseQueryService
     Task<ReleaseDetailResponse> GetAsync(int id, CancellationToken cancellationToken);
 
     Task<UnreleasedSummaryResponse> GetUnreleasedAsync(int repositoryId, CancellationToken cancellationToken);
+
+    Task<List<Release>> ListRecentAsync(int repositoryId, int limit, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -209,6 +211,17 @@ public sealed class ReleaseQueryService : IReleaseQueryService
                 x.PublishedAt,
                 x.Commits.Count,
                 x.Commits.Count(c => c.Analysis != null && c.Analysis.ChangeType == ChangeType.Fix)))
+            .ToListAsync(cancellationToken);
+    }
+
+    // as versoes mais novas primeiro; o rascunho, que ainda nao foi publicado, vem na frente
+    public async Task<List<Release>> ListRecentAsync(int repositoryId, int limit, CancellationToken cancellationToken)
+    {
+        return await _db.Releases
+            .AsNoTracking()
+            .Where(x => x.RepositoryId == repositoryId)
+            .OrderByDescending(x => x.PublishedAt ?? x.CreatedAt)
+            .Take(limit)
             .ToListAsync(cancellationToken);
     }
 

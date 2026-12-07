@@ -2,7 +2,10 @@ using ChangeTrace.Api.Api.Dtos;
 using ChangeTrace.Api.Data;
 using ChangeTrace.Api.Domain.Entities;
 using ChangeTrace.Api.Domain.Exceptions;
+using ChangeTrace.Api.Integrations.AI.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Pgvector;
+using Pgvector.EntityFrameworkCore;
 
 namespace ChangeTrace.Api.Services.Decisions;
 
@@ -11,6 +14,9 @@ public interface IDecisionService
     Task<IReadOnlyList<DecisionResponse>> ListAsync(int repositoryId, CancellationToken cancellationToken);
 
     Task<List<Decision>> ListWithoutEmbeddingAsync(int limit, CancellationToken cancellationToken);
+
+    Task<List<Decision>> ListForHistoryAsync(
+        int repositoryId, HistoryFilter filter, Vector? subject, int limit, CancellationToken cancellationToken);
 
     Task<DecisionResponse> CreateAsync(
         int repositoryId, SaveDecisionRequest request, CancellationToken cancellationToken);
@@ -59,6 +65,50 @@ public sealed class DecisionService : IDecisionService
             .OrderBy(x => x.Id)
             .Take(limit)
             .ToListAsync(cancellationToken);
+    }
+
+    // decisoes pro "pergunte ao historico": os filtros cortam, o assunto ordena (as mais
+    // proximas primeiro). Sem assunto, as mais recentes. Filtro de versao so pega as que vieram de commit
+    public async Task<List<Decision>> ListForHistoryAsync(
+        int repositoryId, HistoryFilter filter, Vector? subject, int limit, CancellationToken cancellationToken)
+    {
+        IQueryable<Decision> query = _db.Decisions
+            .AsNoTracking()
+            .Include(x => x.Commit!).ThenInclude(x => x.Release)
+            .Where(x => x.RepositoryId == repositoryId);
+
+        if (!string.IsNullOrWhiteSpace(filter.Module))
+        {
+            query = query.Where(x => x.Module == filter.Module);
+        }
+
+        if (filter.FromUtc != null)
+        {
+            query = query.Where(x => x.DecidedAt >= filter.FromUtc);
+        }
+
+        if (filter.ToUtcExclusive != null)
+        {
+            query = query.Where(x => x.DecidedAt < filter.ToUtcExclusive);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.ReleaseTag))
+        {
+            query = query.Where(x => x.Commit!.Release!.TagName == filter.ReleaseTag);
+        }
+
+        if (subject != null)
+        {
+            query = query
+                .Where(x => x.Embedding != null)
+                .OrderBy(x => x.Embedding!.CosineDistance(subject));
+        }
+        else
+        {
+            query = query.OrderByDescending(x => x.DecidedAt);
+        }
+
+        return await query.Take(limit).ToListAsync(cancellationToken);
     }
 
     public async Task<DecisionResponse> CreateAsync(
