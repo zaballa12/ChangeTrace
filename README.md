@@ -7,6 +7,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Licença](https://img.shields.io/badge/licença-MIT-green)
 
 ## Sobre o projeto
 
@@ -149,6 +150,6 @@ Rodando local, o GitHub precisa alcançar a sua máquina: use um túnel para exp
 - Autenticação e controle de acesso
 - Alertas de qualidade de código e de vulnerabilidades
 
-## Autor
+## Licença
 
-Feito por **Luiz Zaballa** · [GitHub](https://github.com/zaballa12)
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
